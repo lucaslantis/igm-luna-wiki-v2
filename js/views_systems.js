@@ -8,6 +8,7 @@
    ========================================================================== */
 
 import { esc } from './views_core.js';
+import { getStore } from './store.js';
 
 const petState = {
   family: 'Avian',
@@ -274,18 +275,17 @@ export function renderPetsView(mainEl, store, selectedId) {
                 const selected = selectedId === p.id ? 'is-selected' : '';
                 const abilities = p.guaranteedFirstAbilities || [];
                 const abilitiesHtml = abilities.length
-                  ? `<div class="lw-pet-abilities">
+                  ? `<ul class="lw-pet-abilities">
                       ${abilities
                         .map((a) => {
                           const shortDesc = getPetAbilityCardDesc(a);
                           return `
-                            <div class="lw-pet-ability-item">
-                              <span class="lw-badge lw-badge-gold">${esc(a.name)}</span>
-                              ${shortDesc ? `<div class="lw-pet-ability-desc">${esc(shortDesc)}</div>` : ''}
-                            </div>`;
+                            <li class="lw-pet-ability-item">
+                              <strong class="lw-pet-ability-name">${esc(a.name)}</strong>${shortDesc ? `<span class="lw-pet-ability-desc"> — ${esc(shortDesc)}</span>` : ''}
+                            </li>`;
                         })
                         .join('')}
-                    </div>`
+                    </ul>`
                   : '';
                 return `
                   <a class="lw-card lw-pet-card ${selected}" href="#/pets/${encodeURIComponent(p.id)}" data-entity-id="${esc(p.id)}">
@@ -928,12 +928,168 @@ function getReleaseItemCount(rel) {
 
 const MOD_DISCORD_URL = 'https://discord.gg/QX7DCdetn';
 
+const LUNA_DUNGEON_IDS = ['SnakePits', 'MetropolisBathedInYellow'];
+const LUNA_RAID_IDS = ['ChurchOfTheFalseGod', 'SunkenMonolith', 'SorrowfulSeas'];
+
+const LOCK_ICON_SVG = `<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.6"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>`;
+
+function renderAreaMiniCard(area) {
+  if (!area) return '';
+  const typeLabel = area.type === 'Raid' ? (area.isEpic ? 'Epic Raid' : 'Raid') : 'Dungeon';
+  const typeClass = area.type === 'Raid' ? (area.isEpic ? 'lw-badge-epic' : 'lw-badge-raid') : 'lw-badge-craft';
+  const metaParts = [];
+  if (area.partySize) metaParts.push(`Party ${area.partySize}`);
+  if (area.darkness) metaParts.push(`Dark ${area.darkness}`);
+  if (area.bosses?.length) metaParts.push(`${area.bosses.length} ${area.bosses.length === 1 ? 'boss' : 'bosses'}`);
+  return `
+    <a class="lw-wn-area-card" href="#/areas/${encodeURIComponent(area.id)}">
+      <div class="lw-wn-area-thumb">
+        <img class="lw-wn-area-img" src="${esc(area.sprite)}" alt="${esc(area.name)}">
+        <span class="lw-badge ${typeClass} lw-wn-area-badge">${esc(typeLabel)}</span>
+      </div>
+      <div class="lw-wn-area-body">
+        <div class="lw-wn-area-name">${esc(area.name)}</div>
+        ${metaParts.length ? `<div class="lw-wn-area-meta">${esc(metaParts.join(' · '))}</div>` : ''}
+      </div>
+    </a>`;
+}
+
+function renderWhatsNewShowcase(store) {
+  const heroes = store?.heroes || [];
+  const t9Count = heroes.filter((h) => h.tier === 9).length || 20;
+  const t10Count = heroes.filter((h) => h.tier === 10 && h.promotionType === 'PromotionRune').length || 40;
+  const outlanderHeroes = heroes.filter((h) => h.branch === 'Outlander');
+  const outlanderTotal = outlanderHeroes.length || 39;
+  const outlanderT10 = outlanderHeroes.filter((h) => h.tier === 10).length || 8;
+  const outlanderRoot = store?.heroById?.get('Outlander');
+  const outlanderSprite = outlanderRoot?.sprite || 'assets/unit_outlander.png';
+  const hiddenCount = store?.hiddenHeroes?.length || 12;
+
+  const hiddenPortraits = [
+    store?.hiddenById?.get('HiddenGhostKnight')?.sprite || 'assets/unit_hero_deathknight.png',
+    store?.hiddenById?.get('HiddenLesserPhoenix')?.sprite || 'assets/unit_hero_phoenix.png',
+    store?.hiddenById?.get('HiddenDireWolf')?.sprite || 'assets/unit_hero_wolf.png',
+  ];
+
+  const newDungeons = LUNA_DUNGEON_IDS.map((id) => store?.dungeonById?.get(id)).filter(Boolean);
+  const lunaRaids = LUNA_RAID_IDS.map((id) => store?.dungeonById?.get(id)).filter(Boolean);
+
+  return `
+    <section class="lw-wn-showcase" aria-labelledby="lw-wn-heading">
+      <div class="lw-wn-hero">
+        <div class="lw-wn-hero-copy">
+          <div class="lw-wn-kicker">
+            <span class="lw-wn-dot" aria-hidden="true"></span>
+            Idle Guild Master · LunaV2.1 Mod
+          </div>
+          <h1 class="lw-wn-title" id="lw-wn-heading">What&rsquo;s New in LunaV2.1 <span class="lw-wn-vs">(vs. Vanilla)</span></h1>
+          <p class="lw-wn-sub">Key mod expansions, endgame progression, and quality-of-life upgrades added on top of vanilla <em>Idle Guild Master</em>. Jump straight into any section below.</p>
+        </div>
+        <div class="lw-wn-hero-stats">
+          <span class="lw-wn-stat"><strong>${t10Count}</strong> T10 Classes</span>
+          <span class="lw-wn-stat"><strong>${newDungeons.length}</strong> Dungeons &middot; <strong>${lunaRaids.length}</strong> Raids</span>
+          <span class="lw-wn-stat"><strong>${hiddenCount}</strong> Hidden Heroes</span>
+        </div>
+      </div>
+
+      <div class="lw-wn-grid">
+        <article class="lw-wn-card is-gold">
+          <div class="lw-wn-card-head">
+            <span class="lw-wn-icon-well is-gold">
+              <img class="lw-wn-sprite" src="assets/promotion_scroll.png" alt="Promotion Rune">
+            </span>
+            <div class="lw-wn-card-heading">
+              <span class="lw-wn-pill is-gold">2&times; T10 per T9</span>
+              <h2 class="lw-wn-card-title">${t10Count} Promotion Rune T10 Classes</h2>
+            </div>
+          </div>
+          <p class="lw-wn-card-desc">Every vanilla Tier 9 class branches into <strong>two</strong> Tier 10 evolutions via Promotion Runes (<strong>${t10Count}</strong> T10s from <strong>${t9Count}</strong> T9s).</p>
+          <a class="lw-wn-cta" href="#/classes">Explore Classes &rarr;</a>
+        </article>
+
+        <article class="lw-wn-card">
+          <div class="lw-wn-card-head">
+            <span class="lw-wn-icon-well">
+              <img class="lw-wn-sprite" src="${esc(outlanderSprite)}" alt="Outlander">
+            </span>
+            <div class="lw-wn-card-heading">
+              <span class="lw-wn-pill">New Class Branch</span>
+              <h2 class="lw-wn-card-title">Outlander Tree</h2>
+            </div>
+          </div>
+          <p class="lw-wn-card-desc">A brand-new 5th class branch starting from <strong>Outlander</strong>, spanning <strong>${outlanderTotal}</strong> classes and <strong>${outlanderT10}</strong> Tier 10 evolutions.</p>
+          <a class="lw-wn-cta" href="#/classes/Outlander">Open Outlander Branch &rarr;</a>
+        </article>
+
+        <article class="lw-wn-card">
+          <div class="lw-wn-card-head">
+            <div class="lw-wn-portrait-stack">
+              ${hiddenPortraits
+                .map(
+                  (src) => `
+                  <span class="lw-wn-mini-well">
+                    <img class="lw-wn-sprite" src="${esc(src)}" alt="Hidden Hero portrait">
+                  </span>`
+                )
+                .join('')}
+              <span class="lw-wn-lock-badge" title="Unlock conditions are spoiler-gated">${LOCK_ICON_SVG}</span>
+            </div>
+            <div class="lw-wn-card-heading">
+              <span class="lw-wn-pill is-epic">Spoiler-Safe</span>
+              <h2 class="lw-wn-card-title">${hiddenCount} Unique Hidden Heroes</h2>
+            </div>
+          </div>
+          <p class="lw-wn-card-desc">Playable secret heroes with fixed traits and Plus1&ndash;Plus5 ascensions. Exact unlock triggers remain safely behind the spoiler gate.</p>
+          <a class="lw-wn-cta" href="#/hidden">View Hidden Heroes &rarr;</a>
+        </article>
+
+        <article class="lw-wn-card is-gold">
+          <div class="lw-wn-card-head">
+            <div class="lw-wn-exchange-icons" aria-hidden="true">
+              <span class="lw-wn-icon-well is-sm is-gold">
+                <img class="lw-wn-sprite is-coin" src="assets/coin_diamond.png" alt="">
+              </span>
+              <span class="lw-wn-swap">&harr;</span>
+              <span class="lw-wn-icon-well is-sm is-gold">
+                <img class="lw-wn-sprite is-coin" src="assets/coin_gold.png" alt="">
+              </span>
+            </div>
+            <div class="lw-wn-card-heading">
+              <span class="lw-wn-pill is-gold">Quality of Life</span>
+              <h2 class="lw-wn-card-title">Easy Gems &amp; Gem &harr; Gold Exchange</h2>
+            </div>
+          </div>
+          <p class="lw-wn-card-desc">Faster gem earning paired with a two-way <strong>Gem &harr; Gold</strong> exchange to keep guild upgrades, slots, and progression moving smoothly.</p>
+          <a class="lw-wn-cta" href="#/achievements">See Gem Rewards &rarr;</a>
+        </article>
+
+        <article class="lw-wn-card is-wide">
+          <div class="lw-wn-wide-head">
+            <div>
+              <span class="lw-wn-pill is-gold">New Endgame Zones</span>
+              <h2 class="lw-wn-card-title">${newDungeons.length} New Dungeons &amp; ${lunaRaids.length} Luna Boss Raids</h2>
+              <p class="lw-wn-card-desc" style="margin:4px 0 0">High-tier mod dungeons and raids with unique bosses, drops, and Promotion Rune sources.</p>
+            </div>
+            <a class="lw-wn-cta is-inline" href="#/areas">Browse All Areas &rarr;</a>
+          </div>
+          <div class="lw-wn-areas-grid">
+            ${[...newDungeons, ...lunaRaids].map(renderAreaMiniCard).join('')}
+          </div>
+        </article>
+      </div>
+    </section>
+  `;
+}
+
 export function renderChangelogView(mainEl) {
+  const store = getStore();
   mainEl.innerHTML = `
     <div data-view="changelog">
-      <div class="lw-page-head">
+      ${renderWhatsNewShowcase(store)}
+
+      <div class="lw-page-head lw-cl-section-head">
         <div>
-          <h1 class="lw-page-title">Changelog</h1>
+          <h2 class="lw-page-title">Changelog</h2>
           <p class="lw-page-sub">Latest updates for Luna Wiki and Idle Guild Master LunaV2.1.</p>
         </div>
       </div>

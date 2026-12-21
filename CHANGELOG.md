@@ -6,6 +6,14 @@
 
 ---
 
+## v1.3 — What's New Showcase & Pet Card Fix
+
+### Highlights & Readability
+- **What's New in LunaV2.1 Showcase:** Added an Obsidian & Gold showcase banner at the top of the landing page comparing LunaV2.1 against vanilla *Idle Guild Master*—highlighting **40 Promotion Rune T10 classes** (`2×` per T9), the **Outlander** branch, **12 spoiler-safe Hidden Heroes**, **Easy Gems & Gem ↔ Gold Exchange**, and the **2 new dungeons** & **3 Luna boss raids** with clickable artwork.
+- **Full Pet Card Skills:** Each pet's guaranteed first-slot abilities now render on their own clean row with bold skill names and full short descriptions, with zero clipping on multi-skill pets (such as `Mosquito`, `Beetle`, and `Tarantula`).
+
+---
+
 ## v1.2 — UI Polish & Open Hidden Heroes
 
 ### Hero Drawers, Achievements, Filters & Pets
