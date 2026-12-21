@@ -2,22 +2,57 @@
    Luna Wiki Hash Router & Global Search Controller (js/router.js)
    Routes:
      #/classes                 | #/classes/<heroId>
+     #/hidden                  | #/hidden/<hiddenId>
      #/items                   | #/items/<itemId>
      #/areas                   | #/areas/<dungeonId>[?enemy=<enemyId>]
+     #/pets                    | #/pets/<petId>
+     #/doctrines               | #/doctrines/<treeId>
+     #/achievements            | #/achievements/<achId>
+     #/statuses                | #/statuses/<statusId>
+     #/upgrades                | #/upgrades/<upgradeId>
+     #/playground
+     #/changelog
    ========================================================================== */
 
-import { loadStore, getStore } from './store.js';
+import { loadStore, getStore, isSpoilerUnlocked } from './store.js';
 import {
   esc,
   renderClassesView,
+  focusHeroInClassesTree,
+  setClassesBranchToHidden,
   renderItemsView,
   renderAreasView,
   renderAreaDetailView,
   renderHeroDetail,
+  renderHiddenHeroDetail,
   renderItemDetail,
   closeDrawerUI,
   openDrawerUI,
 } from './views_core.js';
+import {
+  renderPetsView,
+  renderPetDetail,
+  renderDoctrinesView,
+  renderAchievementsView,
+  renderStatusesView,
+  renderUpgradesView,
+  renderChangelogView,
+} from './views_systems.js';
+
+const VALID_TABS = new Set([
+  'classes',
+  'hidden',
+  'items',
+  'areas',
+  'pets',
+  'doctrines',
+  'achievements',
+  'statuses',
+  'upgrades',
+  'playground',
+  'changelog',
+]);
+const MORE_TABS = new Set(['pets', 'doctrines', 'achievements', 'statuses', 'upgrades', 'changelog']);
 
 const mainEl = document.getElementById('lw-main');
 const drawerEl = document.getElementById('lw-drawer');
@@ -27,6 +62,9 @@ const versionBadge = document.getElementById('lw-version-badge');
 const dataMetaEl = document.getElementById('lw-data-meta');
 const searchInput = document.getElementById('lw-global-search');
 const searchResults = document.getElementById('lw-search-results');
+const moreSheetEl = document.getElementById('lw-more-sheet');
+const moreBtnEl = document.getElementById('lw-more-btn');
+const moreCloseEl = document.getElementById('lw-more-close');
 
 let currentRoute = null;
 let searchFlatItems = [];
@@ -46,17 +84,25 @@ export function parseHash(hashStr = window.location.hash) {
   const tab = parts[0] || 'classes';
   const id = parts[1] || null;
 
-  if (tab !== 'classes' && tab !== 'items' && tab !== 'areas') {
+  if (!VALID_TABS.has(tab)) {
     return { tab: 'classes', id: null, params };
   }
   return { tab, id, params };
 }
 
+function setMoreSheetOpen(open) {
+  if (!moreSheetEl || !moreBtnEl) return;
+  moreSheetEl.hidden = !open;
+  moreBtnEl.setAttribute('aria-expanded', String(open));
+}
+
 function updateNavActive(tab) {
+  const navKey = tab === 'hidden' ? 'classes' : tab;
   document.querySelectorAll('[data-nav]').forEach((el) => {
-    const active = el.getAttribute('data-nav') === tab;
+    const key = el.getAttribute('data-nav');
+    const active = key === 'more' ? MORE_TABS.has(navKey) : key === navKey;
     el.classList.toggle('is-active', active);
-    if (active) el.setAttribute('aria-current', 'page');
+    if (active && key !== 'more') el.setAttribute('aria-current', 'page');
     else el.removeAttribute('aria-current');
   });
 }
@@ -64,17 +110,47 @@ function updateNavActive(tab) {
 function updateBreadcrumb(store, route) {
   const labels = {
     classes: 'Classes',
+    hidden: 'Hidden Heroes',
     items: 'Items & Recipes',
     areas: 'Areas & Enemies',
+    pets: 'Pets',
+    doctrines: 'Doctrines',
+    achievements: 'Achievements',
+    statuses: 'Status Effects',
+    upgrades: 'HQ Upgrades',
+    playground: 'Playground',
+    changelog: 'Changelog',
   };
-  let html = `<a class="lw-crumb-link" href="#/${route.tab}">${esc(labels[route.tab])}</a>`;
+  let html =
+    route.tab === 'hidden'
+      ? `<a class="lw-crumb-link" href="#/classes">Classes</a><span class="lw-crumb-sep">/</span><a class="lw-crumb-link" href="#/hidden">Hidden Heroes</a>`
+      : `<a class="lw-crumb-link" href="#/${route.tab}">${esc(labels[route.tab])}</a>`;
   let title = `${labels[route.tab]} — Luna Wiki`;
 
   if (route.id) {
     let entityName = route.id;
-    if (route.tab === 'classes') entityName = store.heroById.get(route.id)?.name || route.id;
-    else if (route.tab === 'items') entityName = store.itemById.get(route.id)?.name || route.id;
-    else if (route.tab === 'areas') entityName = store.dungeonById.get(route.id)?.name || route.id;
+    if (route.tab === 'classes' || route.tab === 'hidden') {
+      if (store.hiddenById.has(route.id)) {
+        const hh = store.hiddenById.get(route.id);
+        entityName = isSpoilerUnlocked() ? hh.name : hh.achievementTitle;
+      } else {
+        entityName = store.heroById.get(route.id)?.name || route.id;
+      }
+    } else if (route.tab === 'items') {
+      entityName = store.itemById.get(route.id)?.name || route.id;
+    } else if (route.tab === 'areas') {
+      entityName = store.dungeonById.get(route.id)?.name || route.id;
+    } else if (route.tab === 'pets') {
+      entityName = store.petById.get(route.id)?.name || route.id;
+    } else if (route.tab === 'doctrines') {
+      entityName = store.doctrineTreeById.get(route.id)?.name || route.id;
+    } else if (route.tab === 'achievements') {
+      entityName = store.achievementById.get(route.id)?.name || route.id;
+    } else if (route.tab === 'statuses') {
+      entityName = store.statusById.get(route.id)?.name || route.id;
+    } else if (route.tab === 'upgrades') {
+      entityName = store.upgradeById.get(route.id)?.name || route.id;
+    }
 
     html += `<span class="lw-crumb-sep">/</span><span>${esc(entityName)}</span>`;
     title = `${entityName} — ${labels[route.tab]} · Luna Wiki`;
@@ -92,18 +168,36 @@ function renderRoute() {
   const route = parseHash();
   currentRoute = route;
 
+  setMoreSheetOpen(false);
   updateNavActive(route.tab);
   updateBreadcrumb(store, route);
 
   const tabChanged = !prev || prev.tab !== route.tab;
 
-  if (route.tab === 'classes') {
-    if (tabChanged || !mainEl.querySelector('[data-view="classes"]')) {
-      renderClassesView(mainEl, store, route.id);
+  if (route.tab === 'classes' || route.tab === 'hidden') {
+    const isHiddenId = Boolean(route.id && store.hiddenById.has(route.id));
+    const wantHiddenBranch = route.tab === 'hidden' || isHiddenId;
+    const onClassesView = Boolean(mainEl.querySelector('[data-view="classes"]'));
+    const onSpoilerChange = () => renderRoute();
+
+    if (!onClassesView || tabChanged) {
+      if (wantHiddenBranch) setClassesBranchToHidden();
+      renderClassesView(mainEl, store, route.id, { forceHidden: wantHiddenBranch, onSpoilerChange });
+      if (!wantHiddenBranch && route.id && store.heroById.has(route.id)) {
+        focusHeroInClassesTree(mainEl, store, route.id, { pulse: true });
+      }
+    } else if (wantHiddenBranch) {
+      setClassesBranchToHidden();
+      renderClassesView(mainEl, store, route.id, { forceHidden: true, onSpoilerChange });
+    } else if (route.id && store.heroById.has(route.id)) {
+      focusHeroInClassesTree(mainEl, store, route.id, { pulse: prev?.id !== route.id });
     } else {
       syncSelectedCard(mainEl, route.id);
     }
-    if (route.id && store.heroById.has(route.id)) {
+
+    if (isHiddenId) {
+      openDrawerUI(drawerEl, backdropEl, renderHiddenHeroDetail(store, route.id));
+    } else if (route.id && store.heroById.has(route.id)) {
       openDrawerUI(drawerEl, backdropEl, renderHeroDetail(store, route.id));
     } else {
       closeDrawerUI(drawerEl, backdropEl);
@@ -136,6 +230,59 @@ function renderRoute() {
       renderAreasView(mainEl, store);
       if (tabChanged || prev?.id) window.scrollTo({ top: 0 });
     }
+  } else if (route.tab === 'pets') {
+    if (tabChanged || !mainEl.querySelector('[data-view="pets"]')) {
+      renderPetsView(mainEl, store, route.id);
+    } else {
+      syncSelectedCard(mainEl, route.id);
+    }
+    if (route.id && store.petById.has(route.id)) {
+      openDrawerUI(drawerEl, backdropEl, renderPetDetail(store, route.id));
+    } else {
+      closeDrawerUI(drawerEl, backdropEl);
+    }
+  } else if (route.tab === 'doctrines') {
+    closeDrawerUI(drawerEl, backdropEl);
+    renderDoctrinesView(mainEl, store, route.id);
+    if (route.id) {
+      requestAnimationFrame(() => {
+        document.getElementById(`doc-${route.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  } else if (route.tab === 'achievements') {
+    closeDrawerUI(drawerEl, backdropEl);
+    renderAchievementsView(mainEl, store, route.id);
+    if (route.id) {
+      requestAnimationFrame(() => {
+        document.getElementById(`ach-${route.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }
+  } else if (route.tab === 'statuses') {
+    closeDrawerUI(drawerEl, backdropEl);
+    renderStatusesView(mainEl, store, route.id);
+    if (route.id) {
+      requestAnimationFrame(() => {
+        document.getElementById(`status-${route.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }
+  } else if (route.tab === 'upgrades') {
+    closeDrawerUI(drawerEl, backdropEl);
+    renderUpgradesView(mainEl, store, route.id);
+    if (route.id) {
+      requestAnimationFrame(() => {
+        document.getElementById(`upg-${route.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }
+  } else if (route.tab === 'playground') {
+    closeDrawerUI(drawerEl, backdropEl);
+    if (typeof window.renderPlayground === 'function') {
+      window.renderPlayground(mainEl, store);
+    } else {
+      mainEl.innerHTML = `<div class="lw-empty-state"><strong class="lw-gold-text">Playground module not loaded</strong><span>Check that playground.js is included.</span></div>`;
+    }
+  } else if (route.tab === 'changelog') {
+    closeDrawerUI(drawerEl, backdropEl);
+    renderChangelogView(mainEl);
   }
 
   if (tabChanged && route.tab !== 'areas') {
@@ -187,7 +334,7 @@ function renderSearchDropdown(query) {
       html += `
         <a class="lw-sr-item" href="${esc(item.href)}" role="option" data-sr-idx="${idx}">
           <span class="lw-sprite-well is-sm">
-            <img class="lw-sprite" src="${esc(item.sprite)}" alt="" loading="lazy">
+            ${item.sprite ? `<img class="lw-sprite" src="${esc(item.sprite)}" alt="" loading="lazy">` : `<span class="lw-mono" style="font-size:11px;color:var(--accent-gold)">★</span>`}
           </span>
           <span class="lw-sr-meta">
             <div class="lw-sr-name">${esc(item.name)}</div>
@@ -261,12 +408,22 @@ function wireGlobalUI() {
     } else if (e.key === '/' && !typing) {
       e.preventDefault();
       searchInput.focus();
+    } else if (e.key === 'Escape' && moreSheetEl && !moreSheetEl.hidden) {
+      setMoreSheetOpen(false);
     } else if (e.key === 'Escape' && !drawerEl.hidden) {
       const route = parseHash();
-      if (route.id && (route.tab === 'classes' || route.tab === 'items')) {
+      if (route.id && (route.tab === 'classes' || route.tab === 'hidden' || route.tab === 'items' || route.tab === 'pets')) {
         window.location.hash = `#/${route.tab}`;
       }
     }
+  });
+
+  moreBtnEl?.addEventListener('click', () => {
+    setMoreSheetOpen(moreSheetEl.hidden);
+  });
+  moreCloseEl?.addEventListener('click', () => setMoreSheetOpen(false));
+  moreSheetEl?.addEventListener('click', (e) => {
+    if (e.target.closest('a')) setMoreSheetOpen(false);
   });
 
   backdropEl.addEventListener('click', () => {
@@ -293,12 +450,21 @@ async function init() {
     versionBadge.textContent = store.gameVersion;
     dataMetaEl.textContent = `${store.heroes.length} classes · ${store.visibleItems.length} items · ${store.dungeons.length} areas`;
 
-    const cClasses = document.querySelector('[data-count="classes"]');
-    const cItems = document.querySelector('[data-count="items"]');
-    const cAreas = document.querySelector('[data-count="areas"]');
-    if (cClasses) cClasses.textContent = store.heroes.length;
-    if (cItems) cItems.textContent = store.visibleItems.length;
-    if (cAreas) cAreas.textContent = store.dungeons.length;
+    const counts = {
+      classes: store.heroes.length,
+      items: store.visibleItems.length,
+      areas: store.dungeons.length,
+      pets: store.pets.length,
+      doctrines: store.doctrineTrees.length,
+      achievements: store.achievements.length,
+      statuses: store.statusEffects.length,
+      upgrades: store.upgrades.length,
+    };
+    for (const [key, val] of Object.entries(counts)) {
+      document.querySelectorAll(`[data-count="${key}"]`).forEach((el) => {
+        el.textContent = String(val);
+      });
+    }
 
     if (!window.location.hash || window.location.hash === '#') {
       window.history.replaceState(null, '', '#/classes');

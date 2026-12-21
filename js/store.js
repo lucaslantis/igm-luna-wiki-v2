@@ -7,9 +7,56 @@
 
 const BRANCH_ORDER = ['Footman', 'Archer', 'Apprentice', 'Rogue', 'Outlander'];
 const CATEGORY_ORDER = ['Weapon', 'Armor', 'Accessory', 'Material', 'Food', 'Potion', 'Egg', 'Evo Vial', 'Consumable', 'Upgrade'];
+const PET_FAMILY_ORDER = ['Avian', 'Construct', 'Esoteric', 'Insect', 'Reptile', 'Serpent', 'Wild', 'Wooden'];
+const ACH_CATEGORY_ORDER = ['Vanilla', 'Luna Boss', 'Luna Area', 'Hidden Hero'];
+const SPOILER_STORAGE_KEY = 'lw_hidden_unlocked';
+const GATE_HASH_A = 0xb9c8d46d;
+const GATE_HASH_B = 0x6f74e577;
 
 let storeInstance = null;
 let loadPromise = null;
+
+export function isSpoilerUnlocked() {
+  try {
+    return typeof sessionStorage !== 'undefined' && sessionStorage.getItem(SPOILER_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function tryUnlockSpoilers(input) {
+  const normalized = String(input ?? '').trim().toLowerCase();
+  if (!normalized) return false;
+  let h1 = 0x811c9dc5 | 0;
+  let h2 = 0x9e3779b9 | 0;
+  const payload = `lw_gate_v1::${normalized}`;
+  for (let i = 0; i < payload.length; i += 1) {
+    const c = payload.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 17), 0x85ebca6b) >>> 0;
+  }
+  if (h1 === GATE_HASH_A && h2 === GATE_HASH_B) {
+    try {
+      sessionStorage.setItem(SPOILER_STORAGE_KEY, '1');
+    } catch {
+      return false;
+    }
+    return true;
+  }
+  return false;
+}
+
+export function lockSpoilers() {
+  try {
+    sessionStorage.removeItem(SPOILER_STORAGE_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.isSpoilerUnlocked = isSpoilerUnlocked;
+}
 
 export function isHiddenDefaultItem(item) {
   if (!item) return false;
@@ -75,6 +122,9 @@ export async function loadStore() {
     })
     .then((raw) => {
       storeInstance = buildStore(raw);
+      if (typeof window !== 'undefined') {
+        window.LW_STORE = storeInstance;
+      }
       return storeInstance;
     });
 
@@ -87,17 +137,64 @@ export function getStore() {
 
 function buildStore(raw) {
   const heroes = Array.isArray(raw.heroes) ? raw.heroes : [];
+  const hiddenHeroes = Array.isArray(raw.hiddenHeroes) ? raw.hiddenHeroes : [];
   const items = Array.isArray(raw.items) ? raw.items : [];
   const recipes = Array.isArray(raw.recipes) ? raw.recipes : [];
   const enemies = Array.isArray(raw.enemies) ? raw.enemies : [];
   const dungeons = Array.isArray(raw.dungeons) ? raw.dungeons : [];
+  const pets = Array.isArray(raw.pets) ? raw.pets : [];
+  const doctrine = raw.doctrine && typeof raw.doctrine === 'object' ? raw.doctrine : { trees: [], abilities: [], records: [], levels: [] };
+  const doctrineTrees = Array.isArray(doctrine.trees) ? doctrine.trees : [];
+  const doctrineAbilities = Array.isArray(doctrine.abilities) ? doctrine.abilities : [];
+  const doctrineRecords = Array.isArray(doctrine.records) ? doctrine.records : [];
+  const achievementsRaw = raw.achievements && typeof raw.achievements === 'object' ? raw.achievements : {};
+  const achievements = Array.isArray(achievementsRaw.records) ? achievementsRaw.records : [];
+  const statusEffects = (Array.isArray(raw.statusEffects) ? raw.statusEffects : [])
+    .slice()
+    .sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+  const upgrades = Array.isArray(raw.upgrades) ? raw.upgrades : [];
 
   const heroById = new Map(heroes.map((h) => [h.id, h]));
+  const hiddenById = new Map(hiddenHeroes.map((h) => [h.id, h]));
   const itemById = new Map(items.map((i) => [i.id, i]));
   const recipeById = new Map(recipes.map((r) => [r.id, r]));
   const recipeByOutputId = new Map(recipes.map((r) => [r.outputItemId, r]));
   const enemyById = new Map(enemies.map((e) => [e.id, e]));
   const dungeonById = new Map(dungeons.map((d) => [d.id, d]));
+  const dungeonByName = new Map(dungeons.map((d) => [d.name, d]));
+  const petById = new Map(pets.map((p) => [p.id, p]));
+  const doctrineTreeById = new Map(doctrineTrees.map((t) => [t.id, t]));
+  const doctrineAbilityById = new Map(doctrineAbilities.map((a) => [a.id, a]));
+  const achievementById = new Map(achievements.map((a) => [a.id, a]));
+  const statusById = new Map(statusEffects.map((s) => [s.id, s]));
+  const upgradeById = new Map(upgrades.map((u) => [u.id, u]));
+
+  const petFamilySet = PET_FAMILY_ORDER.filter((f) => pets.some((p) => p.family === f));
+  for (const p of pets) {
+    if (p.family && !petFamilySet.includes(p.family)) petFamilySet.push(p.family);
+  }
+  const petFamilies = petFamilySet.map((family) => {
+    const members = pets
+      .filter((p) => p.family === family)
+      .slice()
+      .sort((a, b) => (b.hatchChance || 0) - (a.hatchChance || 0) || a.name.localeCompare(b.name));
+    const sample = members[0] || {};
+    const eggItem = sample.eggItemId ? itemById.get(sample.eggItemId) : null;
+    return {
+      family,
+      eggItemId: sample.eggItemId || null,
+      eggName: sample.eggName || `${family} Egg`,
+      eggSprite: eggItem?.sprite || '',
+      pets: members,
+    };
+  });
+
+  const achievementCategories = ACH_CATEGORY_ORDER.filter((c) => achievements.some((a) => a.category === c));
+  for (const a of achievements) {
+    if (a.category && !achievementCategories.includes(a.category)) achievementCategories.push(a.category);
+  }
+
+  const upgradeCategories = [...new Set(upgrades.map((u) => u.category).filter(Boolean))].sort();
 
   // Branches ordered cleanly
   const branches = BRANCH_ORDER.filter((b) => heroes.some((h) => h.branch === b));
@@ -110,6 +207,77 @@ function buildStore(raw) {
   for (const h of heroes) {
     branchCounts.set(h.branch, (branchCounts.get(h.branch) || 0) + 1);
     tierCounts.set(h.tier, (tierCounts.get(h.tier) || 0) + 1);
+  }
+
+  // Promotion tree adjacency maps (promotesTo / promotesFrom)
+  const heroChildrenById = new Map();
+  const heroParentsById = new Map();
+  for (const h of heroes) {
+    heroChildrenById.set(h.id, []);
+    heroParentsById.set(h.id, []);
+  }
+  const addUnique = (map, key, val) => {
+    const arr = map.get(key);
+    if (arr && !arr.includes(val)) arr.push(val);
+  };
+  for (const h of heroes) {
+    for (const tid of h.promotesTo || []) {
+      if (heroById.has(tid)) {
+        addUnique(heroChildrenById, h.id, tid);
+        addUnique(heroParentsById, tid, h.id);
+      }
+    }
+    for (const pid of h.promotesFrom || []) {
+      if (heroById.has(pid)) {
+        addUnique(heroChildrenById, pid, h.id);
+        addUnique(heroParentsById, h.id, pid);
+      }
+    }
+  }
+  for (const [, kids] of heroChildrenById) {
+    kids.sort((a, b) => {
+      const ha = heroById.get(a);
+      const hb = heroById.get(b);
+      return (ha.tier - hb.tier) || ha.name.localeCompare(hb.name);
+    });
+  }
+
+  const heroRootsByBranch = new Map();
+  const branchRootHero = new Map();
+  for (const b of branches) {
+    const inBranch = heroes.filter((h) => h.branch === b);
+    const roots = inBranch
+      .filter((h) => (heroParentsById.get(h.id) || []).length === 0)
+      .sort((a, b2) => (a.tier - b2.tier) || a.name.localeCompare(b2.name));
+    heroRootsByBranch.set(b, roots);
+    if (roots.length) branchRootHero.set(b, roots[0]);
+  }
+
+  // Gracefully capture any unlinked branch nodes (e.g. if a Summon branch ever appears)
+  const reachable = new Set();
+  const markReachable = (id) => {
+    if (reachable.has(id)) return;
+    reachable.add(id);
+    for (const c of heroChildrenById.get(id) || []) markReachable(c);
+  };
+  for (const roots of heroRootsByBranch.values()) {
+    for (const r of roots) markReachable(r.id);
+  }
+  const unlinkedHeroes = heroes.filter((h) => !reachable.has(h.id));
+
+  function getHeroAncestors(heroId) {
+    const ancestors = [];
+    const seen = new Set([heroId]);
+    let cur = heroId;
+    while (cur) {
+      const parents = heroParentsById.get(cur) || [];
+      const next = parents.find((p) => !seen.has(p));
+      if (!next) break;
+      seen.add(next);
+      ancestors.push(next);
+      cur = next;
+    }
+    return ancestors;
   }
 
   // Default visible items exclude 10 HQ Upgrades + 5 XP Books
@@ -134,6 +302,28 @@ function buildStore(raw) {
         `tier ${h.tier}`,
         h.promotionType,
         h.description,
+        h.activeSkill?.name,
+        ...(h.passiveSkills || []).map((p) => p.name),
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase(),
+    ])
+  );
+
+  const hiddenSearch = new Map(
+    hiddenHeroes.map((h) => [
+      h.id,
+      [
+        h.name,
+        h.id,
+        h.achievementTitle,
+        h.area,
+        h.enemyId,
+        h.clue,
+        h.unlockCondition,
+        h.traits?.common,
+        h.traits?.rare,
         h.activeSkill?.name,
         ...(h.passiveSkills || []).map((p) => p.name),
       ]
@@ -207,7 +397,65 @@ function buildStore(raw) {
     })
   );
 
-  // Global Quick Search (strictly NO Hidden Heroes)
+  const petSearch = new Map(
+    pets.map((p) => [
+      p.id,
+      [
+        p.name,
+        p.id,
+        p.family,
+        p.rarity,
+        p.eggName,
+        p.description,
+        ...(p.guaranteedFirstAbilities || []).flatMap((a) => [a.name, a.id, a.description, a.scaling]),
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase(),
+    ])
+  );
+
+  const doctrineTreeSearch = new Map(
+    doctrineTrees.map((t) => [
+      t.id,
+      [
+        t.name,
+        t.id,
+        t.shortDescription,
+        t.description,
+        ...(t.abilities || []).flatMap((a) => [a.name, a.id, a.effectSummary, a.description]),
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase(),
+    ])
+  );
+
+  const statusSearch = new Map(
+    statusEffects.map((s) => [
+      s.id,
+      [s.name, s.id, s.logLabel, s.type, s.description, s.stackable ? 'stackable' : '', s.serialized ? 'persists' : '']
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase(),
+    ])
+  );
+
+  const achievementSearch = new Map(
+    achievements.map((a) => [
+      a.id,
+      [a.name, a.id, a.category, a.unlockCondition, a.description].filter(Boolean).join(' ').toLowerCase(),
+    ])
+  );
+
+  const upgradeSearch = new Map(
+    upgrades.map((u) => [
+      u.id,
+      [u.name, u.id, u.category, u.description].filter(Boolean).join(' ').toLowerCase(),
+    ])
+  );
+
+  // Global Quick Search (includes Hidden Heroes ONLY when spoiler gate is unlocked)
   function searchAll(query, limitPerGroup = 5) {
     const q = (query || '').trim().toLowerCase();
     if (!q) return [];
@@ -230,6 +478,27 @@ function buildStore(raw) {
     if (matchedHeroes.length) {
       matchedHeroes.sort((a, b) => a.score - b.score || a.name.localeCompare(b.name));
       groups.push({ label: 'Classes', items: matchedHeroes.slice(0, limitPerGroup) });
+    }
+
+    if (isSpoilerUnlocked()) {
+      const matchedHidden = [];
+      for (const hh of hiddenHeroes) {
+        if (hiddenSearch.get(hh.id).includes(q)) {
+          matchedHidden.push({
+            type: 'hidden',
+            id: hh.id,
+            name: hh.name,
+            sub: `Hidden Hero · ${hh.achievementTitle}${hh.area ? ` · ${hh.area}` : ''}`,
+            sprite: hh.sprite,
+            href: `#/hidden/${encodeURIComponent(hh.id)}`,
+            score: hh.name.toLowerCase().startsWith(q) ? 0 : 1,
+          });
+        }
+      }
+      if (matchedHidden.length) {
+        matchedHidden.sort((a, b) => a.score - b.score || a.name.localeCompare(b.name));
+        groups.push({ label: 'Hidden Heroes', items: matchedHidden.slice(0, limitPerGroup) });
+      }
     }
 
     const matchedItems = [];
@@ -312,6 +581,101 @@ function buildStore(raw) {
       groups.push({ label: 'Enemies', items: matchedEnemies.slice(0, limitPerGroup) });
     }
 
+    const matchedPets = [];
+    for (const p of pets) {
+      if (petSearch.get(p.id).includes(q)) {
+        matchedPets.push({
+          type: 'pet',
+          id: p.id,
+          name: p.name,
+          sub: `${p.family} · ${p.rarity} · ${p.hatchChance}% hatch`,
+          sprite: p.sprite,
+          href: `#/pets/${encodeURIComponent(p.id)}`,
+          score: p.name.toLowerCase().startsWith(q) ? 0 : 1,
+        });
+      }
+    }
+    if (matchedPets.length) {
+      matchedPets.sort((a, b) => a.score - b.score || a.name.localeCompare(b.name));
+      groups.push({ label: 'Pets', items: matchedPets.slice(0, limitPerGroup) });
+    }
+
+    const matchedDoctrines = [];
+    for (const t of doctrineTrees) {
+      if (doctrineTreeSearch.get(t.id).includes(q)) {
+        matchedDoctrines.push({
+          type: 'doctrine',
+          id: t.id,
+          name: t.name,
+          sub: t.shortDescription || `${(t.abilities || []).length} abilities`,
+          sprite: t.sprite,
+          href: `#/doctrines/${encodeURIComponent(t.id)}`,
+          score: t.name.toLowerCase().startsWith(q) ? 0 : 1,
+        });
+      }
+    }
+    if (matchedDoctrines.length) {
+      matchedDoctrines.sort((a, b) => a.score - b.score || a.name.localeCompare(b.name));
+      groups.push({ label: 'Doctrines', items: matchedDoctrines.slice(0, limitPerGroup) });
+    }
+
+    const matchedStatuses = [];
+    for (const s of statusEffects) {
+      if (statusSearch.get(s.id).includes(q)) {
+        matchedStatuses.push({
+          type: 'status',
+          id: s.id,
+          name: s.name,
+          sub: `${s.type}${s.stackable ? ' · Stackable' : ''}${s.logLabel ? ` · ${s.logLabel}` : ''}`,
+          sprite: s.sprite,
+          href: `#/statuses/${encodeURIComponent(s.id)}`,
+          score: s.name.toLowerCase().startsWith(q) ? 0 : 1,
+        });
+      }
+    }
+    if (matchedStatuses.length) {
+      matchedStatuses.sort((a, b) => a.score - b.score || a.name.localeCompare(b.name));
+      groups.push({ label: 'Status Effects', items: matchedStatuses.slice(0, limitPerGroup) });
+    }
+
+    const matchedAchievements = [];
+    for (const a of achievements) {
+      if (achievementSearch.get(a.id).includes(q)) {
+        matchedAchievements.push({
+          type: 'achievement',
+          id: a.id,
+          name: a.name,
+          sub: `${a.category} · ${a.gemReward} Gems`,
+          sprite: '',
+          href: `#/achievements/${encodeURIComponent(a.id)}`,
+          score: a.name.toLowerCase().startsWith(q) ? 0 : 1,
+        });
+      }
+    }
+    if (matchedAchievements.length) {
+      matchedAchievements.sort((a, b) => a.score - b.score || a.name.localeCompare(b.name));
+      groups.push({ label: 'Achievements', items: matchedAchievements.slice(0, limitPerGroup) });
+    }
+
+    const matchedUpgrades = [];
+    for (const u of upgrades) {
+      if (upgradeSearch.get(u.id).includes(q)) {
+        matchedUpgrades.push({
+          type: 'upgrade',
+          id: u.id,
+          name: u.name,
+          sub: `${u.category} · ${u.gemPrice} Gems · max ${u.maxPurchases}`,
+          sprite: u.sprite,
+          href: `#/upgrades/${encodeURIComponent(u.id)}`,
+          score: u.name.toLowerCase().startsWith(q) ? 0 : 1,
+        });
+      }
+    }
+    if (matchedUpgrades.length) {
+      matchedUpgrades.sort((a, b) => a.score - b.score || a.name.localeCompare(b.name));
+      groups.push({ label: 'HQ Upgrades', items: matchedUpgrades.slice(0, limitPerGroup) });
+    }
+
     return groups;
   }
 
@@ -320,26 +684,59 @@ function buildStore(raw) {
     gameVersion: raw.gameVersion || 'LunaV2.1',
     generatedAt: raw.generatedAt || '',
     heroes,
+    hiddenHeroes,
     items,
     visibleItems,
     hiddenDefaultItemsCount,
     recipes,
     enemies,
     dungeons: sortedDungeons,
+    pets,
+    petFamilies,
+    petById,
+    doctrine,
+    doctrineTrees,
+    doctrineTreeById,
+    doctrineAbilities,
+    doctrineAbilityById,
+    doctrineRecords,
+    achievements,
+    achievementStatus: achievementsRaw.status || '',
+    achievementById,
+    achievementCategories,
+    statusEffects,
+    statusById,
+    upgrades,
+    upgradeById,
+    upgradeCategories,
     branches,
     branchCounts,
     tierCounts,
     categories,
     heroById,
+    hiddenById,
+    heroChildrenById,
+    heroParentsById,
+    heroRootsByBranch,
+    branchRootHero,
+    unlinkedHeroes,
+    getHeroAncestors,
     itemById,
     recipeById,
     recipeByOutputId,
     enemyById,
     dungeonById,
+    dungeonByName,
     heroSearch,
+    hiddenSearch,
     itemSearch,
     recipeSearch,
     dungeonSearch,
+    petSearch,
+    doctrineTreeSearch,
+    statusSearch,
+    achievementSearch,
+    upgradeSearch,
     searchAll,
   };
 }

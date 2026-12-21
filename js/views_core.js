@@ -9,6 +9,9 @@
 
 import {
   isHiddenDefaultItem,
+  isSpoilerUnlocked,
+  tryUnlockSpoilers,
+  lockSpoilers,
   formatChance,
   formatQty,
   humanizeKey,
@@ -27,10 +30,16 @@ export function esc(val) {
 /* Persistent UI state across drawer opens/closes within each tab */
 const classState = {
   branch: 'Footman',
-  tier: 'ALL',
   runeOnly: false,
   q: '',
+  hiddenQ: '',
+  collapsed: new Set(),
 };
+let classViewApi = null;
+
+export function setClassesBranchToHidden() {
+  classState.branch = 'HIDDEN';
+}
 
 const itemState = {
   mode: 'items', // 'items' | 'recipes'
@@ -62,53 +71,80 @@ export function closeDrawerUI(drawerEl, backdropEl) {
 }
 
 /* ==========================================================================
-   1. CLASSES & ASCENSIONS (182 standard classes strictly)
+   1. CLASSES & ASCENSIONS (182 standard classes + spoiler-gated Hidden Heroes)
    ========================================================================== */
 
-export function renderClassesView(mainEl, store, selectedId) {
-  // Auto-switch branch if directly deep-linked to a hero in another branch
-  if (selectedId && store.heroById.has(selectedId)) {
+const LOCK_SVG = `<svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="9" width="11" height="7.5" rx="2"/><path d="M7 9V6.8a3 3 0 0 1 6 0V9"/></svg>`;
+const UNLOCK_SVG = `<svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="9" width="11" height="7.5" rx="2"/><path d="M7 9V6.8a3 3 0 0 1 5.6-1.5"/></svg>`;
+
+export function renderClassesView(mainEl, store, selectedId, options = {}) {
+  const { forceHidden = false, onSpoilerChange = null } = options;
+
+  // Auto-switch branch & expand ancestors if directly deep-linked
+  if (forceHidden || (selectedId && store.hiddenById.has(selectedId))) {
+    classState.branch = 'HIDDEN';
+  } else if (selectedId && store.heroById.has(selectedId)) {
     const h = store.heroById.get(selectedId);
     if (classState.branch !== 'ALL' && classState.branch !== h.branch) {
       classState.branch = h.branch;
     }
+    for (const anc of store.getHeroAncestors(selectedId)) {
+      classState.collapsed.delete(anc);
+    }
   }
+
+  let activeSelectedId = selectedId || null;
+  let gateError = '';
+  const searchPlaceholder = () =>
+    classState.branch === 'ALL'
+      ? 'Search all classes or skills…'
+      : `Search ${classState.branch} classes or skills…`;
 
   mainEl.innerHTML = `
     <div data-view="classes">
       <div class="lw-page-head">
         <div>
           <h1 class="lw-page-title">Classes &amp; Ascensions</h1>
-          <p class="lw-page-sub">Standard class trees across 5 branches, T9 → T10 Promotion Rune upgrades, and Plus1–Plus5 ascension ranks.</p>
+          <p class="lw-page-sub">Nested promotion trees across 5 branches, T9 → T10 Promotion Rune upgrades, and Plus1–Plus5 ascension ranks.</p>
         </div>
         <div class="lw-stat-strip">
           <span class="lw-stat-pill"><strong>${store.heroes.length}</strong> Classes</span>
-          <span class="lw-stat-pill"><strong>5</strong> Branches</span>
+          <span class="lw-stat-pill"><strong>${store.branches.length}</strong> Branches</span>
           <span class="lw-stat-pill"><strong>${store.tierCounts.get(10) || 40}</strong> T10 Rune</span>
         </div>
       </div>
 
-      <div class="lw-controls">
+      <div class="lw-branch-tabs" id="lw-class-branches" role="tablist" aria-label="Class branch tabs">
+        ${store.branches
+          .map((b) => {
+            const root = store.branchRootHero.get(b);
+            return `
+              <button type="button" class="lw-branch-tab" role="tab" data-branch="${esc(b)}">
+                <span class="lw-branch-icon">${root?.sprite ? `<img src="${esc(root.sprite)}" alt="" loading="lazy">` : ''}</span>
+                <span class="lw-branch-name">${esc(b)}</span>
+                <span class="lw-chip-n">${store.branchCounts.get(b) || 0}</span>
+              </button>`;
+          })
+          .join('')}
+        <button type="button" class="lw-branch-tab" role="tab" data-branch="ALL">
+          <span class="lw-branch-name">All</span>
+          <span class="lw-chip-n">${store.heroes.length}</span>
+        </button>
+        <button type="button" class="lw-branch-tab is-hidden" role="tab" data-branch="HIDDEN" id="lw-hidden-tab">
+          <span class="lw-branch-lock" id="lw-hidden-tab-icon">${isSpoilerUnlocked() ? UNLOCK_SVG : LOCK_SVG}</span>
+          <span class="lw-branch-name">Hidden Heroes</span>
+          <span class="lw-chip-n">${store.hiddenHeroes.length}</span>
+        </button>
+      </div>
+
+      <div class="lw-controls" id="lw-class-toolbar">
         <div class="lw-control-row">
-          <div class="lw-chip-group" id="lw-class-branches" role="group" aria-label="Branch filter">
-            <button type="button" class="lw-chip" data-branch="ALL">All <span class="lw-chip-n">${store.heroes.length}</span></button>
-            ${store.branches
-              .map(
-                (b) =>
-                  `<button type="button" class="lw-chip" data-branch="${esc(b)}">${esc(b)} <span class="lw-chip-n">${store.branchCounts.get(b) || 0}</span></button>`
-              )
-              .join('')}
-          </div>
-        </div>
-        <div class="lw-control-row">
-          <input type="search" id="lw-class-q" class="lw-input lw-input-grow" placeholder="Filter by class name, skill, or tier…" value="${esc(classState.q)}">
-          <select id="lw-class-tier" class="lw-select" aria-label="Tier filter">
-            <option value="ALL">All Tiers (T1–T10)</option>
-            ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-              .map((t) => `<option value="${t}">Tier ${t} (${store.tierCounts.get(t) || 0})</option>`)
-              .join('')}
-          </select>
+          <input type="search" id="lw-class-q" class="lw-input lw-input-grow" placeholder="${esc(searchPlaceholder())}" value="${esc(classState.q)}" aria-label="Search classes or skills">
           <button type="button" class="lw-chip" id="lw-class-rune-btn">Promotion Rune (T10)</button>
+          <div class="lw-tree-actions" role="group" aria-label="Tree expand controls">
+            <button type="button" class="lw-tool-btn" id="lw-tree-expand-all">Expand All</button>
+            <button type="button" class="lw-tool-btn" id="lw-tree-collapse-all">Collapse All</button>
+          </div>
         </div>
       </div>
 
@@ -117,85 +153,262 @@ export function renderClassesView(mainEl, store, selectedId) {
     </div>
   `;
 
+  const toolbarEl = mainEl.querySelector('#lw-class-toolbar');
   const qInput = mainEl.querySelector('#lw-class-q');
-  const tierSel = mainEl.querySelector('#lw-class-tier');
   const runeBtn = mainEl.querySelector('#lw-class-rune-btn');
+  const expandAllBtn = mainEl.querySelector('#lw-tree-expand-all');
+  const collapseAllBtn = mainEl.querySelector('#lw-tree-collapse-all');
   const branchesEl = mainEl.querySelector('#lw-class-branches');
+  const hiddenTabIcon = mainEl.querySelector('#lw-hidden-tab-icon');
   const metaEl = mainEl.querySelector('#lw-class-meta');
   const resultsEl = mainEl.querySelector('#lw-class-results');
 
-  tierSel.value = classState.tier;
+  const getVisibleBranches = () =>
+    classState.branch === 'ALL' ? store.branches : [classState.branch];
+
+  const getExpandableIdsInScope = () => {
+    const ids = [];
+    for (const b of getVisibleBranches()) {
+      for (const h of store.heroes) {
+        if (h.branch === b && (store.heroChildrenById.get(h.id) || []).length > 0) {
+          ids.push(h.id);
+        }
+      }
+    }
+    return ids;
+  };
+
+  const paintHiddenBranch = () => {
+    const unlocked = isSpoilerUnlocked();
+    toolbarEl.hidden = true;
+    hiddenTabIcon.innerHTML = unlocked ? UNLOCK_SVG : LOCK_SVG;
+
+    const q = unlocked ? classState.hiddenQ.trim().toLowerCase() : '';
+    const list = unlocked
+      ? store.hiddenHeroes.filter((h) => !q || store.hiddenSearch.get(h.id).includes(q))
+      : store.hiddenHeroes;
+
+    metaEl.innerHTML = unlocked
+      ? `<span>Showing <strong>${list.length}</strong> of ${store.hiddenHeroes.length} Hidden Heroes · <span class="lw-gold-text">Spoilers Unlocked</span></span>`
+      : `<span>Showing <strong>${store.hiddenHeroes.length}</strong> Hidden Hero clues · Spoilers locked</span>`;
+
+    const bannerHtml = unlocked
+      ? `
+        <div class="lw-spoiler-banner is-unlocked">
+          <div class="lw-spoiler-copy">
+            <span class="lw-spoiler-icon">${UNLOCK_SVG}</span>
+            <div>
+              <div class="lw-spoiler-title">Spoilers Unlocked</div>
+              <div class="lw-muted-note">Showing full Hidden Hero names, locations, traits, stats, skills, and Plus1–Plus5 ascensions for this session.</div>
+            </div>
+          </div>
+          <div class="lw-spoiler-actions">
+            <input type="search" id="lw-hidden-q" class="lw-input" placeholder="Search hidden heroes, areas, traits…" value="${esc(classState.hiddenQ)}" aria-label="Search hidden heroes">
+            <button type="button" class="lw-tool-btn is-lock" id="lw-lock-spoilers">Lock Spoilers</button>
+          </div>
+        </div>`
+      : `
+        <div class="lw-spoiler-banner">
+          <div class="lw-spoiler-copy">
+            <span class="lw-spoiler-icon">${LOCK_SVG}</span>
+            <div>
+              <div class="lw-spoiler-title">Spoiler Gate Active</div>
+              <div class="lw-muted-note">Only spoiler-free clues are shown below. Real names, unlock steps, areas, stats, skills, and ascensions stay hidden until unlocked for this session.</div>
+            </div>
+          </div>
+          <form class="lw-spoiler-form" id="lw-unlock-form" autocomplete="off">
+            <input type="password" id="lw-spoiler-input" class="lw-input" placeholder="Enter unlock phrase…" autocomplete="off" aria-label="Spoiler unlock phrase">
+            <button type="submit" class="lw-unlock-btn" id="lw-unlock-submit">Unlock</button>
+          </form>
+          ${gateError ? `<div class="lw-spoiler-error" role="alert">${esc(gateError)}</div>` : ''}
+        </div>`;
+
+    const cardsHtml = list.length
+      ? `<div class="lw-hidden-grid">${list
+          .map((hh, idx) => renderHiddenCard(hh, idx + 1, store, unlocked, activeSelectedId))
+          .join('')}</div>`
+      : `<div class="lw-empty-state">No Hidden Heroes match your search.</div>`;
+
+    resultsEl.innerHTML = bannerHtml + cardsHtml;
+
+    const form = resultsEl.querySelector('#lw-unlock-form');
+    if (form) {
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = resultsEl.querySelector('#lw-spoiler-input')?.value || '';
+        if (tryUnlockSpoilers(val)) {
+          gateError = '';
+          paintHiddenBranch();
+          if (onSpoilerChange) onSpoilerChange();
+        } else {
+          gateError = 'Incorrect phrase. Spoilers remain locked.';
+          paintHiddenBranch();
+          resultsEl.querySelector('#lw-spoiler-input')?.focus();
+        }
+      });
+    }
+
+    const lockBtn = resultsEl.querySelector('#lw-lock-spoilers');
+    if (lockBtn) {
+      lockBtn.addEventListener('click', () => {
+        lockSpoilers();
+        classState.hiddenQ = '';
+        gateError = '';
+        paintHiddenBranch();
+        if (onSpoilerChange) onSpoilerChange();
+      });
+    }
+
+    const hq = resultsEl.querySelector('#lw-hidden-q');
+    if (hq) {
+      hq.addEventListener('input', () => {
+        classState.hiddenQ = hq.value;
+        const pos = hq.selectionStart;
+        paintHiddenBranch();
+        const nextHq = resultsEl.querySelector('#lw-hidden-q');
+        if (nextHq) {
+          nextHq.focus();
+          nextHq.setSelectionRange(pos, pos);
+        }
+      });
+    }
+  };
 
   const paint = () => {
     branchesEl.querySelectorAll('[data-branch]').forEach((btn) => {
-      btn.classList.toggle('is-active', btn.getAttribute('data-branch') === classState.branch);
+      const active = btn.getAttribute('data-branch') === classState.branch;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', String(active));
     });
-    runeBtn.classList.toggle('is-active', classState.runeOnly);
+    hiddenTabIcon.innerHTML = isSpoilerUnlocked() ? UNLOCK_SVG : LOCK_SVG;
 
-    const q = classState.q.trim().toLowerCase();
-    const list = store.heroes.filter((h) => {
-      if (classState.branch !== 'ALL' && h.branch !== classState.branch) return false;
-      if (classState.tier !== 'ALL' && h.tier !== Number(classState.tier)) return false;
-      if (classState.runeOnly && h.promotionType !== 'PromotionRune') return false;
-      if (q && !store.heroSearch.get(h.id).includes(q)) return false;
-      return true;
-    });
-
-    const hasFilters = classState.tier !== 'ALL' || classState.runeOnly || Boolean(q);
-    metaEl.innerHTML = `
-      <span>Showing <strong>${list.length}</strong> of ${store.heroes.length} classes</span>
-      ${hasFilters ? `<button type="button" class="lw-btn-link" id="lw-class-reset">Reset filters</button>` : ''}
-    `;
-    metaEl.querySelector('#lw-class-reset')?.addEventListener('click', () => {
-      classState.tier = 'ALL';
-      classState.runeOnly = false;
-      classState.q = '';
-      qInput.value = '';
-      tierSel.value = 'ALL';
-      paint();
-    });
-
-    if (!list.length) {
-      resultsEl.innerHTML = `<div class="lw-empty-state">No classes match your current filters.</div>`;
+    if (classState.branch === 'HIDDEN') {
+      paintHiddenBranch();
       return;
     }
 
-    // Group by Tier ascending
-    const byTier = new Map();
-    for (const h of list) {
-      if (!byTier.has(h.tier)) byTier.set(h.tier, []);
-      byTier.get(h.tier).push(h);
-    }
-    const tiers = [...byTier.keys()].sort((a, b) => a - b);
+    toolbarEl.hidden = false;
+    runeBtn.classList.toggle('is-active', classState.runeOnly);
+    qInput.placeholder = searchPlaceholder();
 
-    resultsEl.innerHTML = tiers
-      .map((tier) => {
-        const group = byTier.get(tier).sort((a, b) => a.branch.localeCompare(b.branch) || a.name.localeCompare(b.name));
-        const maxLv = group[0]?.statGrowth?.maxLevel;
-        const note =
-          tier === 10
-            ? `Promotion Rune · Ascended Lv. ${maxLv || 50} → Plus5 Lv. 75`
-            : maxLv
-              ? `Max Lv. ${maxLv}`
-              : '';
-        return `
-          <section class="lw-tier-group">
+    const q = classState.q.trim().toLowerCase();
+    const isFiltering = Boolean(q) || classState.runeOnly;
+    const visBranches = getVisibleBranches();
+
+    // Determine direct matches + ancestor keep-visible set so lineage stays intact
+    const matchIds = new Set();
+    const visibleIds = new Set();
+    const scopeHeroes = store.heroes.filter((h) => visBranches.includes(h.branch));
+
+    for (const h of scopeHeroes) {
+      let ok = true;
+      if (classState.runeOnly && h.promotionType !== 'PromotionRune') ok = false;
+      if (ok && q && !store.heroSearch.get(h.id).includes(q)) ok = false;
+      if (ok) {
+        matchIds.add(h.id);
+        visibleIds.add(h.id);
+        for (const anc of store.getHeroAncestors(h.id)) visibleIds.add(anc);
+      }
+    }
+
+    const totalInScope = scopeHeroes.length;
+    metaEl.innerHTML = `
+      <span>${
+        isFiltering
+          ? `Showing <strong>${matchIds.size}</strong> matching ${matchIds.size === 1 ? 'class' : 'classes'} (${visibleIds.size} with lineage) in ${classState.branch === 'ALL' ? 'all branches' : esc(classState.branch)}`
+          : `Showing <strong>${totalInScope}</strong> ${totalInScope === 1 ? 'class' : 'classes'} · ${classState.branch === 'ALL' ? 'All 5 branches' : `${esc(classState.branch)} promotion tree`}`
+      }</span>
+      ${isFiltering ? `<button type="button" class="lw-btn-link" id="lw-class-reset">Reset filters</button>` : ''}
+    `;
+    metaEl.querySelector('#lw-class-reset')?.addEventListener('click', () => {
+      classState.runeOnly = false;
+      classState.q = '';
+      qInput.value = '';
+      paint();
+    });
+
+    if (isFiltering && matchIds.size === 0) {
+      resultsEl.innerHTML = `<div class="lw-empty-state">No classes match your current filter in ${classState.branch === 'ALL' ? 'any branch' : esc(classState.branch)}.</div>`;
+      return;
+    }
+
+    const sectionsHtml = [];
+    for (const b of visBranches) {
+      const roots = (store.heroRootsByBranch.get(b) || []).filter((r) => visibleIds.has(r.id));
+      if (!roots.length) continue;
+      const rootHero = store.branchRootHero.get(b);
+      const branchMatchCount = store.heroes.filter((h) => h.branch === b && matchIds.has(h.id)).length;
+      const branchTotal = store.branchCounts.get(b) || 0;
+      sectionsHtml.push(`
+        <section class="lw-tree-section" data-branch-section="${esc(b)}">
+          ${
+            classState.branch === 'ALL'
+              ? `
             <div class="lw-tier-head">
-              <span class="lw-tier-title">Tier ${tier}</span>
-              <span class="lw-tier-note">${group.length} ${group.length === 1 ? 'class' : 'classes'}${note ? ` · ${esc(note)}` : ''}</span>
-            </div>
-            <div class="lw-grid">
-              ${group.map((h) => renderHeroCard(h, store, selectedId)).join('')}
-            </div>
-          </section>`;
-      })
-      .join('');
+              <span class="lw-tier-title">${esc(b)}</span>
+              <span class="lw-tier-note">${
+                isFiltering ? `${branchMatchCount} matching · ${branchTotal} total` : `${branchTotal} classes`
+              }${rootHero ? ` · starts at ${esc(rootHero.name)}` : ''}</span>
+            </div>`
+              : ''
+          }
+          <div class="lw-tree-root">
+            ${roots
+              .map((r) =>
+                renderTreeNode(r, store, {
+                  selectedId: activeSelectedId,
+                  visibleIds,
+                  matchIds,
+                  isFiltering,
+                  depth: 0,
+                })
+              )
+              .join('')}
+          </div>
+        </section>`);
+    }
+
+    // Graceful fallback if any unlinked branch nodes exist
+    const unlinkedVisible = (store.unlinkedHeroes || []).filter((h) => visibleIds.has(h.id));
+    if (unlinkedVisible.length) {
+      sectionsHtml.push(`
+        <section class="lw-tree-section">
+          <div class="lw-tier-head">
+            <span class="lw-tier-title">Unlinked</span>
+            <span class="lw-tier-note">${unlinkedVisible.length} ${unlinkedVisible.length === 1 ? 'unit' : 'units'}</span>
+          </div>
+          <div class="lw-tree-root">
+            ${unlinkedVisible
+              .map((h) =>
+                renderTreeNode(h, store, {
+                  selectedId: activeSelectedId,
+                  visibleIds,
+                  matchIds,
+                  isFiltering,
+                  depth: 0,
+                })
+              )
+              .join('')}
+          </div>
+        </section>`);
+    }
+
+    resultsEl.innerHTML = sectionsHtml.join('');
   };
 
   branchesEl.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-branch]');
     if (!btn) return;
-    classState.branch = btn.getAttribute('data-branch');
+    const nextBranch = btn.getAttribute('data-branch');
+    classState.branch = nextBranch;
+    if (nextBranch === 'HIDDEN' && window.location.hash !== '#/hidden') {
+      window.location.hash = '#/hidden';
+      return;
+    }
+    if (nextBranch !== 'HIDDEN' && window.location.hash.startsWith('#/hidden')) {
+      window.location.hash = '#/classes';
+      return;
+    }
     paint();
   });
 
@@ -204,43 +417,167 @@ export function renderClassesView(mainEl, store, selectedId) {
     paint();
   });
 
-  tierSel.addEventListener('change', () => {
-    classState.tier = tierSel.value;
-    paint();
-  });
-
   runeBtn.addEventListener('click', () => {
     classState.runeOnly = !classState.runeOnly;
     paint();
   });
 
+  expandAllBtn.addEventListener('click', () => {
+    for (const id of getExpandableIdsInScope()) {
+      classState.collapsed.delete(id);
+    }
+    paint();
+  });
+
+  collapseAllBtn.addEventListener('click', () => {
+    const ids = getExpandableIdsInScope();
+    // Collapse every expandable node so branch roots cleanly show collapsed children
+    for (const id of ids) {
+      classState.collapsed.add(id);
+    }
+    paint();
+  });
+
+  // Delegate chevron clicks without navigating or reloading tree scroll
+  resultsEl.addEventListener('click', (e) => {
+    const toggle = e.target.closest('[data-tree-toggle]');
+    if (!toggle) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const id = toggle.getAttribute('data-tree-toggle');
+    const node = toggle.closest('.lw-tree-node');
+    const kidsEl = node ? node.querySelector(':scope > .lw-tree-children') : null;
+    const willCollapse = !classState.collapsed.has(id);
+    if (willCollapse) classState.collapsed.add(id);
+    else classState.collapsed.delete(id);
+    toggle.setAttribute('aria-expanded', String(!willCollapse));
+    toggle.setAttribute('aria-label', willCollapse ? 'Expand promotions' : 'Collapse promotions');
+    toggle.textContent = willCollapse ? '▶' : '▼';
+    if (kidsEl) kidsEl.hidden = willCollapse;
+    node?.classList.toggle('is-collapsed', willCollapse);
+  });
+
+  classViewApi = {
+    setSelectedAndReveal(heroId, pulse) {
+      const h = store.heroById.get(heroId);
+      if (!h) return;
+      activeSelectedId = heroId;
+      let needsPaint = false;
+      if (classState.branch !== 'ALL' && classState.branch !== h.branch) {
+        classState.branch = h.branch;
+        needsPaint = true;
+      }
+      for (const anc of store.getHeroAncestors(heroId)) {
+        if (classState.collapsed.has(anc)) {
+          classState.collapsed.delete(anc);
+          needsPaint = true;
+        }
+      }
+      if (needsPaint) {
+        paint();
+      } else {
+        resultsEl.querySelectorAll('[data-entity-id]').forEach((el) => {
+          el.classList.toggle('is-selected', el.getAttribute('data-entity-id') === heroId);
+        });
+      }
+      let row = resultsEl.querySelector(`[data-entity-id="${CSS.escape(heroId)}"]`);
+      if (!row && (classState.q || classState.runeOnly)) {
+        classState.q = '';
+        classState.runeOnly = false;
+        qInput.value = '';
+        paint();
+        row = resultsEl.querySelector(`[data-entity-id="${CSS.escape(heroId)}"]`);
+      }
+      if (row) {
+        row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (pulse) {
+          row.classList.remove('is-target-flash');
+          void row.offsetWidth;
+          row.classList.add('is-target-flash');
+        }
+      }
+    },
+  };
+
   paint();
 }
 
-function renderHeroCard(h, store, selectedId) {
+export function focusHeroInClassesTree(mainEl, store, heroId, { pulse = true } = {}) {
+  if (!mainEl.querySelector('[data-view="classes"]')) return;
+  if (classViewApi) {
+    classViewApi.setSelectedAndReveal(heroId, pulse);
+  }
+}
+
+function renderTreeNode(h, store, ctx) {
+  const childIds = (store.heroChildrenById.get(h.id) || []).filter((cid) => ctx.visibleIds.has(cid));
+  const hasChildren = childIds.length > 0;
+  // Auto-expand matching paths while searching/filtering
+  const isCollapsed = !ctx.isFiltering && hasChildren && classState.collapsed.has(h.id);
   const isT10 = h.tier === 10 || h.promotionType === 'PromotionRune';
-  const hasRuneNext = (h.promotesTo || []).some((id) => store.heroById.get(id)?.promotionType === 'PromotionRune');
-  const eq = h.equipmentRules || {};
-  const isSel = h.id === selectedId;
-  const subParts = [h.branch];
-  if (eq.weaponType) subParts.push(humanizeKey(eq.weaponType.toLowerCase()));
-  if (h.statGrowth?.maxLevel) subParts.push(`Lv.${h.statGrowth.maxLevel}`);
+  const isSel = h.id === ctx.selectedId;
+  const isAncestorOnly = ctx.isFiltering && !ctx.matchIds.has(h.id);
+  const passives = h.passiveSkills || [];
+  const rowClasses = [
+    'lw-tree-row',
+    isT10 ? 'is-t10' : '',
+    isSel ? 'is-selected' : '',
+    isAncestorOnly ? 'is-ancestor-only' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return `
-    <a class="lw-card${isT10 ? ' is-t10' : ''}${isSel ? ' is-selected' : ''}" href="#/classes/${encodeURIComponent(h.id)}" data-entity-id="${esc(h.id)}">
-      <span class="lw-sprite-well">
-        <img class="lw-sprite" src="${esc(h.sprite)}" alt="${esc(h.name)}" loading="lazy">
-      </span>
-      <span class="lw-card-body">
-        <span class="lw-card-title">${esc(h.name)}</span>
-        <span class="lw-card-sub">${esc(subParts.join(' · '))}</span>
-        <span class="lw-card-tags">
-          <span class="lw-badge ${isT10 ? 'lw-badge-gold' : 'lw-badge-muted'}">T${h.tier}</span>
-          ${isT10 ? `<span class="lw-badge lw-badge-ultra">Rune · +1..+5</span>` : ''}
-          ${hasRuneNext ? `<span class="lw-badge lw-badge-gold">→ T10 Rune</span>` : ''}
-        </span>
-      </span>
-    </a>`;
+    <div class="lw-tree-node${isCollapsed ? ' is-collapsed' : ''}" data-node-id="${esc(h.id)}" data-depth="${ctx.depth}">
+      <div class="lw-tree-row-wrap">
+        ${
+          hasChildren
+            ? `<button type="button" class="lw-tree-toggle" data-tree-toggle="${esc(h.id)}" aria-expanded="${!isCollapsed}" aria-label="${isCollapsed ? 'Expand promotions' : 'Collapse promotions'}">${isCollapsed ? '▶' : '▼'}</button>`
+            : `<span class="lw-tree-leaf" aria-hidden="true"></span>`
+        }
+        <a class="${rowClasses}" href="#/classes/${encodeURIComponent(h.id)}" data-entity-id="${esc(h.id)}">
+          <span class="lw-tier-badge${isT10 ? ' is-t10' : ''}">T${h.tier}</span>
+          <span class="lw-sprite-well is-tree">
+            <img class="lw-sprite" src="${esc(h.sprite)}" alt="${esc(h.name)}" loading="lazy">
+          </span>
+          <span class="lw-tree-main">
+            <span class="lw-tree-title-line">
+              <span class="lw-tree-name">${esc(h.name)}</span>
+              ${isT10 ? `<span class="lw-badge lw-badge-gold">Rune</span>` : ''}
+              ${isT10 ? `<span class="lw-badge lw-badge-muted">+1..+5</span>` : ''}
+            </span>
+            <span class="lw-tree-skills">
+              ${
+                h.activeSkill?.name
+                  ? `<span class="lw-skill-pill is-active" title="Active: ${esc(h.activeSkill.description || h.activeSkill.name)}"><span class="lw-skill-dot" aria-hidden="true"></span>${esc(h.activeSkill.name)}</span>`
+                  : ''
+              }
+              ${passives
+                .map(
+                  (p) =>
+                    `<span class="lw-skill-pill is-passive" title="Passive: ${esc(p.description || p.name)}"><span class="lw-skill-dot" aria-hidden="true"></span>${esc(p.name)}</span>`
+                )
+                .join('')}
+            </span>
+          </span>
+          ${hasChildren ? `<span class="lw-tree-branch-count" title="${childIds.length} direct ${childIds.length === 1 ? 'promotion' : 'promotions'}">${childIds.length}</span>` : ''}
+        </a>
+      </div>
+      ${
+        hasChildren
+          ? `<div class="lw-tree-children"${isCollapsed ? ' hidden' : ''}>
+              ${childIds
+                .map((cid) =>
+                  renderTreeNode(store.heroById.get(cid), store, {
+                    ...ctx,
+                    depth: ctx.depth + 1,
+                  })
+                )
+                .join('')}
+            </div>`
+          : ''
+      }
+    </div>`;
 }
 
 export function renderHeroDetail(store, heroId) {
@@ -449,6 +786,269 @@ export function renderHeroDetail(store, heroId) {
               : ''
           }
           ${(h.passiveSkills || [])
+            .map(
+              (p) => `
+            <div class="lw-skill-box is-passive">
+              <div class="lw-skill-name">Passive · ${esc(p.name)}</div>
+              <div class="lw-skill-desc">${esc(p.description || '')}</div>
+            </div>`
+            )
+            .join('')}
+        </div>`
+          : ''
+      }
+    </div>
+  `;
+}
+
+function renderHiddenCard(hh, num, store, unlocked, selectedId) {
+  const isSel = hh.id === selectedId;
+  if (!unlocked) {
+    return `
+      <a class="lw-hidden-card is-locked${isSel ? ' is-selected' : ''}" href="#/hidden/${encodeURIComponent(hh.id)}" data-entity-id="${esc(hh.id)}">
+        <div class="lw-hidden-top">
+          <span class="lw-sprite-well is-locked-well" aria-hidden="true">${LOCK_SVG}</span>
+          <div class="lw-card-body">
+            <div class="lw-card-tags">
+              <span class="lw-badge lw-badge-muted">Hidden #${num}</span>
+              <span class="lw-badge lw-badge-gold">Locked</span>
+            </div>
+            <div class="lw-card-title" style="margin-top:3px">${esc(hh.achievementTitle || `Mystery Hero #${num}`)}</div>
+          </div>
+        </div>
+        <div class="lw-hidden-clue">
+          <span class="lw-hidden-clue-label">Clue</span>
+          <p class="lw-hidden-clue-text">${esc(hh.clue || 'No clue recorded.')}</p>
+        </div>
+      </a>`;
+  }
+
+  const dg = store.dungeonByName.get(hh.area);
+  const traits = hh.traits || {};
+  const passives = hh.passiveSkills || [];
+  const areaHref = dg && hh.enemyId
+    ? `#/areas/${encodeURIComponent(dg.id)}?enemy=${encodeURIComponent(hh.enemyId)}`
+    : dg
+      ? `#/areas/${encodeURIComponent(dg.id)}`
+      : null;
+
+  return `
+    <a class="lw-hidden-card is-unlocked${isSel ? ' is-selected' : ''}" href="#/hidden/${encodeURIComponent(hh.id)}" data-entity-id="${esc(hh.id)}">
+      <div class="lw-hidden-top">
+        <span class="lw-sprite-well is-lg">
+          <img class="lw-sprite" src="${esc(hh.sprite)}" alt="${esc(hh.name)}" loading="lazy">
+        </span>
+        <div class="lw-card-body">
+          <div class="lw-card-tags">
+            <span class="lw-badge lw-badge-gold">Hidden Hero</span>
+            <span class="lw-badge lw-badge-ultra">+1..+5</span>
+          </div>
+          <div class="lw-card-title" style="font-size:15px;margin-top:2px">${esc(hh.name)}</div>
+          <div class="lw-card-sub">${esc(hh.achievementTitle || '')}</div>
+        </div>
+      </div>
+      <div class="lw-hidden-unlock">${esc(hh.unlockCondition || hh.clue || '')}</div>
+      <div class="lw-card-tags">
+        ${areaHref ? `<span class="lw-badge lw-badge-raid">${esc(hh.area)}</span>` : ''}
+        ${traits.common ? `<span class="lw-badge lw-badge-muted">${esc(humanizeKey(traits.common.toLowerCase()))}</span>` : ''}
+        ${traits.rare ? `<span class="lw-badge lw-badge-epic">${esc(humanizeKey(traits.rare.toLowerCase()))}</span>` : ''}
+      </div>
+      <div class="lw-tree-skills">
+        ${hh.activeSkill?.name ? `<span class="lw-skill-pill is-active"><span class="lw-skill-dot" aria-hidden="true"></span>${esc(hh.activeSkill.name)}</span>` : ''}
+        ${passives.map((p) => `<span class="lw-skill-pill is-passive"><span class="lw-skill-dot" aria-hidden="true"></span>${esc(p.name)}</span>`).join('')}
+      </div>
+    </a>`;
+}
+
+export function renderHiddenHeroDetail(store, hiddenId) {
+  const hh = store.hiddenById.get(hiddenId);
+  if (!hh) return '';
+  const unlocked = isSpoilerUnlocked();
+
+  if (!unlocked) {
+    return `
+      <div class="lw-drawer-head">
+        <span class="lw-drawer-kicker">Hidden Hero · Spoilers Locked</span>
+        <button type="button" class="lw-drawer-close" data-drawer-close aria-label="Close detail">&times;</button>
+      </div>
+      <div class="lw-drawer-body">
+        <div class="lw-detail-hero">
+          <span class="lw-sprite-well is-lg is-locked-well" aria-hidden="true">${LOCK_SVG}</span>
+          <div>
+            <h2 class="lw-detail-title">${esc(hh.achievementTitle || 'Hidden Hero')}</h2>
+            <div class="lw-card-tags" style="margin-top:6px">
+              <span class="lw-badge lw-badge-gold">Locked</span>
+            </div>
+          </div>
+        </div>
+        <div class="lw-callout">
+          <div class="lw-callout-title">Clue</div>
+          <div class="lw-callout-text">${esc(hh.clue || 'No clue recorded.')}</div>
+        </div>
+        <div class="lw-muted-note">
+          Real name, unlock instructions, area/enemy links, fixed traits, stats, skills, and Plus1–Plus5 upgrades are hidden. Use the spoiler gate banner in the <a href="#/hidden" class="lw-gold-text">Hidden Heroes</a> tab to unlock them for this session.
+        </div>
+      </div>
+    `;
+  }
+
+  const bs = hh.baseStats || {};
+  const sg = hh.statGrowth || {};
+  const eq = hh.equipmentRules || {};
+  const traits = hh.traits || {};
+  const ascensions = sg.ascensions || [];
+  const dg = store.dungeonByName.get(hh.area);
+  const en = hh.enemyId ? store.enemyById.get(hh.enemyId) : null;
+  const enemyHref = dg && hh.enemyId
+    ? `#/areas/${encodeURIComponent(dg.id)}?enemy=${encodeURIComponent(hh.enemyId)}`
+    : dg
+      ? `#/areas/${encodeURIComponent(dg.id)}`
+      : null;
+
+  const statRows = [
+    ['Max HP', bs.maxHp],
+    ['Constitution', bs.constitution],
+    ['Dexterity', bs.dexterity],
+    ['Intelligence', bs.intelligence],
+    ['Defense', bs.defense],
+    ['Magic Def', bs.magicDefense],
+    ['Base Max Lv', sg.baseMaxLevel ?? bs.maxLevel],
+    ['Max Ascended Lv', sg.maxAscendedLevel],
+    ['HP / Level', sg.hpPerLevel],
+    ['Attrs / Rank', sg.attributesPerRank],
+  ].filter(([, v]) => v !== null && v !== undefined);
+
+  const scalingParts = [];
+  if (bs.attackConScaling) scalingParts.push(`CON ×${bs.attackConScaling}`);
+  if (bs.attackDexScaling) scalingParts.push(`DEX ×${bs.attackDexScaling}`);
+  if (bs.attackIntScaling) scalingParts.push(`INT ×${bs.attackIntScaling}`);
+
+  return `
+    <div class="lw-drawer-head">
+      <span class="lw-drawer-kicker">Hidden Hero · Unlocked</span>
+      <button type="button" class="lw-drawer-close" data-drawer-close aria-label="Close detail">&times;</button>
+    </div>
+    <div class="lw-drawer-body">
+      <div class="lw-detail-hero">
+        <span class="lw-sprite-well is-lg">
+          <img class="lw-sprite" src="${esc(hh.sprite)}" alt="${esc(hh.name)}">
+        </span>
+        <div>
+          <h2 class="lw-detail-title">${esc(hh.name)}</h2>
+          <div class="lw-muted-note" style="margin-top:2px">${esc(hh.achievementTitle || '')}</div>
+          <div class="lw-card-tags" style="margin-top:6px">
+            <span class="lw-badge lw-badge-gold">Hidden Hero</span>
+            ${sg.potionDrinkerType ? `<span class="lw-badge lw-badge-muted">${esc(humanizeKey(sg.potionDrinkerType.toLowerCase()))}</span>` : ''}
+          </div>
+        </div>
+      </div>
+
+      ${hh.note ? `<p class="lw-detail-desc">${esc(hh.note)}</p>` : ''}
+
+      <div class="lw-callout">
+        <div class="lw-callout-title">Unlock Condition</div>
+        <div class="lw-callout-text">${esc(hh.unlockCondition || '')}</div>
+        ${hh.clue ? `<div class="lw-muted-note">Clue: ${esc(hh.clue)}</div>` : ''}
+        ${
+          enemyHref
+            ? `
+          <a class="lw-link-row" href="${enemyHref}">
+            <span class="lw-sprite-well is-sm">${en?.sprite ? `<img class="lw-sprite" src="${esc(en.sprite)}" alt="">` : ''}</span>
+            <span class="lw-link-row-main">
+              <div class="lw-link-row-title">${esc(en?.name || hh.enemyId)}</div>
+              <div class="lw-link-row-sub">${esc(hh.area)}</div>
+            </span>
+            <span class="lw-link-row-end">View Area →</span>
+          </a>`
+            : ''
+        }
+      </div>
+
+      ${
+        traits.common || traits.rare
+          ? `
+        <div class="lw-detail-block">
+          <div class="lw-detail-label">Fixed Traits</div>
+          <div class="lw-stat-grid">
+            ${traits.common ? `<div class="lw-stat-box"><span>Common</span><strong>${esc(humanizeKey(traits.common.toLowerCase()))}</strong></div>` : ''}
+            ${traits.rare ? `<div class="lw-stat-box"><span>Rare</span><strong>${esc(humanizeKey(traits.rare.toLowerCase()))}</strong></div>` : ''}
+          </div>
+        </div>`
+          : ''
+      }
+
+      ${
+        ascensions.length
+          ? `
+        <div class="lw-detail-block">
+          <div class="lw-detail-label">Ascension Upgrades (Plus1 – Plus${ascensions.length})</div>
+          <div class="lw-table-wrap">
+            <table class="lw-table">
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Max Lv</th>
+                  <th>Stat Bonuses</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${ascensions
+                  .map((a) => {
+                    const deltas = Object.entries(a.statDeltas || {})
+                      .map(([k, v]) => `+${v} ${shortStatLabel(k)}`)
+                      .join(', ');
+                    return `
+                      <tr>
+                        <td><span class="lw-gold-text">Plus${a.rank}</span></td>
+                        <td class="lw-mono">${a.maxLevel}</td>
+                        <td>${esc(deltas || '—')}</td>
+                      </tr>`;
+                  })
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>`
+          : ''
+      }
+
+      <div class="lw-detail-block">
+        <div class="lw-detail-label">Base Stats</div>
+        <div class="lw-stat-grid">
+          ${statRows.map(([lbl, val]) => `<div class="lw-stat-box"><span>${esc(lbl)}</span><strong>${esc(val)}</strong></div>`).join('')}
+        </div>
+        ${scalingParts.length ? `<div class="lw-muted-note lw-mono">Attack scaling: ${esc(scalingParts.join(' + '))}</div>` : ''}
+      </div>
+
+      ${
+        eq.weaponType || eq.armorType || eq.accessorySlots
+          ? `
+        <div class="lw-detail-block">
+          <div class="lw-detail-label">Equipment Rules</div>
+          <div class="lw-stat-grid">
+            ${eq.weaponType ? `<div class="lw-stat-box"><span>Weapon</span><strong>${esc(humanizeKey(eq.weaponType.toLowerCase()))}</strong></div>` : ''}
+            ${eq.armorType ? `<div class="lw-stat-box"><span>Armor</span><strong>${esc(humanizeKey(eq.armorType.toLowerCase()))}</strong></div>` : ''}
+            ${eq.accessorySlots ? `<div class="lw-stat-box"><span>Accessories</span><strong>${esc(eq.accessorySlots)}</strong></div>` : ''}
+          </div>
+        </div>`
+          : ''
+      }
+
+      ${
+        hh.activeSkill || (hh.passiveSkills && hh.passiveSkills.length)
+          ? `
+        <div class="lw-detail-block">
+          <div class="lw-detail-label">Skills</div>
+          ${
+            hh.activeSkill
+              ? `
+            <div class="lw-skill-box">
+              <div class="lw-skill-name">Active · ${esc(hh.activeSkill.name)}</div>
+              <div class="lw-skill-desc">${esc(hh.activeSkill.description || '')}</div>
+            </div>`
+              : ''
+          }
+          ${(hh.passiveSkills || [])
             .map(
               (p) => `
             <div class="lw-skill-box is-passive">
