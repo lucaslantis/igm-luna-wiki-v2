@@ -7,15 +7,15 @@
 - **APK / Pack (RO):** `D:\luna\IdleGuildMaster_LunaV2.1.apk`, `D:\luna\notebooklm_pack_v2.1\` (26 MD files).
 - **Assets:** `1,345` PNG sprites (`res/drawable/*.png` SHA-256 matched; `0` non-APK, `0` `site_icon.png`).
 - **Data Output:** `data/wiki_data.json` (2,449,508 B) — `182` classes, `12` Hidden Heroes, `750` items (`735` browsable), `392` recipes, `28` areas, `175` enemies, `24` pets, `8` Doctrine trees, `68` achievements, `37` statuses, `10` HQ upgrades.
-- **PWA Shell:** `index.html`, `manifest.webmanifest`, `sw.js` (`igm-luna-wiki-v1.0.13`, `1,358` cached), `dist/` (`1,359` files), `styles/main.css`, `js/{store,router,views_core,views_systems}.js`, `playground*.js`.
+- **PWA Shell:** `index.html`, `manifest.webmanifest`, `sw.js` (`igm-luna-wiki-v1.0.14`, `1,358` cached), `dist/` (`1,359` files), `styles/main.css`, `js/{store,router,views_core,views_systems}.js`, `playground*.js`.
 - **Scripts:** `6` `extract_*.py`, `build_data.py`, `verify_data.py`, `extract_assets.py`, `build_sw.py`, `stage_public.py`, `audit_clean.py`, `peek.py`, `map_repo.py`.
 - **Docs:** `GEMINI.md`, `STATE.md`, `CODE_MAP.md`, `README.md`, `CHANGELOG.md`, plus local-only runbook/formulas/provenance log.
 
 ## Current Focus
-Playground `v1.0.13` — upgraded Playground top-right buttons with contrast/tooltips and a `User Manual` modal, added clickable drop subtext in Items & Recipes `CRAFTED FROM` cards, kept prior ASPD fix + Full Potions edits, rebuilt `sw.js`, and staged `dist/`.
+Playground `v1.0.14` — deployed live to Cloudflare Pages (`62b7098`): upgraded Playground top-right buttons with contrast/tooltips and a `User Manual` modal, plus clickable drop subtext in Items & Recipes `CRAFTED FROM` cards.
 
 ## Recent Milestones
-- **Playground Manual & Crafted Drops (2026-12-21):** Added crisp toolbar buttons/tooltips + `User Manual` modal (`playground.js`), clickable drop subtext in `CRAFTED FROM` (`js/views_core.js`, `styles/main.css`), staged `dist/` (`v1.0.13`).
+- **Playground Manual & Crafted Drops (2026-12-21):** Added crisp toolbar buttons/tooltips + `User Manual` modal (`playground.js`), clickable drop subtext in `CRAFTED FROM` (`js/views_core.js`, `styles/main.css`), deployed `v1.0.14`.
 - **Playground ASPD Fix & Full Potions (2026-12-21):** Fixed `attackSpeed: 100 + gAttackSpeed` extra hits, added per-hero Full Potions toggle (`72/72` heroes verified), staged `v1.0.13`.
 - **Changelog 2/3 + 1/3 Split Redesign (2026-12-21):** 2×2 What's New left, height-matched scrollable Changelog right, 5-col zones strip below (`0` overflow/errors), deployed `v1.0.12`.
 - **Sidebar Credits Card, Dedupe & Showcase Fix (2026-12-21):** Mini-card + Discord pill button, removed duplicate changelog credits, `auto-fit`/`min-width: 0` showcase grids (`0` overflow at 1280/390), deployed `v1.0.11`.
