@@ -9,7 +9,6 @@
      #/doctrines               | #/doctrines/<treeId>
      #/achievements            | #/achievements/<achId>
      #/statuses                | #/statuses/<statusId>
-     #/upgrades                | #/upgrades/<upgradeId>
      #/playground
      #/changelog
    ========================================================================== */
@@ -35,7 +34,6 @@ import {
   renderDoctrinesView,
   renderAchievementsView,
   renderStatusesView,
-  renderUpgradesView,
   renderChangelogView,
 } from './views_systems.js';
 
@@ -48,11 +46,10 @@ const VALID_TABS = new Set([
   'doctrines',
   'achievements',
   'statuses',
-  'upgrades',
   'playground',
   'changelog',
 ]);
-const MORE_TABS = new Set(['pets', 'doctrines', 'achievements', 'statuses', 'upgrades', 'changelog']);
+const MORE_TABS = new Set(['pets', 'doctrines', 'achievements', 'statuses', 'changelog']);
 
 const mainEl = document.getElementById('lw-main');
 const drawerEl = document.getElementById('lw-drawer');
@@ -117,7 +114,6 @@ function updateBreadcrumb(store, route) {
     doctrines: 'Doctrines',
     achievements: 'Achievements',
     statuses: 'Status Effects',
-    upgrades: 'HQ Upgrades',
     playground: 'Playground',
     changelog: 'Changelog',
   };
@@ -148,8 +144,6 @@ function updateBreadcrumb(store, route) {
       entityName = store.achievementById.get(route.id)?.name || route.id;
     } else if (route.tab === 'statuses') {
       entityName = store.statusById.get(route.id)?.name || route.id;
-    } else if (route.tab === 'upgrades') {
-      entityName = store.upgradeById.get(route.id)?.name || route.id;
     }
 
     html += `<span class="lw-crumb-sep">/</span><span>${esc(entityName)}</span>`;
@@ -165,6 +159,9 @@ function renderRoute() {
   if (!store) return;
 
   const prev = currentRoute;
+  if (/^#\/?upgrades(\/|$|\?)/i.test(window.location.hash)) {
+    window.history.replaceState(null, '', '#/classes');
+  }
   const route = parseHash();
   currentRoute = route;
 
@@ -263,14 +260,6 @@ function renderRoute() {
     if (route.id) {
       requestAnimationFrame(() => {
         document.getElementById(`status-${route.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      });
-    }
-  } else if (route.tab === 'upgrades') {
-    closeDrawerUI(drawerEl, backdropEl);
-    renderUpgradesView(mainEl, store, route.id);
-    if (route.id) {
-      requestAnimationFrame(() => {
-        document.getElementById(`upg-${route.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
     }
   } else if (route.tab === 'playground') {
@@ -458,7 +447,6 @@ async function init() {
       doctrines: store.doctrineTrees.length,
       achievements: store.achievements.length,
       statuses: store.statusEffects.length,
-      upgrades: store.upgrades.length,
     };
     for (const [key, val] of Object.entries(counts)) {
       document.querySelectorAll(`[data-count="${key}"]`).forEach((el) => {

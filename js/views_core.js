@@ -1076,6 +1076,23 @@ function shortStatLabel(key) {
     intelligence: 'INT',
     defense: 'DEF',
     magicDefense: 'MDEF',
+    criticalChance: 'CRIT',
+    criticalDamage: 'CRIT DMG',
+    flatDodgeChance: 'DODGE',
+    lifesteal: 'LIFESTEAL',
+    immunityToStatus: 'STATUS IMM',
+    healingModifier: 'HEALING',
+    bonusExperience: 'BONUS XP',
+    feedPower: 'FEED',
+    gemPrice: 'GEMS',
+    counterattack: 'COUNTER',
+    alwaysHits: 'ALWAYS HITS',
+    threat: 'THREAT',
+    initiative: 'INIT',
+    regeneration: 'REGEN',
+    manaRegen: 'MANA REGEN',
+    attackSpeed: 'ATK SPD',
+    forcesMagic: 'MAGIC ATK',
   };
   return map[key] || humanizeKey(key);
 }
@@ -1339,28 +1356,39 @@ export function renderItemsView(mainEl, store, selectedId) {
 
 function renderItemCard(item, selectedId) {
   const isUltra = item.rarity === 'Ultra Rare';
-  const statPreview = Object.entries(item.stats || {})
-    .slice(0, 2)
-    .map(([k, v]) => `${humanizeKey(k)} ${formatStatValue(k, v)}`)
-    .join(' · ');
-  const sub = [item.category, item.slot && item.slot !== item.category ? item.slot : null, statPreview]
+  const sub = [item.category, item.slot && item.slot !== item.category ? item.slot : null]
     .filter(Boolean)
     .join(' · ');
 
+  const statPills = Object.entries(item.stats || {})
+    .filter(([, v]) => v !== null && v !== undefined && v !== false)
+    .map(([k, v]) => {
+      const label = shortStatLabel(k);
+      if (v === true) {
+        return `<span class="lw-item-stat"><span class="lw-item-stat-k">${esc(label)}</span></span>`;
+      }
+      return `<span class="lw-item-stat"><span class="lw-item-stat-k">${esc(label)}</span> <strong>${esc(formatStatValue(k, v))}</strong></span>`;
+    })
+    .join('');
+
+  const effects = (item.effects || [])
+    .map((e) => String(e ?? '').trim())
+    .filter((e) => e && !/^(none|n\/a|-|—)$/i.test(e));
+  const effectText = effects.join(' · ');
+
   return `
-    <a class="lw-card${selectedId === item.id ? ' is-selected' : ''}" href="#/items/${encodeURIComponent(item.id)}" data-entity-id="${esc(item.id)}">
+    <a class="lw-card lw-item-card${selectedId === item.id ? ' is-selected' : ''}" href="#/items/${encodeURIComponent(item.id)}" data-entity-id="${esc(item.id)}">
       <span class="lw-sprite-well">
         <img class="lw-sprite" src="${esc(item.sprite)}" alt="${esc(item.name)}" loading="lazy">
       </span>
       <span class="lw-card-body">
-        <span class="lw-card-title">${esc(item.name)}</span>
-        <span class="lw-card-sub">${esc(sub)}</span>
-        <span class="lw-card-tags">
-          ${isUltra ? `<span class="lw-badge lw-badge-ultra">Ultra Rare</span>` : ''}
-          ${item.craftedFrom?.length ? `<span class="lw-badge lw-badge-craft">Craft</span>` : ''}
-          ${item.droppedBy?.length ? `<span class="lw-badge lw-badge-raid">${item.droppedBy.length} ${item.droppedBy.length === 1 ? 'Drop' : 'Drops'}</span>` : ''}
-          ${item.usedIn?.length ? `<span class="lw-badge lw-badge-muted">Mat ×${item.usedIn.length}</span>` : ''}
+        <span class="lw-item-head">
+          <span class="lw-card-title">${esc(item.name)}</span>
+          ${isUltra ? `<span class="lw-badge lw-badge-ultra lw-badge-subtle">Ultra Rare</span>` : ''}
         </span>
+        <span class="lw-card-sub">${esc(sub)}</span>
+        ${statPills ? `<span class="lw-item-stats">${statPills}</span>` : ''}
+        ${effectText ? `<span class="lw-item-effect" title="${esc(effectText)}">${esc(effectText)}</span>` : ''}
       </span>
     </a>`;
 }

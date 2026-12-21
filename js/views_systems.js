@@ -4,7 +4,6 @@
    - Doctrines (8 trees / 40 unique abilities / 96 string records)
    - Achievements (68 records with category filter & search)
    - Status Effects (37 Toxicology statuses in authoritative in-game order)
-   - HQ Upgrades (10 upgrades grouped/filterable by building category)
    - Changelog (#/changelog, dynamic safe Markdown parser for CHANGELOG.md)
    ========================================================================== */
 
@@ -29,11 +28,6 @@ const achState = {
 
 const statusState = {
   filter: 'ALL', // 'ALL' | 'Buff' | 'Debuff' | 'Stackable' | 'Persists'
-  q: '',
-};
-
-const upgradeState = {
-  category: 'ALL',
   q: '',
 };
 
@@ -799,124 +793,7 @@ export function renderStatusesView(mainEl, store, selectedId) {
 }
 
 /* ==========================================================================
-   5. HQ UPGRADES (10 upgrades)
-   ========================================================================== */
-
-export function renderUpgradesView(mainEl, store, selectedId) {
-  const maxTotalGems = store.upgrades.reduce((sum, u) => sum + (Number(u.gemPrice) || 0) * (Number(u.maxPurchases) || 1), 0);
-
-  mainEl.innerHTML = `
-    <div data-view="upgrades">
-      <div class="lw-page-head">
-        <div>
-          <h1 class="lw-page-title">HQ Upgrades</h1>
-          <p class="lw-page-sub">All ${store.upgrades.length} permanent gem-shop Headquarters upgrades for Market, Quarters, Shelter, Storage, Tavern, and Workshop.</p>
-        </div>
-        <div class="lw-stat-strip">
-          <span class="lw-stat-pill"><strong>${store.upgrades.length}</strong> Upgrades</span>
-          <span class="lw-stat-pill"><strong>${maxTotalGems.toLocaleString()}</strong> Max Gems</span>
-        </div>
-      </div>
-
-      <div class="lw-controls">
-        <div class="lw-control-row">
-          <input type="search" id="lw-upg-q" class="lw-input lw-input-grow" placeholder="Search HQ upgrades…" value="${esc(upgradeState.q)}" aria-label="Search HQ upgrades">
-        </div>
-        <div class="lw-chip-group" id="lw-upg-cats" role="group" aria-label="Filter by building">
-          <button type="button" class="lw-chip" data-cat="ALL">All <span class="lw-chip-n">${store.upgrades.length}</span></button>
-          ${store.upgradeCategories
-            .map((c) => {
-              const cnt = store.upgrades.filter((u) => u.category === c).length;
-              return `<button type="button" class="lw-chip" data-cat="${esc(c)}">${esc(c)} <span class="lw-chip-n">${cnt}</span></button>`;
-            })
-            .join('')}
-        </div>
-      </div>
-
-      <div class="lw-result-meta" id="lw-upg-meta"></div>
-      <div id="lw-upg-results"></div>
-    </div>
-  `;
-
-  const qEl = mainEl.querySelector('#lw-upg-q');
-  const catsEl = mainEl.querySelector('#lw-upg-cats');
-  const metaEl = mainEl.querySelector('#lw-upg-meta');
-  const resEl = mainEl.querySelector('#lw-upg-results');
-
-  const paint = () => {
-    catsEl.querySelectorAll('[data-cat]').forEach((b) => {
-      b.classList.toggle('is-active', b.getAttribute('data-cat') === upgradeState.category);
-    });
-
-    const q = upgradeState.q.trim().toLowerCase();
-    const list = store.upgrades.filter((u) => {
-      if (upgradeState.category !== 'ALL' && u.category !== upgradeState.category) return false;
-      if (q && !store.upgradeSearch.get(u.id).includes(q)) return false;
-      return true;
-    });
-
-    metaEl.innerHTML = `
-      <span>Showing <strong>${list.length}</strong> of ${store.upgrades.length} HQ upgrades</span>
-      ${q || upgradeState.category !== 'ALL' ? `<button type="button" class="lw-btn-link" id="lw-upg-reset">Reset filters</button>` : ''}
-    `;
-    metaEl.querySelector('#lw-upg-reset')?.addEventListener('click', () => {
-      upgradeState.category = 'ALL';
-      upgradeState.q = '';
-      qEl.value = '';
-      paint();
-    });
-
-    if (!list.length) {
-      resEl.innerHTML = `<div class="lw-empty-state">No HQ upgrades match your current filter.</div>`;
-      return;
-    }
-
-    resEl.innerHTML = `
-      <div class="lw-sys-upg-grid">
-        ${list
-          .map((u) => {
-            const maxP = Number(u.maxPurchases) || 1;
-            const unitPrice = Number(u.gemPrice) || 0;
-            const totalPrice = unitPrice * maxP;
-            return `
-              <article class="lw-sys-upg-card ${selectedId === u.id ? 'is-selected' : ''}" id="upg-${esc(u.id)}">
-                <div class="lw-sys-status-top">
-                  <span class="lw-sprite-well is-lg">
-                    ${u.sprite ? `<img class="lw-sprite" src="${esc(u.sprite)}" alt="${esc(u.name)}" loading="lazy">` : ''}
-                  </span>
-                  <div class="lw-card-body">
-                    <div class="lw-card-title">${esc(u.name)}</div>
-                    <div class="lw-card-tags" style="margin-top:5px">
-                      <span class="lw-badge lw-badge-raid">${esc(u.category)}</span>
-                      <span class="lw-badge lw-badge-gold">${unitPrice.toLocaleString()} Gems</span>
-                      <span class="lw-badge lw-badge-muted">Max ${maxP}${maxP > 1 ? ` (${totalPrice.toLocaleString()} total)` : ''}</span>
-                    </div>
-                  </div>
-                </div>
-                <p class="lw-sys-status-desc">${esc(u.description || '')}</p>
-              </article>`;
-          })
-          .join('')}
-      </div>
-    `;
-  };
-
-  qEl.addEventListener('input', () => {
-    upgradeState.q = qEl.value;
-    paint();
-  });
-  catsEl.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-cat]');
-    if (!btn) return;
-    upgradeState.category = btn.getAttribute('data-cat');
-    paint();
-  });
-
-  paint();
-}
-
-/* ==========================================================================
-   6. CHANGELOG (#/changelog — dynamically loads & parses CHANGELOG.md)
+   5. CHANGELOG (#/changelog — dynamically loads & parses CHANGELOG.md)
    ========================================================================== */
 
 function formatInlineMarkdown(raw) {

@@ -657,25 +657,6 @@ function buildStore(raw) {
       groups.push({ label: 'Achievements', items: matchedAchievements.slice(0, limitPerGroup) });
     }
 
-    const matchedUpgrades = [];
-    for (const u of upgrades) {
-      if (upgradeSearch.get(u.id).includes(q)) {
-        matchedUpgrades.push({
-          type: 'upgrade',
-          id: u.id,
-          name: u.name,
-          sub: `${u.category} · ${u.gemPrice} Gems · max ${u.maxPurchases}`,
-          sprite: u.sprite,
-          href: `#/upgrades/${encodeURIComponent(u.id)}`,
-          score: u.name.toLowerCase().startsWith(q) ? 0 : 1,
-        });
-      }
-    }
-    if (matchedUpgrades.length) {
-      matchedUpgrades.sort((a, b) => a.score - b.score || a.name.localeCompare(b.name));
-      groups.push({ label: 'HQ Upgrades', items: matchedUpgrades.slice(0, limitPerGroup) });
-    }
-
     return groups;
   }
 

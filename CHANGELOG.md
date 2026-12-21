@@ -6,6 +6,12 @@
 
 ---
 
+## Update (v1.0.8) — Cleaner Item Cards & Navigation
+- **Simplified Item Cards:** Item cards now display all stats as compact inline pills (e.g., `CON 15`, `DEX 45`, `HP 310`, `DEF 16`) with short special effects directly below, while removing noisy `Craft`, `Drop`, and `Mat` badges (keeping the subtle `Ultra Rare` badge).
+- **Streamlined Navigation:** Removed the **HQ Upgrades** section from navigation and quick search to keep the wiki focused on combat and progression reference.
+
+---
+
 ## Update (v1.0.7) — Items & Recipes UX Polish
 - **Clickable Drop Location Links:** Every enemy drop row now highlights each drop location as a clickable gold pill (e.g., `The Sunken Monolith (Raid) →`) that jumps straight to that area and enemy, and dungeon/raid drop rows include a clear `→` link cue.
 - **Inline Weapon & Armor Type Chips:** Selecting **Weapon** now reveals inline **Bow / Axe / Staff / Dagger / Sword** chips with item counts, and selecting **Armor** reveals **Light Armor / Medium Armor / Heavy Armor** chips.
