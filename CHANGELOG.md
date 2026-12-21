@@ -6,6 +6,7 @@
 - **Weapon Attack Speed Extra Hits:** Fixed attack-speed weapons (`Cursed Bow`, `Infernal Bow`, and `Celestial Bow`) so bonus Attack Speed now triggers the proper number of end-of-turn `Extra Attack` hits in combat simulations and logs, with a `+ASPD%` badge on the hero stat card.
 - **Per-Hero Full Potions Toggle:** Added a **Full Potions** checkbox on each hero card with an inline/hover summary of the exact class-type and ascension potion bonuses, wired into live stats, combat simulation, **Save Setup / Reset**, and **Import / Export Build**.
 - **Toolbar Tooltips & User Manual:** Upgraded Playground's top-right buttons (`Save Setup`, `Clear Saved / Reset`, `Import / Export Build`) with higher-contrast styling and hover/focus tooltips, and added a standout **User Manual** modal covering Playground-only controls.
+- **Enemy Wave Damage & Damage-Type Fix:** Fixed missing attack ranges and Magic/Physical tags on 17 Metropolis and Bone enemies (including **Large Metal Monstrosity**, **Man Devourer**, **The Keeper**, and **Bone T-Rex**) so every Enemy Wave card and combat simulation displays real damage numbers.
 
 ### Items & Recipes
 - **Crafted From Drop Links:** Each ingredient in an item's **Crafted From** list now displays up to 3 clickable drop source links (enemy and area/raid) that jump straight to that enemy or area while clicking the ingredient row still opens the material page.

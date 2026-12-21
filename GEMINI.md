@@ -12,7 +12,7 @@ Clean, offline-first Progressive Web App (PWA) wiki for *Idle Guild Master — L
 1. **Never raw-read large data/reference files:** `data/wiki_data.json`, `sw.js`, `assets/`, and `D:\luna\notebooklm_pack_v2.1\` must **ONLY** be inspected or updated via compact Python scripts (e.g., `python -X utf8 scripts/peek.py`) — never opened directly or printed in full.
 2. **Read-only reference sources:** Treat `D:\luna\IdleGuildMaster_LunaV2.1.apk` and `D:\luna\notebooklm_pack_v2.1\` as strictly read-only. Ignore any LunaV2.0 files.
 3. **Backups before major edits:** Snapshot generated data and UI files into `backup/` before overwriting.
-4. **Branch policy & multi-line commits:** Active branch is **`main`**. After every verified milestone, commit and push using a descriptive multi-line commit message (short title + 2–4 bullets summarizing changes and verified counts). Keep local-only workflow files (`DEV_CHANGELOG.md`, `STATE_ARCHIVE.md`, `PLAYGROUND_FORMULAS.md`, `LUNA_UPDATE_RUNBOOK.md`, and `scripts/*` except `scripts/map_repo.py`) untracked via `.git/info/exclude`.
+4. **Branch policy & multi-line commits:** Active branch is **`main`**. After every verified milestone, commit and push using a descriptive multi-line commit message (short title + 2–4 bullets summarizing changes and verified counts). Keep local-only workflow files (`DEV_CHANGELOG.md`, `STATE_ARCHIVE.md`, `PLAYGROUND_FORMULAS.md`, `LUNA_UPDATE_RUNBOOK.md`, `DEPLOY_RUNBOOK.md`, `PROVENANCE_LOG.md`, and `scripts/*` except `scripts/map_repo.py`) untracked via `.git/info/exclude`.
 5. **Changelogs:** Append detailed technical notes to local `DEV_CHANGELOG.md` and prepend concise player-facing notes (zero dev jargon/local paths) to public `CHANGELOG.md` on every verified release step.
 6. **Playground & extractor doc sync:** Any change to `#playground` (`playground.js`, `playground_skills.js`, `playground_gear_traits.js`) or `scripts/extract_*.py` MUST update local `LUNA_UPDATE_RUNBOOK.md` and `PLAYGROUND_FORMULAS.md` in the same turn.
 7. **Continuity tracking:** Continuity files (`GEMINI.md`, `STATE.md`, `CODE_MAP.md`, `scripts/map_repo.py`) stay tracked in git.
@@ -27,16 +27,18 @@ python -X utf8 scripts/extract_assets.py
 python -m http.server 8000
 
 # Refresh CODE_MAP.md symbol index after multi-file edits
-python scripts/map_repo.py
+python -B scripts/map_repo.py
 
 # Syntax-check all Python scripts
 python -m py_compile scripts/*.py
 ```
 
 ## Folder Map
+- `index.html` / `styles/main.css` / `js/` / `manifest.webmanifest` / `sw.js` — Offline-first PWA shell and modular views (`store`, `router`, `views_core`, `views_systems`).
+- `data/wiki_data.json` — Extracted LunaV2.1 wiki dataset (never raw-read; inspect via Python).
 - `assets/` — 1,345 extracted LunaV2.1 game PNG sprites (ignored by AI tools, never list individually).
-- `scripts/` — Python 3 stdlib tools (`map_repo.py` tracked; `extract_assets.py`, `extract_*.py`, `peek.py` excluded via `.git/info/exclude`).
+- `scripts/` — 14 Python 3 stdlib tools (`map_repo.py` tracked; extractors, builders, verifiers, deploy/audit, and `peek.py` excluded via `.git/info/exclude`).
 - `playground.js` / `playground_skills.js` / `playground_gear_traits.js` — Endgame combat simulator and extracted skill/gear/trait data.
 - `CHANGELOG.md` / `README.md` — Public player-facing docs.
 - `GEMINI.md` / `STATE.md` / `CODE_MAP.md` — Repo rules, live milestone tracker, and symbol index.
-- `PLAYGROUND_FORMULAS.md` / `LUNA_UPDATE_RUNBOOK.md` — Local-only formula and APK update docs.
+- `PLAYGROUND_FORMULAS.md` / `LUNA_UPDATE_RUNBOOK.md` / `DEPLOY_RUNBOOK.md` / `PROVENANCE_LOG.md` — Local-only formula, update, deploy, and provenance docs.

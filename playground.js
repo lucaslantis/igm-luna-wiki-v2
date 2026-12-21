@@ -3228,6 +3228,7 @@ function renderPlayground(mountEl, storeArg) {
         </div>
         ${pgState.enemies.map((es, idx) => {
           const en = byId.enemy.get(es.enemyId);
+          const est = pgComputeEnemyStats(es.enemyId);
           return `<div class="pg-slot">
             <div class="pg-slot-head">
               <div class="pg-slot-title">${en ? imgTag(en.sprite, en.name, 'thumb-sm') : ''}<span>Enemy #${idx + 1}</span>${en?.isBoss ? '<span class="tag boss">BOSS</span>' : ''}</div>
@@ -3238,7 +3239,7 @@ function renderPlayground(mountEl, storeArg) {
                 ${allEnemies.map(e => `<option value="${esc(e.id)}" ${e.id === es.enemyId ? 'selected' : ''}>${esc(e.name)}${e.isBoss ? ' [Boss]' : ''} — HP ${e.stats?.maxHp || '?'}</option>`).join('')}
               </select>
             </div>
-            ${en ? `<div class="muted" style="font-size:11px;margin-top:5px">HP ${en.stats?.maxHp} • DMG ${en.stats?.minDamage}–${en.stats?.maxDamage} (${en.stats?.isMagic ? 'Mag' : 'Phys'}) • PDef ${en.stats?.defense || 0} / MDef ${en.stats?.magicDefense || 0} • DEX ${en.stats?.dexterity || 0}</div>` : ''}
+            ${est ? `<div class="muted" style="font-size:11px;margin-top:5px">HP ${est.maxHp} • DMG ${est.minDamage}–${est.maxDamage} (${est.isMagic ? 'Mag' : 'Phys'}) • PDef ${est.defense} / MDef ${est.magicDefense} • DEX ${est.dexterity}</div>` : ''}
           </div>`;
         }).join('')}
       </div>
