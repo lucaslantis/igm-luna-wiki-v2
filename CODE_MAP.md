@@ -1,6 +1,6 @@
 # Code Map
 
-> 2026-12-21 | non-git | 21 files, 6.4 KB (~1636 tok) | truncated:5 fallback:0
+> 2026-12-21 | main@c94f945 (dirty:1) | 22 files, 6.5 KB (~1656 tok) | truncated:5 fallback:0
 
 - `js/router.js` (483L): parseHash:73-91, setMoreSheetOpen:93-97, updateNavActive:99-108, updateBreadcrumb:110-161, renderRoute:163-291, syncSelectedCard:293-297, hideSearchResults:301-305, renderSearchDropdown:307-350, updateSearchSelection:352-359, wireGlobalUI:361-442, init:446-481
 - `js/store.js` (742L): isSpoilerUnlocked:19-25, tryUnlockSpoilers:27-47, lockSpoilers:49-55, isHiddenDefaultItem:61-64, formatChance:66-72, formatQty:74-78, humanizeKey:80-90, formatStatValue:92-112, loadStore:114-132, getStore:134-136, buildStore:138-742
@@ -17,6 +17,7 @@
 - `scripts/extract_playground_gear_traits.py` (635L): read_pack:250-252, parse_traits:255-282, parse_status_effect_ctor:285-310, format_status_spec:313-320, parse_java_items:323-443, build_summary:446-514, main:517-631
 - `scripts/extract_playground_skills.py` (916L): load_pack_text:68-71, parse_when_mappings:74-78, parse_cast_cases:81-114, parse_class_blocks:117-131, norm_target:134-156, parse_status_ctor:159-183, to_status_entry:186-193, parse_active_skill:196-648, parse_class_flags_and_passive:651-816, main:819-912
 - `scripts/extract_remaining_systems.py` (761L): load_asset_map:24-27, ensure_utf8_stdout:30-32, unescape_android_str:35-38, load_strings:41-47, split_java_sections:50-59, resolve_sprite:62-70, camel_to_title:73-74, extract_pets:107-236, format_doctrine_effect:243-252, extract_doctrines:255-415, extract_achievements:422-516, extract_status_effects:523-583, extract_upgrades:605-651, main:658-757
+- `scripts/stage_public.py` (161L): copy_file:51-58, stage:61-153
 - `scripts/verify_data.py` (146L): get_nested_len:39-46, walk_audit:49-80, main:83-142
 - `manifest.webmanifest` (19L)
 - Tooling: `scripts/map_repo.py`, `scripts/peek.py`

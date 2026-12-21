@@ -9,7 +9,8 @@ __pycache__/
 *.bak
 *.tmp
 
-# Vercel & Node/build caches
+# Cloudflare, Vercel & Node/build caches
+.wrangler/
 .vercel/
 node_modules/
 dist/
