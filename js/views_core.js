@@ -34,8 +34,19 @@ const classState = {
   q: '',
   hiddenQ: '',
   collapsed: new Set(),
+  defaultCollapsedInit: false,
 };
 let classViewApi = null;
+
+function ensureDefaultCollapsed(store) {
+  if (classState.defaultCollapsedInit) return;
+  for (const h of store.heroes) {
+    if (!(h.tier < 4) && (store.heroChildrenById.get(h.id) || []).length > 0) {
+      classState.collapsed.add(h.id);
+    }
+  }
+  classState.defaultCollapsedInit = true;
+}
 
 export function setClassesBranchToHidden() {
   classState.branch = 'HIDDEN';
@@ -83,6 +94,9 @@ const UNLOCK_SVG = `<svg viewBox="0 0 20 20" width="15" height="15" fill="none" 
 
 export function renderClassesView(mainEl, store, selectedId, options = {}) {
   const { forceHidden = false, onSpoilerChange = null } = options;
+
+  // Default to T1–T4 visible (auto-expand only nodes with tier < 4)
+  ensureDefaultCollapsed(store);
 
   // Auto-switch branch & expand ancestors if directly deep-linked
   if (forceHidden || (selectedId && store.hiddenById.has(selectedId))) {

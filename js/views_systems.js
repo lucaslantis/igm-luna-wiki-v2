@@ -1,10 +1,10 @@
 /* ==========================================================================
    Luna Wiki Systems & Reference Views (js/views_systems.js)
    - Pets (24 pets grouped by 8 families, traits/bonuses, clickable egg sprites)
-   - Doctrines (8 trees / 40 unique abilities / 96 string records)
+   - Doctrines (8 trees / 40 unique abilities)
    - Achievements (68 records with category filter & search)
    - Status Effects (37 Toxicology statuses in authoritative in-game order)
-   - Changelog (#/changelog, dynamic safe Markdown parser for CHANGELOG.md)
+   - Changelog (#/changelog, Wiki Changelog + Game Changelog landing view)
    ========================================================================== */
 
 import { esc } from './views_core.js';
@@ -16,7 +16,6 @@ const petState = {
 };
 
 const docState = {
-  mode: 'trees', // 'trees' | 'abilities' | 'records'
   treeId: 'ALL',
   q: '',
 };
@@ -32,6 +31,10 @@ const statusState = {
 };
 
 let changelogCache = null;
+const changelogState = {
+  tab: 'wiki', // 'wiki' | 'game'
+  expanded: new Set(),
+};
 
 function formatStatusName(name) {
   return String(name || '')
@@ -46,44 +49,125 @@ function rarityBadgeClass(rarity) {
   return 'lw-badge-muted';
 }
 
-const PET_ABILITY_CARD_SUMMARIES = {
-  DECOY: "Decoy — 1% × lv chance; Can't be hit.",
-  MAGIC: 'Magic — 0.3% × lv chance on ally turns to apply a random status.',
-  BRIGHT: 'Bright — Reduces darkness by 1 + 0.5 × lv.',
-  TEACHER: 'Teacher — +0.4% × lv XP gained.',
-  CURIOUS: 'Curious — 0.3% × lv chance to roll drops twice.',
-  FIGHTER: 'Fighter — Attacks on ally turns (1 + 0.5 × lv dmg).',
-  PROTECTIVE: 'Protective — Blocks round(1 + 0.1 × lv) damage.',
-  SAVAGE: 'Savage — 0.3% × lv chance on crit to double multiplier.',
-  OPPORTUNIST: 'Opportunist — Executes enemies below 0.2% × lv HP.',
-  BLOODCRAVE: 'Bloodcrave — +floor(0.5 × lv)% bleed damage.',
-  LACERATE: 'Lacerate — 0.6% × lv chance for bleed to tick twice.',
-  SERRATED: 'Serrated — 0.6% × lv chance to inflict bleed twice.',
-  BLOODTHIRSTY: 'Bloodthirsty — +0.15% × lv lifesteal.',
-  VIGILANT: 'Vigilant — +0.35% × lv counterattack chance.',
-  SOOTHING: 'Soothing — Allies regen round(1 + 0.3 × lv) HP/turn.',
-  HEALER: 'Healer — Heals on ally turns (1 + 0.2 × lv HP).',
+const PET_ABILITY_INFO = {
+  DECOY: {
+    cardDesc: "1% × level chance; raises threat & can't be hit.",
+    scaling: 'Decoy trigger chance: 1% × level',
+    detailDesc: "Raises threat and can't be hit when Decoy triggers (1% × level).",
+  },
+  MAGIC: {
+    cardDesc: '0.3% × level on ally turns; applies random status.',
+    scaling: 'Status chance: 0.3% × level; turns: round(1 + 0.028 × level)',
+    detailDesc: 'On 0.3% × level of allies turns, applies a random status for round(1 + 0.028 × level) turns.',
+  },
+  BRIGHT: {
+    cardDesc: 'Reduces darkness by round(1 + 0.5 × level).',
+    scaling: 'Darkness reduction: round(1 + 0.5 × level)',
+    detailDesc: 'Reduces darkness by round(1 + 0.5 × level).',
+  },
+  EXPERIENCE: {
+    cardDesc: 'Boosts experience gained by 0.4% × level.',
+    scaling: 'XP bonus: +0.4% × level',
+    detailDesc: 'Boosts experience gained by +0.4% × level.',
+  },
+  DROPS: {
+    cardDesc: '0.3% × level chance to roll drops twice.',
+    scaling: 'Double-drop chance: +0.3% × level',
+    detailDesc: '0.3% × level chance to roll drops twice.',
+  },
+  FIGHTER: {
+    cardDesc: 'Attacks on ally turns (1 + 0.5 × level dmg).',
+    scaling: 'Attack damage: 1 + 0.5 × level',
+    detailDesc: 'On allies turns, attacks for 1 + 0.5 × level damage.',
+  },
+  BARRIER: {
+    cardDesc: 'Blocks round(1 + 0.1 × level) damage from any source.',
+    scaling: 'Shield/barrier: round(1 + 0.1 × level)',
+    detailDesc: 'Blocks round(1 + 0.1 × level) damage from any source.',
+  },
+  SAVAGE: {
+    cardDesc: '0.3% × level on crit to apply multiplier twice.',
+    scaling: 'Crit multiplier proc: +0.3% × level',
+    detailDesc: 'Critical hits have a 0.3% × level chance to apply the multiplier twice.',
+  },
+  OPPORTUNIST: {
+    cardDesc: 'Executes enemies below 0.2% × level HP.',
+    scaling: 'Execute threshold: 0.2% × level HP',
+    detailDesc: 'Executes enemies below 0.2% × level HP.',
+  },
+  BLOODCRAVE: {
+    cardDesc: 'Increases bleed damage by floor(0.5 × level)%.',
+    scaling: 'Bleed damage bonus: +floor(0.5 × level)%',
+    detailDesc: 'Increases bleed damage dealt by floor(0.5 × level)%.',
+  },
+  LACERATE: {
+    cardDesc: '0.6% × level chance for bleed to tick twice.',
+    scaling: 'Bleed double-tick chance: 0.6% × level',
+    detailDesc: 'Bleed has a 0.6% × level chance to deal damage twice in a turn.',
+  },
+  SERRATED: {
+    cardDesc: '0.6% × level chance to inflict bleed twice.',
+    scaling: 'Double-bleed chance: 0.6% × level',
+    detailDesc: 'Bleed infliction has a 0.6% × level chance to inflict bleed twice.',
+  },
+  LIFESTEAL: {
+    cardDesc: 'Grants +0.15% × level lifesteal.',
+    scaling: 'Lifesteal: +0.15% × level',
+    detailDesc: 'Grants +0.15% × level lifesteal.',
+  },
+  COUNTERATTACK: {
+    cardDesc: 'Counterattack chance +0.35% × level.',
+    scaling: 'Counterattack chance: +0.35% × level',
+    detailDesc: 'Increases counterattack chance by +0.35% × level.',
+  },
+  REGENERATION: {
+    cardDesc: 'Allies regen round(1 + 0.3 × level) HP/turn.',
+    scaling: 'HP regen/turn: round(1 + 0.3 × level)',
+    detailDesc: 'Allies regenerate round(1 + 0.3 × level) HP per turn.',
+  },
+  HEALER: {
+    cardDesc: 'Heals on ally turns (1 + 0.2 × level HP).',
+    scaling: 'Heal amount: 1 + 0.2 × level',
+    detailDesc: 'On allies turns, heals for 1 + 0.2 × level HP.',
+  },
 };
 
 function cleanPetAbilityDesc(raw) {
   let s = String(raw || '').trim();
   if (!s) return '';
   s = s.replace(/^Threat:\s*%s;\s*/i, '');
-  s = s.replace(/%s-%s/g, 'scaling');
-  s = s.replace(/%s%%/g, 'scaling %');
-  s = s.replace(/%s/g, 'scaling');
+  s = s.replace(/%s-%s/g, 'scaling amount');
+  s = s.replace(/%s%%/g, 'scaling value');
+  s = s.replace(/%s/g, 'scaling value');
   s = s.replace(/\s{2,}/g, ' ').trim();
   return s;
 }
 
-function formatPetAbilitySummary(a) {
-  if (!a) return '';
+function getPetAbilityInfo(a) {
+  if (!a) return null;
   const id = String(a.id || '').toUpperCase();
-  if (PET_ABILITY_CARD_SUMMARIES[id]) return PET_ABILITY_CARD_SUMMARIES[id];
-  const desc = cleanPetAbilityDesc(a.description);
-  const scaling = String(a.scaling || '').trim();
-  const detail = [scaling, desc].filter(Boolean).join('; ');
-  return detail ? `${a.name} — ${detail}` : a.name || '';
+  if (PET_ABILITY_INFO[id]) return PET_ABILITY_INFO[id];
+  return null;
+}
+
+function getPetAbilityCardDesc(a) {
+  const info = getPetAbilityInfo(a);
+  if (info?.cardDesc) return info.cardDesc;
+  const cleaned = cleanPetAbilityDesc(a?.description);
+  if (cleaned) return cleaned;
+  return String(a?.scaling || '').trim();
+}
+
+function getPetAbilityScaling(a) {
+  const info = getPetAbilityInfo(a);
+  if (info?.scaling) return info.scaling;
+  return String(a?.scaling || '').trim();
+}
+
+function getPetAbilityDetailDesc(a) {
+  const info = getPetAbilityInfo(a);
+  if (info?.detailDesc) return info.detailDesc;
+  return cleanPetAbilityDesc(a?.description);
 }
 
 function getAchievementDisplayCategory(a) {
@@ -189,15 +273,22 @@ export function renderPetsView(mainEl, store, selectedId) {
               .map((p) => {
                 const selected = selectedId === p.id ? 'is-selected' : '';
                 const abilities = p.guaranteedFirstAbilities || [];
-                const traitBadges = abilities
-                  .map(
-                    (a) =>
-                      `<span class="lw-badge lw-badge-gold" title="${esc(formatPetAbilitySummary(a))}">${esc(a.name)}</span>`
-                  )
-                  .join('');
-                const skillSummary = abilities.map(formatPetAbilitySummary).filter(Boolean).join(' · ');
+                const abilitiesHtml = abilities.length
+                  ? `<div class="lw-pet-abilities">
+                      ${abilities
+                        .map((a) => {
+                          const shortDesc = getPetAbilityCardDesc(a);
+                          return `
+                            <div class="lw-pet-ability-item">
+                              <span class="lw-badge lw-badge-gold">${esc(a.name)}</span>
+                              ${shortDesc ? `<div class="lw-pet-ability-desc">${esc(shortDesc)}</div>` : ''}
+                            </div>`;
+                        })
+                        .join('')}
+                    </div>`
+                  : '';
                 return `
-                  <a class="lw-card ${selected}" href="#/pets/${encodeURIComponent(p.id)}" data-entity-id="${esc(p.id)}">
+                  <a class="lw-card lw-pet-card ${selected}" href="#/pets/${encodeURIComponent(p.id)}" data-entity-id="${esc(p.id)}">
                     <span class="lw-sprite-well">
                       <img class="lw-sprite" src="${esc(p.sprite)}" alt="${esc(p.name)}" loading="lazy">
                     </span>
@@ -206,9 +297,8 @@ export function renderPetsView(mainEl, store, selectedId) {
                       <div class="lw-card-sub">${esc(p.hatchChance)}% hatch · ${esc(p.abilitySlots)} ability ${p.abilitySlots === 1 ? 'slot' : 'slots'}</div>
                       <div class="lw-card-tags">
                         <span class="lw-badge ${rarityBadgeClass(p.rarity)}">${esc(p.rarity)}</span>
-                        ${traitBadges}
                       </div>
-                      ${skillSummary ? `<div class="lw-pet-skill-summary" title="${esc(skillSummary)}">${esc(skillSummary)}</div>` : ''}
+                      ${abilitiesHtml}
                     </div>
                   </a>`;
               })
@@ -308,14 +398,16 @@ export function renderPetDetail(store, petId) {
         ${
           (p.guaranteedFirstAbilities || []).length
             ? (p.guaranteedFirstAbilities || [])
-                .map(
-                  (a) => `
+                .map((a) => {
+                  const scaling = getPetAbilityScaling(a);
+                  const detailDesc = getPetAbilityDetailDesc(a);
+                  return `
                   <div class="lw-skill-box">
                     <div class="lw-skill-name">${esc(a.name)}</div>
-                    ${a.scaling ? `<div class="lw-gold-text" style="font-size:12px;margin-top:2px">${esc(a.scaling)}</div>` : ''}
-                    ${a.description ? `<div class="lw-skill-desc">${esc(cleanPetAbilityDesc(a.description))}</div>` : ''}
-                  </div>`
-                )
+                    ${scaling ? `<div class="lw-gold-text" style="font-size:12px;margin-top:2px">${esc(scaling)}</div>` : ''}
+                    ${detailDesc ? `<div class="lw-skill-desc">${esc(detailDesc)}</div>` : ''}
+                  </div>`;
+                })
                 .join('')
             : `<div class="lw-muted-note">No guaranteed first-slot ability recorded.</div>`
         }
@@ -357,12 +449,11 @@ export function renderPetDetail(store, petId) {
 }
 
 /* ==========================================================================
-   2. DOCTRINES (8 trees / 40 unique abilities / 96 string records)
+   2. DOCTRINES (8 trees / 40 unique abilities)
    ========================================================================== */
 
 export function renderDoctrinesView(mainEl, store, selectedId) {
   if (selectedId && store.doctrineTreeById.has(selectedId)) {
-    docState.mode = 'trees';
     docState.treeId = selectedId;
   }
 
@@ -371,32 +462,26 @@ export function renderDoctrinesView(mainEl, store, selectedId) {
       <div class="lw-page-head">
         <div>
           <h1 class="lw-page-title">Ascension Doctrines</h1>
-          <p class="lw-page-sub">All ${store.doctrineTrees.length} Doctrine paths, ${store.doctrineAbilities.length} unique abilities, and ${store.doctrineRecords.length} localized skill records. Tier 10 classes and Lv.50+ Hidden Heroes unlock dual Doctrine slots sharing one point pool.</p>
+          <p class="lw-page-sub">All ${store.doctrineTrees.length} Doctrine paths and ${store.doctrineAbilities.length} unique abilities. Tier 10 classes and Lv.50+ Hidden Heroes unlock dual Doctrine slots sharing one point pool.</p>
         </div>
         <div class="lw-stat-strip">
           <span class="lw-stat-pill"><strong>${store.doctrineTrees.length}</strong> Trees</span>
           <span class="lw-stat-pill"><strong>${store.doctrineAbilities.length}</strong> Abilities</span>
-          <span class="lw-stat-pill"><strong>${store.doctrineRecords.length}</strong> Records</span>
         </div>
       </div>
 
       <div class="lw-controls">
         <div class="lw-control-row">
-          <div class="lw-toggle-group" id="lw-doc-modes" role="tablist" aria-label="Doctrine view mode">
-            <button type="button" class="lw-toggle-btn" data-mode="trees">Trees (${store.doctrineTrees.length})</button>
-            <button type="button" class="lw-toggle-btn" data-mode="abilities">Abilities (${store.doctrineAbilities.length})</button>
-            <button type="button" class="lw-toggle-btn" data-mode="records">Records (${store.doctrineRecords.length})</button>
-          </div>
           <input type="search" id="lw-doc-q" class="lw-input lw-input-grow" placeholder="Search doctrine trees, abilities, effects…" value="${esc(docState.q)}" aria-label="Search doctrines">
         </div>
         <div class="lw-chip-group" id="lw-doc-trees" role="group" aria-label="Filter by Doctrine tree">
-          <button type="button" class="lw-chip" data-tree="ALL">All Trees</button>
           ${store.doctrineTrees
             .map(
               (t) =>
                 `<button type="button" class="lw-chip" data-tree="${esc(t.id)}">${esc(t.name.replace(/^Doctrine of\s+/i, ''))}</button>`
             )
             .join('')}
+          <button type="button" class="lw-chip" data-tree="ALL">All Trees</button>
         </div>
       </div>
 
@@ -405,183 +490,84 @@ export function renderDoctrinesView(mainEl, store, selectedId) {
     </div>
   `;
 
-  const modesEl = mainEl.querySelector('#lw-doc-modes');
   const qEl = mainEl.querySelector('#lw-doc-q');
   const treesEl = mainEl.querySelector('#lw-doc-trees');
   const metaEl = mainEl.querySelector('#lw-doc-meta');
   const resEl = mainEl.querySelector('#lw-doc-results');
 
   const paint = () => {
-    modesEl.querySelectorAll('[data-mode]').forEach((b) => {
-      b.classList.toggle('is-active', b.getAttribute('data-mode') === docState.mode);
-    });
-    treesEl.hidden = docState.mode !== 'trees';
     treesEl.querySelectorAll('[data-tree]').forEach((b) => {
       b.classList.toggle('is-active', b.getAttribute('data-tree') === docState.treeId);
     });
 
     const q = docState.q.trim().toLowerCase();
+    const list = store.doctrineTrees.filter((t) => {
+      if (docState.treeId !== 'ALL' && t.id !== docState.treeId) return false;
+      if (q && !store.doctrineTreeSearch.get(t.id).includes(q)) return false;
+      return true;
+    });
+    metaEl.innerHTML = `
+      <span>Showing <strong>${list.length}</strong> of ${store.doctrineTrees.length} Doctrine trees</span>
+      ${q || docState.treeId !== 'ALL' ? `<button type="button" class="lw-btn-link" id="lw-doc-reset">Reset filters</button>` : ''}
+    `;
+    metaEl.querySelector('#lw-doc-reset')?.addEventListener('click', () => {
+      docState.treeId = 'ALL';
+      docState.q = '';
+      qEl.value = '';
+      paint();
+    });
 
-    if (docState.mode === 'trees') {
-      const list = store.doctrineTrees.filter((t) => {
-        if (docState.treeId !== 'ALL' && t.id !== docState.treeId) return false;
-        if (q && !store.doctrineTreeSearch.get(t.id).includes(q)) return false;
-        return true;
-      });
-      metaEl.innerHTML = `
-        <span>Showing <strong>${list.length}</strong> of ${store.doctrineTrees.length} Doctrine trees</span>
-        ${q || docState.treeId !== 'ALL' ? `<button type="button" class="lw-btn-link" id="lw-doc-reset">Reset filters</button>` : ''}
-      `;
-      metaEl.querySelector('#lw-doc-reset')?.addEventListener('click', () => {
-        docState.treeId = 'ALL';
-        docState.q = '';
-        qEl.value = '';
-        paint();
-      });
+    if (!list.length) {
+      resEl.innerHTML = `<div class="lw-empty-state">No Doctrine trees match your search.</div>`;
+      return;
+    }
 
-      if (!list.length) {
-        resEl.innerHTML = `<div class="lw-empty-state">No Doctrine trees match your search.</div>`;
-        return;
-      }
-
-      resEl.innerHTML = list
-        .map(
-          (t) => `
-          <section class="lw-sys-doc-card ${selectedId === t.id ? 'is-selected' : ''}" id="doc-${esc(t.id)}">
-            <div class="lw-sys-doc-head">
-              <span class="lw-sprite-well is-lg">
-                ${t.sprite ? `<img class="lw-sprite" src="${esc(t.sprite)}" alt="${esc(t.name)}" loading="lazy">` : ''}
-              </span>
-              <div class="lw-sys-doc-copy">
-                <div class="lw-sys-doc-title-row">
-                  <h2 class="lw-sys-doc-title">${esc(t.name)}</h2>
-                  <span class="lw-badge lw-badge-gold">${(t.abilities || []).length} Abilities</span>
-                </div>
-                ${t.shortDescription ? `<div class="lw-gold-text" style="font-size:13px;font-weight:600">${esc(t.shortDescription)}</div>` : ''}
-                ${t.description ? `<p class="lw-detail-desc" style="margin:6px 0 0">${esc(t.description)}</p>` : ''}
-                ${t.unlockRequirement ? `<div class="lw-muted-note" style="margin-top:6px"><strong>Unlock:</strong> ${esc(t.unlockRequirement)}</div>` : ''}
+    resEl.innerHTML = list
+      .map(
+        (t) => `
+        <section class="lw-sys-doc-card ${selectedId === t.id ? 'is-selected' : ''}" id="doc-${esc(t.id)}">
+          <div class="lw-sys-doc-head">
+            <span class="lw-sprite-well is-lg">
+              ${t.sprite ? `<img class="lw-sprite" src="${esc(t.sprite)}" alt="${esc(t.name)}" loading="lazy">` : ''}
+            </span>
+            <div class="lw-sys-doc-copy">
+              <div class="lw-sys-doc-title-row">
+                <h2 class="lw-sys-doc-title">${esc(t.name)}</h2>
+                <span class="lw-badge lw-badge-gold">${(t.abilities || []).length} Abilities</span>
               </div>
+              ${t.shortDescription ? `<div class="lw-gold-text" style="font-size:13px;font-weight:600">${esc(t.shortDescription)}</div>` : ''}
+              ${t.description ? `<p class="lw-detail-desc" style="margin:6px 0 0">${esc(t.description)}</p>` : ''}
+              ${t.unlockRequirement ? `<div class="lw-muted-note" style="margin-top:6px"><strong>Unlock:</strong> ${esc(t.unlockRequirement)}</div>` : ''}
             </div>
-            <div class="lw-sys-ab-grid">
-              ${(t.abilities || [])
-                .slice()
-                .sort((a, b) => (a.tier || 0) - (b.tier || 0) || (a.pointCost || 0) - (b.pointCost || 0))
-                .map(
-                  (ab) => `
-                  <div class="lw-sys-ab-card">
-                    <div class="lw-sys-ab-top">
-                      ${ab.sprite ? `<span class="lw-sprite-well is-sm"><img class="lw-sprite" src="${esc(ab.sprite)}" alt="${esc(ab.name)}" loading="lazy"></span>` : ''}
-                      <div class="lw-sys-ab-title">
-                        <div class="lw-skill-name">${esc(ab.name)}</div>
-                        <div class="lw-card-tags" style="margin-top:3px">
-                          <span class="lw-badge lw-badge-muted">T${esc(ab.tier || 1)}</span>
-                          <span class="lw-badge lw-badge-gold">${esc(ab.pointCost || 1)} pt</span>
-                          ${ab.maxLevel ? `<span class="lw-badge lw-badge-craft">Max Lv.${esc(ab.maxLevel)}</span>` : ''}
-                        </div>
+          </div>
+          <div class="lw-sys-ab-grid">
+            ${(t.abilities || [])
+              .slice()
+              .sort((a, b) => (a.tier || 0) - (b.tier || 0) || (a.pointCost || 0) - (b.pointCost || 0))
+              .map(
+                (ab) => `
+                <div class="lw-sys-ab-card">
+                  <div class="lw-sys-ab-top">
+                    ${ab.sprite ? `<span class="lw-sprite-well is-sm"><img class="lw-sprite" src="${esc(ab.sprite)}" alt="${esc(ab.name)}" loading="lazy"></span>` : ''}
+                    <div class="lw-sys-ab-title">
+                      <div class="lw-skill-name">${esc(ab.name)}</div>
+                      <div class="lw-card-tags" style="margin-top:3px">
+                        <span class="lw-badge lw-badge-muted">T${esc(ab.tier || 1)}</span>
+                        <span class="lw-badge lw-badge-gold">${esc(ab.pointCost || 1)} pt</span>
+                        ${ab.maxLevel ? `<span class="lw-badge lw-badge-craft">Max Lv.${esc(ab.maxLevel)}</span>` : ''}
                       </div>
                     </div>
-                    <div class="lw-skill-desc">${esc(ab.effectSummary || ab.description || '')}</div>
-                  </div>`
-                )
-                .join('')}
-            </div>
-          </section>`
-        )
-        .join('');
-      return;
-    }
-
-    if (docState.mode === 'abilities') {
-      const list = store.doctrineAbilities
-        .filter((ab) => {
-          if (!q) return true;
-          const hay = [ab.name, ab.id, ab.effectSummary, ab.description, ...(ab.doctrines || [])].join(' ').toLowerCase();
-          return hay.includes(q);
-        })
-        .slice()
-        .sort((a, b) => (a.tier || 0) - (b.tier || 0) || a.name.localeCompare(b.name));
-
-      metaEl.innerHTML = `<span>Showing <strong>${list.length}</strong> of ${store.doctrineAbilities.length} unique Doctrine abilities</span>`;
-      if (!list.length) {
-        resEl.innerHTML = `<div class="lw-empty-state">No abilities match your search.</div>`;
-        return;
-      }
-
-      resEl.innerHTML = `
-        <div class="lw-sys-ab-grid is-wide">
-          ${list
-            .map(
-              (ab) => `
-              <div class="lw-sys-ab-card">
-                <div class="lw-sys-ab-top">
-                  ${ab.sprite ? `<span class="lw-sprite-well is-sm"><img class="lw-sprite" src="${esc(ab.sprite)}" alt="${esc(ab.name)}" loading="lazy"></span>` : ''}
-                  <div class="lw-sys-ab-title">
-                    <div class="lw-skill-name">${esc(ab.name)}</div>
-                    <div class="lw-card-tags" style="margin-top:3px">
-                      <span class="lw-badge lw-badge-muted">T${esc(ab.tier || 1)}</span>
-                      <span class="lw-badge lw-badge-gold">${esc(ab.pointCost || 1)} pt</span>
-                      ${ab.maxLevel ? `<span class="lw-badge lw-badge-craft">Max Lv.${esc(ab.maxLevel)}</span>` : ''}
-                    </div>
                   </div>
-                </div>
-                <div class="lw-skill-desc">${esc(ab.effectSummary || ab.description || '')}</div>
-                ${
-                  (ab.doctrines || []).length
-                    ? `<div class="lw-muted-note" style="margin-top:6px;font-size:11.5px">${(ab.doctrines || []).map(esc).join(' · ')}</div>`
-                    : ''
-                }
-              </div>`
-            )
-            .join('')}
-        </div>`;
-      return;
-    }
-
-    // String Records table
-    const list = store.doctrineRecords.filter((rec) => {
-      if (!q) return true;
-      const hay = [rec.id, rec.name, rec.abilityId, rec.kind, rec.stringValue, rec.effectSummary].join(' ').toLowerCase();
-      return hay.includes(q);
-    });
-    metaEl.innerHTML = `<span>Showing <strong>${list.length}</strong> of ${store.doctrineRecords.length} Doctrine string records</span>`;
-    if (!list.length) {
-      resEl.innerHTML = `<div class="lw-empty-state">No records match your search.</div>`;
-      return;
-    }
-    resEl.innerHTML = `
-      <div class="lw-table-wrap">
-        <table class="lw-table">
-          <thead>
-            <tr>
-              <th>Ability</th>
-              <th>Kind</th>
-              <th>Key</th>
-              <th>Value</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${list
-              .map(
-                (r) => `
-                <tr>
-                  <td><strong>${esc(r.name || r.abilityId || '—')}</strong></td>
-                  <td><span class="lw-badge lw-badge-muted">${esc(r.kind || 'record')}</span></td>
-                  <td class="lw-mono" style="font-size:11.5px;color:var(--text-dim)">${esc(r.id)}</td>
-                  <td>${esc(r.stringValue || r.effectSummary || r.description || '')}</td>
-                </tr>`
+                  <div class="lw-skill-desc">${esc(ab.effectSummary || ab.description || '')}</div>
+                </div>`
               )
               .join('')}
-          </tbody>
-        </table>
-      </div>`;
+          </div>
+        </section>`
+      )
+      .join('');
   };
 
-  modesEl.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-mode]');
-    if (!btn) return;
-    docState.mode = btn.getAttribute('data-mode');
-    paint();
-  });
   treesEl.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-tree]');
     if (!btn) return;
@@ -918,66 +904,191 @@ function parseChangelogMarkdown(md) {
   return { title, metaQuotes, releases };
 }
 
+function getReleaseHighlights(rel) {
+  const highlights = [];
+  for (const sub of rel.subs || []) {
+    if (sub.heading) highlights.push(sub.heading);
+    if (highlights.length >= 3) return highlights;
+  }
+  if (highlights.length < 2) {
+    for (const sub of rel.subs || []) {
+      for (const item of sub.items || []) {
+        const lead = item.match(/^\*\*([^*]+?):?\*\*/)?.[1]?.replace(/:$/, '') || item;
+        if (lead && !highlights.includes(lead)) highlights.push(lead);
+        if (highlights.length >= 3) return highlights;
+      }
+    }
+  }
+  return highlights;
+}
+
+function getReleaseItemCount(rel) {
+  return (rel.subs || []).reduce((sum, sub) => sum + (sub.items?.length || 0), 0);
+}
+
+const MOD_DISCORD_URL = 'https://discord.gg/QX7DCdetn';
+
 export function renderChangelogView(mainEl) {
   mainEl.innerHTML = `
     <div data-view="changelog">
       <div class="lw-page-head">
         <div>
           <h1 class="lw-page-title">Changelog</h1>
-          <p class="lw-page-sub">Release history loaded live from <code>CHANGELOG.md</code>.</p>
+          <p class="lw-page-sub">Latest updates for Luna Wiki and Idle Guild Master LunaV2.1.</p>
         </div>
       </div>
+
+      <div class="lw-cl-tabs">
+        <div class="lw-toggle-group" id="lw-cl-tabs" role="tablist" aria-label="Changelog section">
+          <button type="button" class="lw-toggle-btn" role="tab" data-cl-tab="wiki">Wiki Changelog</button>
+          <button type="button" class="lw-toggle-btn" role="tab" data-cl-tab="game">Game Changelog</button>
+        </div>
+      </div>
+
       <div id="lw-changelog-body">
-        <div class="lw-loading"><span class="lw-spinner" aria-hidden="true"></span><span>Loading CHANGELOG.md…</span></div>
+        <div class="lw-loading"><span class="lw-spinner" aria-hidden="true"></span><span>Loading updates…</span></div>
       </div>
     </div>
   `;
 
+  const tabsEl = mainEl.querySelector('#lw-cl-tabs');
   const bodyEl = mainEl.querySelector('#lw-changelog-body');
 
-  const renderParsed = (md) => {
-    const parsed = parseChangelogMarkdown(md);
-    const metaHtml = parsed.metaQuotes.length
-      ? `<div class="lw-callout" style="margin-bottom:16px">
-           <div class="lw-callout-title">${esc(parsed.metaQuotes[0].replace(/\*\*/g, ''))}</div>
-           ${parsed.metaQuotes
-             .slice(1)
-             .map((q) => `<div class="lw-callout-text">${formatInlineMarkdown(q.replace(/^[-*]\s+/, ''))}</div>`)
-             .join('')}
-         </div>`
-      : '';
-
-    const relHtml = parsed.releases
-      .map(
-        (rel, idx) => `
-        <article class="lw-sys-cl-card ${idx === 0 ? 'is-latest' : ''}">
-          <div class="lw-sys-cl-head">
-            <h2 class="lw-sys-cl-title">${formatInlineMarkdown(rel.title)}</h2>
-            ${idx === 0 ? '<span class="lw-badge lw-badge-gold">Latest</span>' : ''}
-          </div>
-          ${rel.subs
-            .map(
-              (sub) => `
-              <div class="lw-sys-cl-sub">
-                ${sub.heading ? `<h3 class="lw-sys-cl-subhead">${formatInlineMarkdown(sub.heading)}</h3>` : ''}
-                ${sub.paragraphs.map((p) => `<p class="lw-sys-cl-p">${formatInlineMarkdown(p)}</p>`).join('')}
-                ${
-                  sub.items.length
-                    ? `<ul class="lw-sys-cl-list">${sub.items.map((it) => `<li>${formatInlineMarkdown(it)}</li>`).join('')}</ul>`
-                    : ''
-                }
-              </div>`
-            )
-            .join('')}
-        </article>`
-      )
-      .join('');
-
-    bodyEl.innerHTML = metaHtml + (relHtml || `<div class="lw-empty-state">No changelog entries found.</div>`);
+  const syncTabs = () => {
+    tabsEl.querySelectorAll('[data-cl-tab]').forEach((btn) => {
+      const active = btn.getAttribute('data-cl-tab') === changelogState.tab;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
   };
 
+  const renderCredits = (parsed) => {
+    if (!parsed?.metaQuotes?.length) return '';
+    return `<div class="lw-callout lw-cl-credits">
+      <div class="lw-callout-title">${esc(parsed.metaQuotes[0].replace(/\*\*/g, ''))}</div>
+      ${parsed.metaQuotes
+        .slice(1)
+        .map((q) => `<div class="lw-callout-text">${formatInlineMarkdown(q.replace(/^[-*]\s+/, ''))}</div>`)
+        .join('')}
+    </div>`;
+  };
+
+  const renderGameTab = (parsed) => {
+    bodyEl.innerHTML =
+      renderCredits(parsed) +
+      `<article class="lw-sys-cl-card lw-sys-cl-external">
+        <div class="lw-sys-cl-external-head">
+          <div>
+            <h2 class="lw-sys-cl-title">Idle Guild Master LunaV2.1 — Mod Patch Notes</h2>
+            <p class="lw-sys-cl-p" style="margin:6px 0 0">Official LunaV2.1 game balance and mod patch notes are posted on the Mod Discord until added directly to the wiki.</p>
+          </div>
+          <span class="lw-badge lw-badge-raid">External</span>
+        </div>
+        <div class="lw-sys-cl-external-actions">
+          <a class="lw-cl-discord-btn" href="${MOD_DISCORD_URL}" target="_blank" rel="noopener noreferrer">Join the Mod Discord →</a>
+        </div>
+      </article>`;
+  };
+
+  const renderWikiTab = (md) => {
+    const parsed = parseChangelogMarkdown(md);
+    const relHtml = parsed.releases
+      .map((rel, idx) => {
+        const isExpanded = changelogState.expanded.has(idx);
+        const highlights = getReleaseHighlights(rel);
+        const itemCount = getReleaseItemCount(rel);
+        return `
+        <article class="lw-sys-cl-card ${idx === 0 ? 'is-latest' : ''} ${isExpanded ? 'is-expanded' : ''}" data-cl-card="${idx}">
+          <button type="button" class="lw-sys-cl-summary" data-cl-toggle="${idx}" aria-expanded="${isExpanded}" aria-controls="lw-cl-panel-${idx}">
+            <div class="lw-sys-cl-summary-top">
+              <div class="lw-sys-cl-title-wrap">
+                <h2 class="lw-sys-cl-title">${formatInlineMarkdown(rel.title)}</h2>
+                ${idx === 0 ? '<span class="lw-badge lw-badge-gold">Latest</span>' : ''}
+              </div>
+              <div class="lw-sys-cl-meta">
+                ${itemCount ? `<span class="lw-badge lw-badge-muted">${itemCount} ${itemCount === 1 ? 'note' : 'notes'}</span>` : ''}
+                <svg class="lw-sys-cl-chevron" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 6l4 4 4-4"/>
+                </svg>
+              </div>
+            </div>
+            ${
+              highlights.length
+                ? `<ul class="lw-sys-cl-highlights">${highlights
+                    .map((h) => `<li>${formatInlineMarkdown(h)}</li>`)
+                    .join('')}</ul>`
+                : ''
+            }
+          </button>
+          <div class="lw-sys-cl-panel" id="lw-cl-panel-${idx}" ${isExpanded ? '' : 'hidden'}>
+            ${rel.subs
+              .map(
+                (sub) => `
+                <div class="lw-sys-cl-sub">
+                  ${sub.heading ? `<h3 class="lw-sys-cl-subhead">${formatInlineMarkdown(sub.heading)}</h3>` : ''}
+                  ${sub.paragraphs.map((p) => `<p class="lw-sys-cl-p">${formatInlineMarkdown(p)}</p>`).join('')}
+                  ${
+                    sub.items.length
+                      ? `<ul class="lw-sys-cl-list">${sub.items.map((it) => `<li>${formatInlineMarkdown(it)}</li>`).join('')}</ul>`
+                      : ''
+                  }
+                </div>`
+              )
+              .join('')}
+          </div>
+        </article>`;
+      })
+      .join('');
+
+    bodyEl.innerHTML =
+      renderCredits(parsed) + (relHtml || `<div class="lw-empty-state">No changelog entries found.</div>`);
+  };
+
+  const paintTab = () => {
+    syncTabs();
+    const parsed = changelogCache ? parseChangelogMarkdown(changelogCache) : null;
+    if (changelogState.tab === 'game') {
+      renderGameTab(parsed);
+      return;
+    }
+    if (changelogCache) {
+      renderWikiTab(changelogCache);
+      return;
+    }
+    bodyEl.innerHTML = `<div class="lw-loading"><span class="lw-spinner" aria-hidden="true"></span><span>Loading updates…</span></div>`;
+  };
+
+  tabsEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-cl-tab]');
+    if (!btn) return;
+    const next = btn.getAttribute('data-cl-tab');
+    if (next === changelogState.tab) return;
+    changelogState.tab = next;
+    paintTab();
+  });
+
+  bodyEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-cl-toggle]');
+    if (!btn) return;
+    const idx = Number(btn.getAttribute('data-cl-toggle'));
+    const card = bodyEl.querySelector(`[data-cl-card="${idx}"]`);
+    const panel = bodyEl.querySelector(`#lw-cl-panel-${idx}`);
+    if (!card || !panel) return;
+    const expand = !changelogState.expanded.has(idx);
+    if (expand) changelogState.expanded.add(idx);
+    else changelogState.expanded.delete(idx);
+    card.classList.toggle('is-expanded', expand);
+    btn.setAttribute('aria-expanded', String(expand));
+    panel.hidden = !expand;
+  });
+
+  syncTabs();
+
+  if (changelogState.tab === 'game') {
+    renderGameTab(changelogCache ? parseChangelogMarkdown(changelogCache) : null);
+  }
   if (changelogCache) {
-    renderParsed(changelogCache);
+    if (changelogState.tab === 'wiki') renderWikiTab(changelogCache);
     return;
   }
 
@@ -989,14 +1100,15 @@ export function renderChangelogView(mainEl) {
     .then((text) => {
       changelogCache = text;
       if (mainEl.querySelector('[data-view="changelog"]')) {
-        renderParsed(text);
+        paintTab();
       }
     })
     .catch((err) => {
       if (!mainEl.querySelector('[data-view="changelog"]')) return;
+      if (changelogState.tab === 'game') return;
       bodyEl.innerHTML = `
         <div class="lw-empty-state">
-          <strong class="lw-gold-text">Could not load CHANGELOG.md</strong>
+          <strong class="lw-gold-text">Could not load updates</strong>
           <span>${esc(err?.message || String(err))}</span>
           <button type="button" class="lw-tool-btn" id="lw-cl-retry">Retry</button>
         </div>`;

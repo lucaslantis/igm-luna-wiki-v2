@@ -78,11 +78,11 @@ export function parseHash(hashStr = window.location.hash) {
     }
   });
   const params = new URLSearchParams(rawQuery);
-  const tab = parts[0] || 'classes';
+  const tab = parts[0] || 'changelog';
   const id = parts[1] || null;
 
   if (!VALID_TABS.has(tab)) {
-    return { tab: 'classes', id: null, params };
+    return { tab: 'changelog', id: null, params };
   }
   return { tab, id, params };
 }
@@ -455,7 +455,7 @@ async function init() {
     }
 
     if (!window.location.hash || window.location.hash === '#') {
-      window.history.replaceState(null, '', '#/classes');
+      window.history.replaceState(null, '', '#/changelog');
     }
     renderRoute();
   } catch (err) {
