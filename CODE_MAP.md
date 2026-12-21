@@ -1,6 +1,6 @@
 # Code Map
 
-> 2026-12-21 | main@c94f945 (dirty:1) | 22 files, 6.5 KB (~1656 tok) | truncated:5 fallback:0
+> 2026-12-21 | main@004422b (dirty:1) | 22 files, 6.5 KB (~1656 tok) | truncated:5 fallback:0
 
 - `js/router.js` (483L): parseHash:73-91, setMoreSheetOpen:93-97, updateNavActive:99-108, updateBreadcrumb:110-161, renderRoute:163-291, syncSelectedCard:293-297, hideSearchResults:301-305, renderSearchDropdown:307-350, updateSearchSelection:352-359, wireGlobalUI:361-442, init:446-481
 - `js/store.js` (742L): isSpoilerUnlocked:19-25, tryUnlockSpoilers:27-47, lockSpoilers:49-55, isHiddenDefaultItem:61-64, formatChance:66-72, formatQty:74-78, humanizeKey:80-90, formatStatValue:92-112, loadStore:114-132, getStore:134-136, buildStore:138-742
