@@ -1,0 +1,23 @@
+# Local workflow, scripts, and backups
+backup/
+scratch/
+.handoffs/
+
+# Python caches & temp files
+__pycache__/
+*.py[cod]
+*.bak
+*.tmp
+
+# Vercel & Node/build caches
+.vercel/
+node_modules/
+dist/
+build/
+.cache/
+
+# Secrets & environment files
+.env
+.env.*
+*.pem
+*.key
