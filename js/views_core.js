@@ -74,6 +74,29 @@ const areaState = {
 /* ---------- Drawer Helpers ---------- */
 
 export function openDrawerUI(drawerEl, backdropEl, html) {
+  if (!drawerEl.dataset.craftBound) {
+    drawerEl.dataset.craftBound = '1';
+    drawerEl.addEventListener('click', (e) => {
+      const dropLink = e.target.closest('.lw-craft-drop-link');
+      if (dropLink) {
+        e.stopPropagation();
+        return;
+      }
+      const craftRow = e.target.closest('.lw-craft-row[data-href]');
+      if (craftRow) {
+        window.location.hash = craftRow.dataset.href;
+      }
+    });
+    drawerEl.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      if (e.target.closest('.lw-craft-drop-link')) return;
+      const craftRow = e.target.closest('.lw-craft-row[data-href]');
+      if (craftRow && e.target === craftRow) {
+        e.preventDefault();
+        window.location.hash = craftRow.dataset.href;
+      }
+    });
+  }
   drawerEl.innerHTML = html;
   drawerEl.hidden = false;
   backdropEl.hidden = false;
@@ -1500,15 +1523,17 @@ export function renderItemDetail(store, itemId) {
               ${(rec.ingredients || [])
                 .map((ing) => {
                   const ingItem = store.itemById.get(ing.itemId);
+                  const dropSub = renderCraftedIngredientDrops(ingItem, store);
                   return `
-                    <a class="lw-link-row" href="#/items/${encodeURIComponent(ing.itemId)}">
+                    <div class="lw-link-row lw-craft-row" role="link" tabindex="0" data-href="#/items/${encodeURIComponent(ing.itemId)}">
                       <span class="lw-sprite-well is-sm">${ingItem?.sprite ? `<img class="lw-sprite" src="${esc(ingItem.sprite)}" alt="">` : ''}</span>
                       <span class="lw-link-row-main">
                         <div class="lw-link-row-title">${esc(ing.name)}</div>
                         <div class="lw-link-row-sub">${esc(ingItem?.category || 'Material')}</div>
+                        ${dropSub}
                       </span>
                       <span class="lw-link-row-end">${ing.qty}×</span>
-                    </a>`;
+                    </div>`;
                 })
                 .join('')}
             </div>`
@@ -1565,6 +1590,59 @@ export function renderItemDetail(store, itemId) {
       }
     </div>
   `;
+}
+
+function renderCraftedIngredientDrops(ingItem, store) {
+  const drops = Array.isArray(ingItem?.droppedBy) ? ingItem.droppedBy : [];
+  if (!drops.length) return '';
+
+  const entries = [];
+  const seen = new Set();
+  for (const dr of drops) {
+    if (!dr) continue;
+    if (dr.dropType === 'enemy') {
+      const locs = Array.isArray(dr.locations) ? dr.locations.filter((l) => l && l.dungeonId) : [];
+      if (locs.length) {
+        for (const loc of locs) {
+          const href = `#/areas/${encodeURIComponent(loc.dungeonId)}?enemy=${encodeURIComponent(dr.enemyId)}`;
+          const key = `e:${dr.enemyId}:${loc.dungeonId}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const locLabel = loc.type ? `${loc.name} (${loc.type})` : loc.name;
+          entries.push({ href, label: `${dr.enemyName} · ${locLabel}` });
+        }
+      } else if (dr.enemyName) {
+        const key = `e:${dr.enemyId || dr.enemyName}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          entries.push({ href: null, label: `${dr.enemyName} (Enemy drop)` });
+        }
+      }
+    } else if (dr.dropType === 'dungeon' || dr.dropType === 'raid') {
+      const dg = store.dungeonById.get(dr.dungeonId);
+      const areaName = dr.dungeonName || dg?.name || 'Area reward';
+      const areaLabel = dg?.type ? `${areaName} (${dg.type})` : areaName;
+      const href = dg ? `#/areas/${encodeURIComponent(dg.id)}` : '#/areas';
+      const key = `a:${dr.dungeonId || areaName}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        entries.push({ href, label: areaLabel });
+      }
+    }
+  }
+
+  if (!entries.length) return '';
+  const MAX_SHOW = 3;
+  const shown = entries.slice(0, MAX_SHOW);
+  const extra = entries.length - shown.length;
+
+  return `<div class="lw-craft-drops">${shown
+    .map((en) =>
+      en.href
+        ? `<a class="lw-craft-drop-link" href="${en.href}"><span aria-hidden="true">↳</span> <span>${esc(en.label)}</span> <span class="lw-link-arrow" aria-hidden="true">→</span></a>`
+        : `<span class="lw-craft-drop-static"><span aria-hidden="true">↳</span> ${esc(en.label)}</span>`
+    )
+    .join('')}${extra > 0 ? `<span class="lw-craft-drop-more">+${extra} more</span>` : ''}</div>`;
 }
 
 function renderDropSourceRow(dr, store) {

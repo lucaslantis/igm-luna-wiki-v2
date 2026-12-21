@@ -12,14 +12,14 @@
 - **Docs:** `GEMINI.md`, `STATE.md`, `CODE_MAP.md`, `README.md`, `CHANGELOG.md`, plus local-only runbook/formulas/provenance log.
 
 ## Current Focus
-Playground `v1.0.13` — fixed weapon Attack Speed base `100` (`CursedBow` `+100%` → 1 extra hit/turn, `CelestialBow` `+200%` → 2 extra hits/turn) and added per-hero **Full Potions** checkbox (`PotionDrinkerType` exact caps & pre-trait/pre-Ruthless math) wired into stats, sim, Save/Reset, and Import/Export.
+Playground `v1.0.13` — upgraded Playground top-right buttons with contrast/tooltips and a `User Manual` modal, added clickable drop subtext in Items & Recipes `CRAFTED FROM` cards, kept prior ASPD fix + Full Potions edits, rebuilt `sw.js`, and staged `dist/`.
 
 ## Recent Milestones
+- **Playground Manual & Crafted Drops (2026-12-21):** Added crisp toolbar buttons/tooltips + `User Manual` modal (`playground.js`), clickable drop subtext in `CRAFTED FROM` (`js/views_core.js`, `styles/main.css`), staged `dist/` (`v1.0.13`).
 - **Playground ASPD Fix & Full Potions (2026-12-21):** Fixed `attackSpeed: 100 + gAttackSpeed` extra hits, added per-hero Full Potions toggle (`72/72` heroes verified), staged `v1.0.13`.
 - **Changelog 2/3 + 1/3 Split Redesign (2026-12-21):** 2×2 What's New left, height-matched scrollable Changelog right, 5-col zones strip below (`0` overflow/errors), deployed `v1.0.12`.
 - **Sidebar Credits Card, Dedupe & Showcase Fix (2026-12-21):** Mini-card + Discord pill button, removed duplicate changelog credits, `auto-fit`/`min-width: 0` showcase grids (`0` overflow at 1280/390), deployed `v1.0.11`.
 - **Sidebar Links & Credits (2026-12-21):** Added Obsidian/Gold credits block above `.lw-sidebar-foot` (verified at `1280×866` & `1280×700`), deployed `v1.0.10`.
-- **What's New Showcase & Full Pet Skills (2026-12-21):** Added Obsidian/Gold LunaV2.1 showcase above `#/changelog`, unclipped `<ul>` rows on pet cards (`Fighter`/`Protective`), deployed `v1.0.9`.
 
 ## Dead Ends & Gotchas (Do Not Repeat)
 - **Large files:** Never raw-read `data/wiki_data.json`, `sw.js`, or `assets/`; inspect via Python only.

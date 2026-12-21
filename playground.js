@@ -386,12 +386,39 @@ function pgEnsureStyles() {
     .pg-potion-toggle{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:11.5px;font-weight:700;color:var(--text-primary);white-space:nowrap}
     .pg-potion-toggle input{accent-color:var(--accent-gold);width:14px;height:14px;margin:0;cursor:pointer}
     .pg-potion-note{font-size:10.5px;color:var(--text-muted);line-height:1.3;flex:1;min-width:160px}
-    .pg-btn{border:1px solid var(--border-strong);background:var(--bg-hover);color:var(--text-primary);padding:6px 11px;border-radius:8px;font-size:12px;font-weight:600;transition:border-color .14s ease,background .14s ease,color .14s ease}
+    .pg-head-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+    .pg-btn{border:1px solid var(--border-strong);background:var(--bg-hover);color:var(--text-primary);padding:6px 11px;border-radius:8px;font-size:12px;font-weight:600;transition:border-color .14s ease,background .14s ease,color .14s ease,transform .12s ease,box-shadow .14s ease}
     .pg-btn:hover{border-color:var(--accent-gold-line);background:var(--accent-gold-dim);color:var(--accent-amber)}
+    .pg-btn:focus-visible{outline:2px solid var(--accent-gold);outline-offset:2px}
     .pg-btn.primary{border-color:var(--accent-gold);background:linear-gradient(135deg,#c99a38,#8f6b21);color:#0b0e14;font-weight:700}
     .pg-btn.primary:hover{filter:brightness(1.08);color:#0b0e14}
     .pg-btn.danger{border-color:rgba(217,137,54,.45);background:rgba(217,137,54,.12);color:#f0b575}
     .pg-btn.danger:hover{border-color:var(--tag-boss);background:rgba(217,137,54,.22);color:#ffd29e}
+    .pg-btn.pg-btn-save{border-color:rgba(73,179,145,.75);background:rgba(73,179,145,.20);color:#aef2da;font-weight:700;padding:7px 13px;box-shadow:0 2px 10px rgba(73,179,145,.12)}
+    .pg-btn.pg-btn-save:hover,.pg-btn.pg-btn-save:focus-visible{border-color:#7ce2bd;background:rgba(73,179,145,.32);color:#ecfdf5;transform:translateY(-1px)}
+    .pg-btn.pg-btn-reset{border-color:rgba(229,136,74,.72);background:rgba(229,136,74,.16);color:#ffd0a6;font-weight:700;padding:7px 13px}
+    .pg-btn.pg-btn-reset:hover,.pg-btn.pg-btn-reset:focus-visible{border-color:#f4a261;background:rgba(229,136,74,.28);color:#fff1e4;transform:translateY(-1px)}
+    .pg-btn.pg-btn-io{border-color:rgba(148,176,220,.58);background:rgba(36,48,70,.92);color:#e5edf9;font-weight:700;padding:7px 13px}
+    .pg-btn.pg-btn-io:hover,.pg-btn.pg-btn-io:focus-visible{border-color:var(--accent-gold);background:var(--accent-gold-dim);color:var(--accent-amber);transform:translateY(-1px)}
+    .pg-btn.pg-btn-manual{display:inline-flex;align-items:center;gap:7px;border:1.5px solid #f0c96d;background:linear-gradient(135deg,#dfb14a 0%,#a6781f 100%);color:#0b0e14;font-size:13px;font-weight:800;letter-spacing:.01em;padding:8px 16px;border-radius:9px;box-shadow:0 0 0 1px rgba(240,201,109,.28),0 6px 18px rgba(201,154,56,.26);cursor:pointer}
+    .pg-btn.pg-btn-manual:hover,.pg-btn.pg-btn-manual:focus-visible{filter:brightness(1.09);color:#05070a;border-color:#ffe08a;box-shadow:0 0 0 2px rgba(240,201,109,.38),0 8px 22px rgba(201,154,56,.34);transform:translateY(-1px)}
+    .pg-btn.pg-btn-manual svg{width:15px;height:15px;flex:none}
+    .pg-tip{position:relative}
+    .pg-tip::after,.pg-tip::before{position:absolute;opacity:0;pointer-events:none;transition:opacity .14s ease,transform .14s ease;z-index:80}
+    .pg-tip::after{content:attr(data-tip);top:calc(100% + 9px);right:0;width:max-content;max-width:250px;padding:7px 10px;border-radius:8px;background:#0b1019;border:1px solid var(--accent-gold-line);color:var(--text-primary);font:500 11.5px/1.38 var(--font-sans);text-align:left;white-space:normal;box-shadow:0 10px 24px rgba(0,0,0,.55);transform:translateY(-3px)}
+    .pg-tip::before{content:'';top:calc(100% + 4px);right:14px;border:5px solid transparent;border-top:0;border-bottom-color:var(--accent-gold-line);transform:translateY(-3px)}
+    .pg-tip:hover::after,.pg-tip:hover::before,.pg-tip:focus-visible::after,.pg-tip:focus-visible::before{opacity:1;transform:translateY(0)}
+    .pg-manual-modal{width:min(700px,100%);max-height:84vh}
+    .pg-manual-body{overflow-y:auto;padding:14px 16px 16px;display:flex;flex-direction:column;gap:12px}
+    .pg-manual-intro{margin:0;font-size:12.5px;color:var(--text-secondary);line-height:1.45;padding:8px 11px;border-radius:9px;background:var(--bg-well);border:1px solid var(--border-slate)}
+    .pg-manual-section{background:var(--bg-panel-alt);border:1px solid var(--border-slate);border-radius:11px;padding:11px 13px}
+    .pg-manual-section h5{margin:0 0 8px;font:700 12.5px var(--font-sans);color:var(--accent-amber);text-transform:uppercase;letter-spacing:.05em}
+    .pg-manual-list{display:flex;flex-direction:column;gap:7px;margin:0;padding:0;list-style:none}
+    .pg-manual-list li{font-size:12.5px;line-height:1.44;color:var(--text-secondary);padding-left:10px;border-left:2px solid var(--accent-gold-line)}
+    .pg-manual-list li b{color:var(--text-primary)}
+    .pg-manual-list li code{font:600 11px var(--font-mono);color:var(--accent-amber);background:var(--bg-well);border:1px solid var(--border-slate);border-radius:4px;padding:1px 5px}
+    .pg-manual-close{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg-hover);color:var(--text-primary);font-size:19px;line-height:1;cursor:pointer}
+    .pg-manual-close:hover,.pg-manual-close:focus-visible{border-color:var(--accent-gold);background:var(--accent-gold-dim);color:var(--accent-amber)}
     .pg-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0;padding:11px 13px;background:var(--bg-panel);border:1px solid var(--border-slate);border-radius:12px}
     .pg-stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:10px;margin-top:10px}
     .pg-stat-card{background:var(--bg-panel-alt);border:1px solid var(--border-slate);border-radius:11px;padding:12px}
@@ -2724,6 +2751,85 @@ function pgRenderGearModalList(items, selectedId, filterText, emptyText) {
   return (q ? '' : clearOpt) + (rows || `<div class="empty" style="padding:18px">No matching items for "${esc(filterText)}".</div>`);
 }
 
+let pgManualOpen = false;
+
+function pgCloseUserManual() {
+  pgManualOpen = false;
+  const el = document.getElementById('pg-manual-modal');
+  if (el) el.remove();
+}
+
+function pgOpenUserManual() {
+  pgCloseGearPicker();
+  pgCloseUserManual();
+  pgManualOpen = true;
+
+  const wrap = document.createElement('div');
+  wrap.id = 'pg-manual-modal';
+  wrap.className = 'pg-modal-backdrop';
+  wrap.innerHTML = `<div class="pg-modal pg-manual-modal" role="dialog" aria-modal="true" aria-labelledby="pg-manual-title">
+    <div class="pg-modal-head">
+      <h4 id="pg-manual-title">Playground User Manual</h4>
+      <button type="button" class="pg-manual-close" id="pg-manual-close" aria-label="Close User Manual">&times;</button>
+    </div>
+    <div class="pg-manual-body">
+      <p class="pg-manual-intro">Quick reference for <b>Playground-only</b> controls, seeding, and simulator output. Basic game rules (heroes, enemies, gear, traits) work the same as in-game.</p>
+      <section class="pg-manual-section">
+        <h5>Save, Reset &amp; Build Sharing</h5>
+        <ul class="pg-manual-list">
+          <li><b>Save Setup:</b> Saves your current party, gear, traits, doctrines, pets, enemy wave, darkness, and RNG seed to this browser&rsquo;s <code>localStorage</code>. It is restored automatically when you return and is not synced across devices.</li>
+          <li><b>Clear Saved / Reset:</b> Deletes the saved browser setup (if any) and resets the Playground back to its default party and enemy wave.</li>
+          <li><b>Import / Export Build:</b> Toggles a JSON panel so you can click <b>Copy JSON</b> to share your build or paste someone else&rsquo;s JSON and click <b>Import JSON</b> to load it.</li>
+        </ul>
+      </section>
+      <section class="pg-manual-section">
+        <h5>Deterministic RNG Seed</h5>
+        <ul class="pg-manual-list">
+          <li><b>RNG Seed:</b> Sets the starting value for the simulator&rsquo;s repeatable random generator (default <code>1337</code>). Using the same seed and setup always replays the exact same fight rolls (hits, crits, dodges, targeting, and procs).</li>
+          <li>Change the seed to test different roll sequences. Batch simulations automatically run seeds <code>seed</code> through <code>seed + 99</code>.</li>
+        </ul>
+      </section>
+      <section class="pg-manual-section">
+        <h5>Simulation Controls &amp; Turn Cap</h5>
+        <ul class="pg-manual-list">
+          <li><b>Run 1x Fight:</b> Simulates one fight using your exact <b>RNG Seed</b>, displaying the full turn-by-turn combat log and ending status effect cards.</li>
+          <li><b>Run 100 Fights:</b> Runs a 100-fight Monte Carlo batch (100 consecutive seeds) to report win rate, average turns, damage min&ndash;max/avg, and per-hero survival &amp; healing averages.</li>
+          <li><b>Clear Log:</b> Wipes the current batch summary and/or single-fight combat log without altering your party or enemies.</li>
+          <li><b>200-Turn Timeout:</b> Any fight still unresolved after <code>200</code> turns stops automatically and counts as a <b>Draw / Timeout</b>.</li>
+        </ul>
+      </section>
+      <section class="pg-manual-section">
+        <h5>Playground Shortcuts &amp; Badges</h5>
+        <ul class="pg-manual-list">
+          <li><b>Hidden Heroes Locked (unlock):</b> Spoiler-gate badge in the header. Click <b>unlock</b> to jump to Hidden Heroes; once unlocked for your session, Hidden Heroes appear in the class selector and can be loaded via JSON import.</li>
+          <li><b>Full Potions:</b> Per-hero shortcut checkbox that applies the maximum allowed potion bonuses for that class&rsquo;s drinker type, max level, and ascension rank. Hover the bar for exact counts.</li>
+          <li><b>Load Dungeon / Raid Wave &amp; Area Darkness:</b> Preset picker fills the enemy wave (up to 4) and matching darkness value. Drag the <b>Area Darkness</b> slider to override darkness for testing.</li>
+          <li><b>Allocate Doctrine Points:</b> Opens the shared-budget point allocator. <b>Max Preset</b> auto-fills selected trees up to your remaining points; <b>Reset</b> clears all allocated ranks.</li>
+          <li><b>Stat Card Badges &amp; Battle Pills:</b> Green <code>&check;</code> badges mark formulas/effects modeled directly; amber <code>MVP fallback</code> badges flag simplified effects (e.g., persistent summons). In battle logs, <b>solid</b> pills are still active at fight end and <b>dashed</b> pills were applied earlier then expired or cleansed.</li>
+        </ul>
+      </section>
+    </div>
+  </div>`;
+
+  wrap.addEventListener('click', e => {
+    if (e.target === wrap) pgCloseUserManual();
+  });
+  wrap.querySelector('#pg-manual-close').addEventListener('click', pgCloseUserManual);
+
+  if (!pgEscBound) {
+    pgEscBound = true;
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        if (pgManualOpen) pgCloseUserManual();
+        else if (pgGearPicker) pgCloseGearPicker();
+      }
+    });
+  }
+
+  document.body.appendChild(wrap);
+  setTimeout(() => wrap.querySelector('#pg-manual-close')?.focus(), 10);
+}
+
 function pgCloseGearPicker() {
   pgGearPicker = null;
   const el = document.getElementById('pg-gear-modal');
@@ -2782,7 +2888,10 @@ function pgOpenGearPicker(heroIdx, field) {
   if (!pgEscBound) {
     pgEscBound = true;
     document.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && pgGearPicker) pgCloseGearPicker();
+      if (e.key === 'Escape') {
+        if (pgManualOpen) pgCloseUserManual();
+        else if (pgGearPicker) pgCloseGearPicker();
+      }
     });
   }
 
@@ -3084,11 +3193,12 @@ function renderPlayground(mountEl, storeArg) {
         <h2>Build &amp; Combat Playground</h2>
         <p>Endgame T9/T10 stat calculator &amp; deterministic LunaV2.1 combat simulator MVP. ${spoilerNote}</p>
       </div>
-      <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">
+      <div class="pg-head-actions">
         ${pgState.saveMsg ? `<span class="pg-toast">${esc(pgState.saveMsg)}</span>` : ''}
-        <button class="pg-btn primary" id="pg-save-setup">Save Setup</button>
-        <button class="pg-btn danger" id="pg-clear-saved">${pgHasSavedSetup() ? 'Clear Saved / Reset' : 'Reset'}</button>
-        <button class="pg-btn" id="pg-toggle-io">Import / Export Build</button>
+        <button type="button" class="pg-btn pg-btn-save pg-tip" id="pg-save-setup" data-tip="Saves your current party, gear, doctrines, enemies, darkness, and RNG seed to this browser's local storage.">Save Setup</button>
+        <button type="button" class="pg-btn pg-btn-reset pg-tip" id="pg-clear-saved" data-tip="Clears any saved browser setup and resets the Playground back to the default party and wave.">${pgHasSavedSetup() ? 'Clear Saved / Reset' : 'Reset'}</button>
+        <button type="button" class="pg-btn pg-btn-io pg-tip" id="pg-toggle-io" data-tip="Opens the JSON panel to copy your build for sharing or paste and import a build JSON.">Import / Export Build</button>
+        <button type="button" class="pg-btn pg-btn-manual pg-tip" id="pg-user-manual" data-tip="Open a quick guide to Playground-only controls, seeding, and simulation tools."><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3.5h5a2 2 0 0 1 2 2v11a1.5 1.5 0 0 0-1.5-1.5H4z"/><path d="M16 3.5h-5a2 2 0 0 0-2 2v11a1.5 1.5 0 0 1 1.5-1.5H16z"/></svg><span>User Manual</span></button>
       </div>
     </div>
     ${ioHtml}
@@ -3373,6 +3483,9 @@ function pgBindEvents(heroSpecs, enemySpecs) {
     pgState.lastBatch = pgSimulateBatch(heroSpecs, enemySpecs, { seed: pgState.seed, darkness: pgState.darkness, runs: 100 });
     renderPlayground();
   });
+
+  const manualBtn = $('pg-user-manual');
+  if (manualBtn) manualBtn.addEventListener('click', pgOpenUserManual);
 
   const saveBtn = $('pg-save-setup');
   if (saveBtn) saveBtn.addEventListener('click', () => {

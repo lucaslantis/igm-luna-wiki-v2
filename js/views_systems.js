@@ -954,7 +954,7 @@ function renderAreaMiniCard(area) {
     </a>`;
 }
 
-function renderWhatsNewShowcase(store) {
+function renderWhatsNewLeft(store) {
   const heroes = store?.heroes || [];
   const t9Count = heroes.filter((h) => h.tier === 9).length || 20;
   const t10Count = heroes.filter((h) => h.tier === 10 && h.promotionType === 'PromotionRune').length || 40;
@@ -983,7 +983,7 @@ function renderWhatsNewShowcase(store) {
             Idle Guild Master · LunaV2.1 Mod
           </div>
           <h1 class="lw-wn-title" id="lw-wn-heading">What&rsquo;s New in LunaV2.1 <span class="lw-wn-vs">(vs. Vanilla)</span></h1>
-          <p class="lw-wn-sub">Key mod expansions, endgame progression, and quality-of-life upgrades added on top of vanilla <em>Idle Guild Master</em>. Jump straight into any section below.</p>
+          <p class="lw-wn-sub">Key mod expansions, endgame progression, and quality-of-life upgrades added on top of vanilla <em>Idle Guild Master</em>.</p>
         </div>
         <div class="lw-wn-hero-stats">
           <span class="lw-wn-stat"><strong>${t10Count}</strong> T10 Classes</span>
@@ -1062,20 +1062,27 @@ function renderWhatsNewShowcase(store) {
           <p class="lw-wn-card-desc">Faster gem earning paired with a two-way <strong>Gem &harr; Gold</strong> exchange to keep guild upgrades, slots, and progression moving smoothly.</p>
           <a class="lw-wn-cta" href="#/achievements">See Gem Rewards &rarr;</a>
         </article>
+      </div>
+    </section>
+  `;
+}
 
-        <article class="lw-wn-card is-wide">
-          <div class="lw-wn-wide-head">
-            <div>
-              <span class="lw-wn-pill is-gold">New Endgame Zones</span>
-              <h2 class="lw-wn-card-title">${newDungeons.length} New Dungeons &amp; ${lunaRaids.length} Luna Boss Raids</h2>
-              <p class="lw-wn-card-desc" style="margin:4px 0 0">High-tier mod dungeons and raids with unique bosses, drops, and Promotion Rune sources.</p>
-            </div>
-            <a class="lw-wn-cta is-inline" href="#/areas">Browse All Areas &rarr;</a>
-          </div>
-          <div class="lw-wn-areas-grid">
-            ${[...newDungeons, ...lunaRaids].map(renderAreaMiniCard).join('')}
-          </div>
-        </article>
+function renderWhatsNewAreas(store) {
+  const newDungeons = LUNA_DUNGEON_IDS.map((id) => store?.dungeonById?.get(id)).filter(Boolean);
+  const lunaRaids = LUNA_RAID_IDS.map((id) => store?.dungeonById?.get(id)).filter(Boolean);
+
+  return `
+    <section class="lw-wn-card is-wide lw-wn-areas-strip" aria-labelledby="lw-wn-areas-heading">
+      <div class="lw-wn-wide-head">
+        <div>
+          <span class="lw-wn-pill is-gold">New Endgame Zones</span>
+          <h2 class="lw-wn-card-title" id="lw-wn-areas-heading">${newDungeons.length} New Dungeons &amp; ${lunaRaids.length} Luna Boss Raids</h2>
+          <p class="lw-wn-card-desc" style="margin:3px 0 0">High-tier mod dungeons and raids with unique bosses, drops, and Promotion Rune sources.</p>
+        </div>
+        <a class="lw-wn-cta is-inline" href="#/areas">Browse All Areas &rarr;</a>
+      </div>
+      <div class="lw-wn-areas-grid">
+        ${[...newDungeons, ...lunaRaids].map(renderAreaMiniCard).join('')}
       </div>
     </section>
   `;
@@ -1084,26 +1091,35 @@ function renderWhatsNewShowcase(store) {
 export function renderChangelogView(mainEl) {
   const store = getStore();
   mainEl.innerHTML = `
-    <div data-view="changelog">
-      ${renderWhatsNewShowcase(store)}
-
-      <div class="lw-page-head lw-cl-section-head">
-        <div>
-          <h2 class="lw-page-title">Changelog</h2>
-          <p class="lw-page-sub">Latest updates for Luna Wiki and Idle Guild Master LunaV2.1.</p>
+    <div data-view="changelog" class="lw-cl-landing">
+      <div class="lw-cl-split">
+        <div class="lw-cl-split-left">
+          ${renderWhatsNewLeft(store)}
         </div>
+
+        <aside class="lw-cl-split-right" aria-label="Changelog">
+          <div class="lw-cl-panel">
+            <div class="lw-cl-panel-head">
+              <div class="lw-cl-panel-copy">
+                <h2 class="lw-cl-panel-title">Changelog</h2>
+                <p class="lw-cl-panel-sub">Wiki &amp; LunaV2.1 patch notes.</p>
+              </div>
+              <div class="lw-cl-tabs">
+                <div class="lw-toggle-group" id="lw-cl-tabs" role="tablist" aria-label="Changelog section">
+                  <button type="button" class="lw-toggle-btn" role="tab" data-cl-tab="wiki">Wiki Changelog</button>
+                  <button type="button" class="lw-toggle-btn" role="tab" data-cl-tab="game">Game Changelog</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="lw-changelog-body" class="lw-cl-scroll">
+              <div class="lw-loading"><span class="lw-spinner" aria-hidden="true"></span><span>Loading updates…</span></div>
+            </div>
+          </div>
+        </aside>
       </div>
 
-      <div class="lw-cl-tabs">
-        <div class="lw-toggle-group" id="lw-cl-tabs" role="tablist" aria-label="Changelog section">
-          <button type="button" class="lw-toggle-btn" role="tab" data-cl-tab="wiki">Wiki Changelog</button>
-          <button type="button" class="lw-toggle-btn" role="tab" data-cl-tab="game">Game Changelog</button>
-        </div>
-      </div>
-
-      <div id="lw-changelog-body">
-        <div class="lw-loading"><span class="lw-spinner" aria-hidden="true"></span><span>Loading updates…</span></div>
-      </div>
+      ${renderWhatsNewAreas(store)}
     </div>
   `;
 
@@ -1118,21 +1134,8 @@ export function renderChangelogView(mainEl) {
     });
   };
 
-  const renderCredits = (parsed) => {
-    if (!parsed?.metaQuotes?.length) return '';
-    return `<div class="lw-callout lw-cl-credits">
-      <div class="lw-callout-title">${esc(parsed.metaQuotes[0].replace(/\*\*/g, ''))}</div>
-      ${parsed.metaQuotes
-        .slice(1)
-        .map((q) => `<div class="lw-callout-text">${formatInlineMarkdown(q.replace(/^[-*]\s+/, ''))}</div>`)
-        .join('')}
-    </div>`;
-  };
-
-  const renderGameTab = (parsed) => {
-    bodyEl.innerHTML =
-      renderCredits(parsed) +
-      `<article class="lw-sys-cl-card lw-sys-cl-external">
+  const renderGameTab = () => {
+    bodyEl.innerHTML = `<article class="lw-sys-cl-card lw-sys-cl-external">
         <div class="lw-sys-cl-external-head">
           <div>
             <h2 class="lw-sys-cl-title">Idle Guild Master LunaV2.1 — Mod Patch Notes</h2>
@@ -1196,15 +1199,13 @@ export function renderChangelogView(mainEl) {
       })
       .join('');
 
-    bodyEl.innerHTML =
-      renderCredits(parsed) + (relHtml || `<div class="lw-empty-state">No changelog entries found.</div>`);
+    bodyEl.innerHTML = relHtml || `<div class="lw-empty-state">No changelog entries found.</div>`;
   };
 
   const paintTab = () => {
     syncTabs();
-    const parsed = changelogCache ? parseChangelogMarkdown(changelogCache) : null;
     if (changelogState.tab === 'game') {
-      renderGameTab(parsed);
+      renderGameTab();
       return;
     }
     if (changelogCache) {
@@ -1241,7 +1242,7 @@ export function renderChangelogView(mainEl) {
   syncTabs();
 
   if (changelogState.tab === 'game') {
-    renderGameTab(changelogCache ? parseChangelogMarkdown(changelogCache) : null);
+    renderGameTab();
   }
   if (changelogCache) {
     if (changelogState.tab === 'wiki') renderWikiTab(changelogCache);
