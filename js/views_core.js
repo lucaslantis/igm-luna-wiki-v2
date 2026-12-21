@@ -1726,7 +1726,7 @@ function renderAreaCard(dg) {
           <span>Party ${dg.partySize}</span>
           ${dg.darkness > 0 ? `<span>Dark ${dg.darkness}</span>` : ''}
           <span>${enemyCount} enemies</span>
-          ${bossCount ? `<span style="color:#f3b56a">${bossCount} ${bossCount === 1 ? 'boss' : 'bosses'}</span>` : ''}
+          ${bossCount ? `<span style="color:var(--tag-boss)">${bossCount} ${bossCount === 1 ? 'boss' : 'bosses'}</span>` : ''}
         </div>
       </div>
     </a>`;
