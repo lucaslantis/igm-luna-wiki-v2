@@ -6,7 +6,7 @@ Clean, offline-first Progressive Web App (PWA) wiki for *Idle Guild Master — L
 ## Stack
 - **Frontend:** Static vanilla HTML/CSS/JS PWA (clean rebuild pending for `index.html`, `manifest.webmanifest`, `sw.js`) — zero frameworks, zero build step.
 - **Data Tooling:** Python 3 **standard library only** (`scripts/`) for asset extraction, peeking, parsing, and generating JSON data. No third-party packages.
-- **Hosting:** Vercel (`main` branch); local preview via `python -m http.server 8000`.
+- **Hosting:** Cloudflare Pages (`main` branch); local preview via `python -m http.server 8000`.
 
 ## Strict Token-Efficiency & Read-Only Rules
 1. **Never raw-read large data/reference files:** `catalog.json`, `compendium.json`, `sw.js`, `assets/`, and `D:\luna\notebooklm_pack_v2.1\` must **ONLY** be inspected or updated via compact Python scripts (e.g., `python -X utf8 scripts/peek.py`) — never opened directly or printed in full.

@@ -22,4 +22,4 @@ python -m http.server 8000
 ```
 
 ## Hosting
-Deployed as a static site on **Vercel** from the `main` branch. No login, account, or backend database is required.
+Deployed as a static site on **Cloudflare Pages** from the `main` branch. No login, account, or backend database is required.

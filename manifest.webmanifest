@@ -1,0 +1,19 @@
+{
+  "name": "Luna Wiki",
+  "short_name": "Luna Wiki",
+  "description": "Offline-ready reference wiki and combat simulator for Idle Guild Master — LunaV2.1.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0e14",
+  "theme_color": "#d4a84b",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "assets/ic_launcher.png",
+      "sizes": "1088x1088",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
