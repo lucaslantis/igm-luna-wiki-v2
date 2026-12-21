@@ -6,6 +6,13 @@
 
 ---
 
+## Update (v1.0.7) — Items & Recipes UX Polish
+- **Clickable Drop Location Links:** Every enemy drop row now highlights each drop location as a clickable gold pill (e.g., `The Sunken Monolith (Raid) →`) that jumps straight to that area and enemy, and dungeon/raid drop rows include a clear `→` link cue.
+- **Inline Weapon & Armor Type Chips:** Selecting **Weapon** now reveals inline **Bow / Axe / Staff / Dagger / Sword** chips with item counts, and selecting **Armor** reveals **Light Armor / Medium Armor / Heavy Armor** chips.
+- **Cleaner Filter Bar:** Removed the redundant `Source` filter row and hid the slot dropdown whenever inline sub-category chips or single-slot categories are active.
+
+---
+
 ## Update (v1.0.6) — Gear Passives & Procs, Searchable Gear Picker & Hero Traits
 - **Real Item Passives & Status Procs:** Wired combat passives and status triggers across weapons, armor, and accessories—including on-hit status procs, when-hit/dodge triggers, retaliation damage, attack-speed extra attacks, end-of-turn item actions, resurrection amulets, and unique weapon/armor hooks. Only summon-dependent or save-stacking gimmicks remain labeled as simplified.
 - **Searchable Gear Picker:** Replaced the plain gear dropdowns with a fast searchable modal for Weapons, Armor, and Accessories. Filter by item name, stats, or effect text, and view each item's **sprite, basic stats, and short description/effects** before equipping, plus a compact summary under every equipped slot.

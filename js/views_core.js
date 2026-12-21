@@ -46,9 +46,13 @@ const itemState = {
   category: 'ALL',
   slot: 'ALL',
   rarity: 'ALL',
-  source: 'ALL', // 'ALL' | 'craftable' | 'dropped' | 'used'
   showHidden: false,
   q: '',
+};
+
+const INLINE_SUBCAT_ORDERS = {
+  Weapon: ['Bow', 'Axe', 'Staff', 'Dagger', 'Sword'],
+  Armor: ['Light Armor', 'Medium Armor', 'Heavy Armor'],
 };
 
 const areaState = {
@@ -1125,14 +1129,8 @@ export function renderItemsView(mainEl, store, selectedId) {
           <div class="lw-chip-group" id="lw-item-cats" role="group" aria-label="Category filter"></div>
         </div>
 
-        <div class="lw-control-row">
-          <div class="lw-chip-group" id="lw-item-sources" role="group" aria-label="Source filter">
-            <span class="lw-muted-note" style="margin-right:2px">Source:</span>
-            <button type="button" class="lw-chip" data-source="ALL">Any</button>
-            <button type="button" class="lw-chip" data-source="craftable">Craftable</button>
-            <button type="button" class="lw-chip" data-source="dropped">Dropped</button>
-            <button type="button" class="lw-chip" data-source="used">Used in Recipe</button>
-          </div>
+        <div class="lw-control-row lw-subcat-row" id="lw-item-subcats-row" hidden>
+          <div class="lw-chip-group" id="lw-item-subcats" role="group" aria-label="Sub-category filter"></div>
         </div>
       </div>
 
@@ -1147,7 +1145,8 @@ export function renderItemsView(mainEl, store, selectedId) {
   const slotSel = mainEl.querySelector('#lw-item-slot');
   const raritySel = mainEl.querySelector('#lw-item-rarity');
   const catsEl = mainEl.querySelector('#lw-item-cats');
-  const sourcesEl = mainEl.querySelector('#lw-item-sources');
+  const subcatsRow = mainEl.querySelector('#lw-item-subcats-row');
+  const subcatsEl = mainEl.querySelector('#lw-item-subcats');
   const metaEl = mainEl.querySelector('#lw-item-meta');
   const resultsEl = mainEl.querySelector('#lw-item-results');
 
@@ -1177,10 +1176,38 @@ export function renderItemsView(mainEl, store, selectedId) {
         .join('');
 
     const slotPool = itemState.category === 'ALL' ? pool : pool.filter((i) => i.category === itemState.category);
-    const slots = [...new Set(slotPool.map((i) => i.slot).filter(Boolean))].sort();
-    if (itemState.slot !== 'ALL' && !slots.includes(itemState.slot)) {
+    const slotCounts = new Map();
+    for (const i of slotPool) {
+      if (i.slot) slotCounts.set(i.slot, (slotCounts.get(i.slot) || 0) + 1);
+    }
+    const slots = [...slotCounts.keys()].sort();
+    if (itemState.slot !== 'ALL' && !slotCounts.has(itemState.slot)) {
       itemState.slot = 'ALL';
     }
+
+    const preferredOrder = INLINE_SUBCAT_ORDERS[itemState.category];
+    if (preferredOrder && slots.length > 1) {
+      const ordered = [
+        ...preferredOrder.filter((s) => slotCounts.has(s)),
+        ...slots.filter((s) => !preferredOrder.includes(s)),
+      ];
+      subcatsEl.innerHTML =
+        `<span class="lw-muted-note lw-subcat-label">${esc(itemState.category)} type:</span>` +
+        `<button type="button" class="lw-chip lw-chip-sub" data-slot="ALL">All <span class="lw-chip-n">${slotPool.length}</span></button>` +
+        ordered
+          .map(
+            (s) =>
+              `<button type="button" class="lw-chip lw-chip-sub" data-slot="${esc(s)}">${esc(s)} <span class="lw-chip-n">${slotCounts.get(s)}</span></button>`
+          )
+          .join('');
+      subcatsRow.hidden = false;
+      slotSel.hidden = true;
+    } else {
+      subcatsRow.hidden = true;
+      subcatsEl.innerHTML = '';
+      slotSel.hidden = slots.length <= 1;
+    }
+
     slotSel.innerHTML =
       `<option value="ALL">All Slots (${slots.length})</option>` +
       slots.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
@@ -1190,14 +1217,13 @@ export function renderItemsView(mainEl, store, selectedId) {
   const paint = () => {
     modeEl.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-mode') === itemState.mode));
     catsEl.querySelectorAll('[data-cat]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-cat') === itemState.category));
-    sourcesEl.querySelectorAll('[data-source]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-source') === itemState.source));
+    subcatsEl.querySelectorAll('[data-slot]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-slot') === itemState.slot));
 
     const q = itemState.q.trim().toLowerCase();
     const hasFilters =
       itemState.category !== 'ALL' ||
       itemState.slot !== 'ALL' ||
       itemState.rarity !== 'ALL' ||
-      itemState.source !== 'ALL' ||
       Boolean(q);
 
     if (itemState.mode === 'items') {
@@ -1207,9 +1233,6 @@ export function renderItemsView(mainEl, store, selectedId) {
           if (itemState.category !== 'ALL' && i.category !== itemState.category) return false;
           if (itemState.slot !== 'ALL' && i.slot !== itemState.slot) return false;
           if (itemState.rarity !== 'ALL' && i.rarity !== itemState.rarity) return false;
-          if (itemState.source === 'craftable' && !(i.craftedFrom && i.craftedFrom.length)) return false;
-          if (itemState.source === 'dropped' && !(i.droppedBy && i.droppedBy.length)) return false;
-          if (itemState.source === 'used' && !(i.usedIn && i.usedIn.length)) return false;
           if (q && !store.itemSearch.get(i.id).includes(q)) return false;
           return true;
         })
@@ -1235,8 +1258,6 @@ export function renderItemsView(mainEl, store, selectedId) {
           if (itemState.category !== 'ALL' && out?.category !== itemState.category) return false;
           if (itemState.slot !== 'ALL' && out?.slot !== itemState.slot) return false;
           if (itemState.rarity !== 'ALL' && out?.rarity !== itemState.rarity) return false;
-          if (itemState.source === 'dropped' && !(out?.droppedBy && out.droppedBy.length)) return false;
-          if (itemState.source === 'used' && !(out?.usedIn && out.usedIn.length)) return false;
           if (q && !store.recipeSearch.get(r.id).includes(q)) return false;
           return true;
         })
@@ -1261,7 +1282,6 @@ export function renderItemsView(mainEl, store, selectedId) {
     itemState.category = 'ALL';
     itemState.slot = 'ALL';
     itemState.rarity = 'ALL';
-    itemState.source = 'ALL';
     itemState.q = '';
     qInput.value = '';
     raritySel.value = 'ALL';
@@ -1305,10 +1325,11 @@ export function renderItemsView(mainEl, store, selectedId) {
     paint();
   });
 
-  sourcesEl.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-source]');
+  subcatsEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-slot]');
     if (!btn) return;
-    itemState.source = btn.getAttribute('data-source');
+    itemState.slot = btn.getAttribute('data-slot');
+    slotSel.value = itemState.slot;
     paint();
   });
 
@@ -1529,34 +1550,45 @@ export function renderItemDetail(store, itemId) {
 
 function renderDropSourceRow(dr, store) {
   if (dr.dropType === 'enemy') {
-    const loc = dr.locations?.[0];
+    const locs = Array.isArray(dr.locations) ? dr.locations.filter((l) => l && l.dungeonId) : [];
     const en = store.enemyById.get(dr.enemyId);
-    const href = loc
-      ? `#/areas/${encodeURIComponent(loc.dungeonId)}?enemy=${encodeURIComponent(dr.enemyId)}`
-      : '#/areas';
     const qty = formatQty(dr.minQty, dr.maxQty);
+    const locLinks = locs.length
+      ? `<div class="lw-drop-locs">${locs
+          .map((loc) => {
+            const href = `#/areas/${encodeURIComponent(loc.dungeonId)}?enemy=${encodeURIComponent(dr.enemyId)}`;
+            const label = loc.type ? `${loc.name} (${loc.type})` : loc.name;
+            return `<a class="lw-drop-loc-link" href="${href}">${esc(label)} <span class="lw-link-arrow" aria-hidden="true">→</span></a>`;
+          })
+          .join('')}</div>`
+      : `<div class="lw-link-row-sub">Enemy drop</div>`;
     return `
-      <a class="lw-link-row" href="${href}">
+      <div class="lw-link-row lw-drop-row">
         <span class="lw-sprite-well is-sm">${en?.sprite ? `<img class="lw-sprite" src="${esc(en.sprite)}" alt="">` : ''}</span>
         <span class="lw-link-row-main">
           <div class="lw-link-row-title">
             ${esc(dr.enemyName)}
             ${dr.isBoss ? `<span class="lw-badge lw-badge-boss" style="margin-left:5px">Boss</span>` : ''}
           </div>
-          <div class="lw-link-row-sub">${esc(loc ? `${loc.name} (${loc.type})` : 'Enemy drop')}${dr.note ? ` · ${esc(dr.note)}` : ''}</div>
+          ${locLinks}
+          ${dr.note ? `<div class="lw-link-row-sub lw-drop-note">${esc(dr.note)}</div>` : ''}
         </span>
         <span class="lw-link-row-end">${esc(formatChance(dr.chance))} ×${esc(qty)}</span>
-      </a>`;
+      </div>`;
   }
 
   if (dr.dropType === 'dungeon' || dr.dropType === 'raid') {
     const dg = store.dungeonById.get(dr.dungeonId);
     const href = dg ? `#/areas/${encodeURIComponent(dg.id)}` : '#/areas';
+    const areaLabel = dr.dungeonName || dg?.name || 'Area reward';
     return `
-      <a class="lw-link-row" href="${href}">
+      <a class="lw-link-row lw-drop-area-link" href="${href}">
         <span class="lw-sprite-well is-sm">${dg?.sprite ? `<img class="lw-sprite" src="${esc(dg.sprite)}" alt="">` : ''}</span>
         <span class="lw-link-row-main">
-          <div class="lw-link-row-title">${esc(dr.dungeonName || dg?.name || 'Area reward')}</div>
+          <div class="lw-link-row-title lw-drop-area-title">
+            <span>${esc(areaLabel)}</span>
+            <span class="lw-link-arrow" aria-hidden="true">→</span>
+          </div>
           <div class="lw-link-row-sub">${esc(dr.note || 'Area drop')}</div>
         </span>
         <span class="lw-link-row-end">${esc(formatChance(dr.chance))}</span>
