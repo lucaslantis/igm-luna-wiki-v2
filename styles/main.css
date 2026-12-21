@@ -1335,8 +1335,7 @@ button {
 }
 
 .lw-hidden-card.is-locked {
-  border-style: dashed;
-  border-color: var(--border-strong);
+  border-color: var(--border-slate);
 }
 
 .lw-hidden-card.is-unlocked {
@@ -1391,6 +1390,17 @@ button {
   color: var(--text-secondary);
   line-height: 1.45;
   font-style: italic;
+}
+
+.lw-unlock-locked-note {
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.lw-callout-locked {
+  border-style: dashed;
 }
 
 .lw-hidden-unlock {

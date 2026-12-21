@@ -1,8 +1,8 @@
 /* ==========================================================================
    Luna Wiki Data Store (js/store.js)
    Loads data/wiki_data.json once and builds fast lookup indices.
-   NOTE: Hidden Heroes are intentionally excluded from Classes and Global Search
-   (they will live in their own spoiler-gated #/hidden tab in a later step).
+   NOTE: Hidden Heroes are visible and searchable by default; only their
+   exact unlock conditions and area/enemy links stay behind the spoiler gate.
    ========================================================================== */
 
 const BRANCH_ORDER = ['Footman', 'Archer', 'Apprentice', 'Rogue', 'Outlander'];
@@ -318,15 +318,22 @@ function buildStore(raw) {
         h.name,
         h.id,
         h.achievementTitle,
-        h.area,
-        h.enemyId,
         h.clue,
-        h.unlockCondition,
         h.traits?.common,
         h.traits?.rare,
         h.activeSkill?.name,
         ...(h.passiveSkills || []).map((p) => p.name),
       ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase(),
+    ])
+  );
+
+  const hiddenSpoilerSearch = new Map(
+    hiddenHeroes.map((h) => [
+      h.id,
+      [h.area, h.enemyId, h.unlockCondition]
         .filter(Boolean)
         .join(' ')
         .toLowerCase(),
@@ -455,11 +462,12 @@ function buildStore(raw) {
     ])
   );
 
-  // Global Quick Search (includes Hidden Heroes ONLY when spoiler gate is unlocked)
+  // Global Quick Search (always includes Hidden Heroes; spoiler area/condition only when unlocked)
   function searchAll(query, limitPerGroup = 5) {
     const q = (query || '').trim().toLowerCase();
     if (!q) return [];
     const groups = [];
+    const spoilersUnlocked = isSpoilerUnlocked();
 
     const matchedHeroes = [];
     for (const h of heroes) {
@@ -480,25 +488,25 @@ function buildStore(raw) {
       groups.push({ label: 'Classes', items: matchedHeroes.slice(0, limitPerGroup) });
     }
 
-    if (isSpoilerUnlocked()) {
-      const matchedHidden = [];
-      for (const hh of hiddenHeroes) {
-        if (hiddenSearch.get(hh.id).includes(q)) {
-          matchedHidden.push({
-            type: 'hidden',
-            id: hh.id,
-            name: hh.name,
-            sub: `Hidden Hero · ${hh.achievementTitle}${hh.area ? ` · ${hh.area}` : ''}`,
-            sprite: hh.sprite,
-            href: `#/hidden/${encodeURIComponent(hh.id)}`,
-            score: hh.name.toLowerCase().startsWith(q) ? 0 : 1,
-          });
-        }
+    const matchedHidden = [];
+    for (const hh of hiddenHeroes) {
+      const publicHit = hiddenSearch.get(hh.id).includes(q);
+      const spoilerHit = spoilersUnlocked && hiddenSpoilerSearch.get(hh.id).includes(q);
+      if (publicHit || spoilerHit) {
+        matchedHidden.push({
+          type: 'hidden',
+          id: hh.id,
+          name: hh.name,
+          sub: `Hidden Hero · ${hh.achievementTitle}${spoilersUnlocked && hh.area ? ` · ${hh.area}` : ''}`,
+          sprite: hh.sprite,
+          href: `#/hidden/${encodeURIComponent(hh.id)}`,
+          score: hh.name.toLowerCase().startsWith(q) ? 0 : 1,
+        });
       }
-      if (matchedHidden.length) {
-        matchedHidden.sort((a, b) => a.score - b.score || a.name.localeCompare(b.name));
-        groups.push({ label: 'Hidden Heroes', items: matchedHidden.slice(0, limitPerGroup) });
-      }
+    }
+    if (matchedHidden.length) {
+      matchedHidden.sort((a, b) => a.score - b.score || a.name.localeCompare(b.name));
+      groups.push({ label: 'Hidden Heroes', items: matchedHidden.slice(0, limitPerGroup) });
     }
 
     const matchedItems = [];
@@ -710,6 +718,7 @@ function buildStore(raw) {
     dungeonByName,
     heroSearch,
     hiddenSearch,
+    hiddenSpoilerSearch,
     itemSearch,
     recipeSearch,
     dungeonSearch,

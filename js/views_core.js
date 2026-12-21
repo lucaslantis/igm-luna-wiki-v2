@@ -187,14 +187,16 @@ export function renderClassesView(mainEl, store, selectedId, options = {}) {
     toolbarEl.hidden = true;
     hiddenTabIcon.innerHTML = unlocked ? UNLOCK_SVG : LOCK_SVG;
 
-    const q = unlocked ? classState.hiddenQ.trim().toLowerCase() : '';
-    const list = unlocked
-      ? store.hiddenHeroes.filter((h) => !q || store.hiddenSearch.get(h.id).includes(q))
-      : store.hiddenHeroes;
+    const q = classState.hiddenQ.trim().toLowerCase();
+    const list = store.hiddenHeroes.filter((h) => {
+      if (!q) return true;
+      if (store.hiddenSearch.get(h.id).includes(q)) return true;
+      return unlocked && store.hiddenSpoilerSearch.get(h.id).includes(q);
+    });
 
     metaEl.innerHTML = unlocked
-      ? `<span>Showing <strong>${list.length}</strong> of ${store.hiddenHeroes.length} Hidden Heroes · <span class="lw-gold-text">Spoilers Unlocked</span></span>`
-      : `<span>Showing <strong>${store.hiddenHeroes.length}</strong> Hidden Hero clues · Spoilers locked</span>`;
+      ? `<span>Showing <strong>${list.length}</strong> of ${store.hiddenHeroes.length} Hidden Heroes · <span class="lw-gold-text">Unlock Conditions Revealed</span></span>`
+      : `<span>Showing <strong>${list.length}</strong> of ${store.hiddenHeroes.length} Hidden Heroes · Exact unlock conditions hidden</span>`;
 
     const bannerHtml = unlocked
       ? `
@@ -202,8 +204,8 @@ export function renderClassesView(mainEl, store, selectedId, options = {}) {
           <div class="lw-spoiler-copy">
             <span class="lw-spoiler-icon">${UNLOCK_SVG}</span>
             <div>
-              <div class="lw-spoiler-title">Spoilers Unlocked</div>
-              <div class="lw-muted-note">Showing full Hidden Hero names, locations, traits, stats, skills, and Plus1–Plus5 ascensions for this session.</div>
+              <div class="lw-spoiler-title">Unlock Conditions Revealed</div>
+              <div class="lw-muted-note">Exact code-verified unlock conditions and area/enemy links are visible for this session.</div>
             </div>
           </div>
           <div class="lw-spoiler-actions">
@@ -216,14 +218,17 @@ export function renderClassesView(mainEl, store, selectedId, options = {}) {
           <div class="lw-spoiler-copy">
             <span class="lw-spoiler-icon">${LOCK_SVG}</span>
             <div>
-              <div class="lw-spoiler-title">Spoiler Gate Active</div>
-              <div class="lw-muted-note">Only spoiler-free clues are shown below. Real names, unlock steps, areas, stats, skills, and ascensions stay hidden until unlocked for this session.</div>
+              <div class="lw-spoiler-title">Unlock Conditions Hidden</div>
+              <div class="lw-muted-note">All Hidden Hero names, stats, traits, equipment rules, skills, and Plus1–Plus5 ascensions are shown below. Only exact unlock conditions stay hidden until unlocked for this session.</div>
             </div>
           </div>
-          <form class="lw-spoiler-form" id="lw-unlock-form" autocomplete="off">
-            <input type="password" id="lw-spoiler-input" class="lw-input" placeholder="Enter unlock phrase…" autocomplete="off" aria-label="Spoiler unlock phrase">
-            <button type="submit" class="lw-unlock-btn" id="lw-unlock-submit">Unlock</button>
-          </form>
+          <div class="lw-spoiler-actions">
+            <input type="search" id="lw-hidden-q" class="lw-input" placeholder="Search hidden heroes, traits, skills…" value="${esc(classState.hiddenQ)}" aria-label="Search hidden heroes">
+            <form class="lw-spoiler-form" id="lw-unlock-form" autocomplete="off">
+              <input type="password" id="lw-spoiler-input" class="lw-input" placeholder="Enter unlock phrase…" autocomplete="off" aria-label="Spoiler unlock phrase">
+              <button type="submit" class="lw-unlock-btn" id="lw-unlock-submit">Unlock</button>
+            </form>
+          </div>
           ${gateError ? `<div class="lw-spoiler-error" role="alert">${esc(gateError)}</div>` : ''}
         </div>`;
 
@@ -807,37 +812,26 @@ export function renderHeroDetail(store, heroId) {
 
 function renderHiddenCard(hh, num, store, unlocked, selectedId) {
   const isSel = hh.id === selectedId;
-  if (!unlocked) {
-    return `
-      <a class="lw-hidden-card is-locked${isSel ? ' is-selected' : ''}" href="#/hidden/${encodeURIComponent(hh.id)}" data-entity-id="${esc(hh.id)}">
-        <div class="lw-hidden-top">
-          <span class="lw-sprite-well is-locked-well" aria-hidden="true">${LOCK_SVG}</span>
-          <div class="lw-card-body">
-            <div class="lw-card-tags">
-              <span class="lw-badge lw-badge-muted">Hidden #${num}</span>
-              <span class="lw-badge lw-badge-gold">Locked</span>
-            </div>
-            <div class="lw-card-title" style="margin-top:3px">${esc(hh.achievementTitle || `Mystery Hero #${num}`)}</div>
-          </div>
-        </div>
-        <div class="lw-hidden-clue">
-          <span class="lw-hidden-clue-label">Clue</span>
-          <p class="lw-hidden-clue-text">${esc(hh.clue || 'No clue recorded.')}</p>
-        </div>
-      </a>`;
-  }
-
   const dg = store.dungeonByName.get(hh.area);
   const traits = hh.traits || {};
   const passives = hh.passiveSkills || [];
-  const areaHref = dg && hh.enemyId
+  const areaHref = unlocked && dg && hh.enemyId
     ? `#/areas/${encodeURIComponent(dg.id)}?enemy=${encodeURIComponent(hh.enemyId)}`
-    : dg
+    : unlocked && dg
       ? `#/areas/${encodeURIComponent(dg.id)}`
       : null;
 
+  const unlockSectionHtml = unlocked
+    ? `<div class="lw-hidden-unlock">${esc(hh.unlockCondition || hh.clue || '')}</div>`
+    : `
+      <div class="lw-hidden-clue">
+        <span class="lw-hidden-clue-label">Clue</span>
+        <p class="lw-hidden-clue-text">${esc(hh.clue || 'No clue recorded.')}</p>
+        <div class="lw-unlock-locked-note">Exact unlock condition is hidden — enter unlock phrase above to reveal.</div>
+      </div>`;
+
   return `
-    <a class="lw-hidden-card is-unlocked${isSel ? ' is-selected' : ''}" href="#/hidden/${encodeURIComponent(hh.id)}" data-entity-id="${esc(hh.id)}">
+    <a class="lw-hidden-card ${unlocked ? 'is-unlocked' : 'is-locked'}${isSel ? ' is-selected' : ''}" href="#/hidden/${encodeURIComponent(hh.id)}" data-entity-id="${esc(hh.id)}">
       <div class="lw-hidden-top">
         <span class="lw-sprite-well is-lg">
           <img class="lw-sprite" src="${esc(hh.sprite)}" alt="${esc(hh.name)}" loading="lazy">
@@ -851,7 +845,7 @@ function renderHiddenCard(hh, num, store, unlocked, selectedId) {
           <div class="lw-card-sub">${esc(hh.achievementTitle || '')}</div>
         </div>
       </div>
-      <div class="lw-hidden-unlock">${esc(hh.unlockCondition || hh.clue || '')}</div>
+      ${unlockSectionHtml}
       <div class="lw-card-tags">
         ${areaHref ? `<span class="lw-badge lw-badge-raid">${esc(hh.area)}</span>` : ''}
         ${traits.common ? `<span class="lw-badge lw-badge-muted">${esc(humanizeKey(traits.common.toLowerCase()))}</span>` : ''}
@@ -869,33 +863,6 @@ export function renderHiddenHeroDetail(store, hiddenId) {
   if (!hh) return '';
   const unlocked = isSpoilerUnlocked();
 
-  if (!unlocked) {
-    return `
-      <div class="lw-drawer-head">
-        <span class="lw-drawer-kicker">Hidden Hero · Spoilers Locked</span>
-        <button type="button" class="lw-drawer-close" data-drawer-close aria-label="Close detail">&times;</button>
-      </div>
-      <div class="lw-drawer-body">
-        <div class="lw-detail-hero">
-          <span class="lw-sprite-well is-lg is-locked-well" aria-hidden="true">${LOCK_SVG}</span>
-          <div>
-            <h2 class="lw-detail-title">${esc(hh.achievementTitle || 'Hidden Hero')}</h2>
-            <div class="lw-card-tags" style="margin-top:6px">
-              <span class="lw-badge lw-badge-gold">Locked</span>
-            </div>
-          </div>
-        </div>
-        <div class="lw-callout">
-          <div class="lw-callout-title">Clue</div>
-          <div class="lw-callout-text">${esc(hh.clue || 'No clue recorded.')}</div>
-        </div>
-        <div class="lw-muted-note">
-          Real name, unlock instructions, area/enemy links, fixed traits, stats, skills, and Plus1–Plus5 upgrades are hidden. Use the spoiler gate banner in the <a href="#/hidden" class="lw-gold-text">Hidden Heroes</a> tab to unlock them for this session.
-        </div>
-      </div>
-    `;
-  }
-
   const bs = hh.baseStats || {};
   const sg = hh.statGrowth || {};
   const eq = hh.equipmentRules || {};
@@ -903,9 +870,9 @@ export function renderHiddenHeroDetail(store, hiddenId) {
   const ascensions = sg.ascensions || [];
   const dg = store.dungeonByName.get(hh.area);
   const en = hh.enemyId ? store.enemyById.get(hh.enemyId) : null;
-  const enemyHref = dg && hh.enemyId
+  const enemyHref = unlocked && dg && hh.enemyId
     ? `#/areas/${encodeURIComponent(dg.id)}?enemy=${encodeURIComponent(hh.enemyId)}`
-    : dg
+    : unlocked && dg
       ? `#/areas/${encodeURIComponent(dg.id)}`
       : null;
 
@@ -927,9 +894,36 @@ export function renderHiddenHeroDetail(store, hiddenId) {
   if (bs.attackDexScaling) scalingParts.push(`DEX ×${bs.attackDexScaling}`);
   if (bs.attackIntScaling) scalingParts.push(`INT ×${bs.attackIntScaling}`);
 
+  const unlockCalloutHtml = unlocked
+    ? `
+      <div class="lw-callout">
+        <div class="lw-callout-title">Unlock Condition</div>
+        <div class="lw-callout-text">${esc(hh.unlockCondition || '')}</div>
+        ${hh.clue ? `<div class="lw-muted-note">Clue: ${esc(hh.clue)}</div>` : ''}
+        ${
+          enemyHref
+            ? `
+          <a class="lw-link-row" href="${enemyHref}">
+            <span class="lw-sprite-well is-sm">${en?.sprite ? `<img class="lw-sprite" src="${esc(en.sprite)}" alt="">` : ''}</span>
+            <span class="lw-link-row-main">
+              <div class="lw-link-row-title">${esc(en?.name || hh.enemyId)}</div>
+              <div class="lw-link-row-sub">${esc(hh.area)}</div>
+            </span>
+            <span class="lw-link-row-end">View Area →</span>
+          </a>`
+            : ''
+        }
+      </div>`
+    : `
+      <div class="lw-callout lw-callout-locked">
+        <div class="lw-callout-title">Unlock Clue</div>
+        <div class="lw-callout-text">${esc(hh.clue || 'No clue recorded.')}</div>
+        <div class="lw-unlock-locked-note">Exact unlock condition is hidden — enter unlock phrase above to reveal.</div>
+      </div>`;
+
   return `
     <div class="lw-drawer-head">
-      <span class="lw-drawer-kicker">Hidden Hero · Unlocked</span>
+      <span class="lw-drawer-kicker">Hidden Hero${unlocked ? ' · Unlock Revealed' : ''}</span>
       <button type="button" class="lw-drawer-close" data-drawer-close aria-label="Close detail">&times;</button>
     </div>
     <div class="lw-drawer-body">
@@ -949,24 +943,7 @@ export function renderHiddenHeroDetail(store, hiddenId) {
 
       ${hh.note ? `<p class="lw-detail-desc">${esc(hh.note)}</p>` : ''}
 
-      <div class="lw-callout">
-        <div class="lw-callout-title">Unlock Condition</div>
-        <div class="lw-callout-text">${esc(hh.unlockCondition || '')}</div>
-        ${hh.clue ? `<div class="lw-muted-note">Clue: ${esc(hh.clue)}</div>` : ''}
-        ${
-          enemyHref
-            ? `
-          <a class="lw-link-row" href="${enemyHref}">
-            <span class="lw-sprite-well is-sm">${en?.sprite ? `<img class="lw-sprite" src="${esc(en.sprite)}" alt="">` : ''}</span>
-            <span class="lw-link-row-main">
-              <div class="lw-link-row-title">${esc(en?.name || hh.enemyId)}</div>
-              <div class="lw-link-row-sub">${esc(hh.area)}</div>
-            </span>
-            <span class="lw-link-row-end">View Area →</span>
-          </a>`
-            : ''
-        }
-      </div>
+      ${unlockCalloutHtml}
 
       ${
         traits.common || traits.rare

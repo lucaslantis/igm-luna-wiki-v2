@@ -6,6 +6,12 @@
 
 ---
 
+## Update (v1.0.9) — Hidden Heroes Open Reference & Exact Unlock Conditions
+- **Always-Visible Hidden Heroes:** All 12 Hidden Heroes now show their real names, sprites, titles, base stats, fixed traits, equipment rules, active/passive skills, and **Plus1–Plus5** ascension tables by default, and are always searchable in Global Quick Search.
+- **Exact Unlock Conditions Behind Spoiler Gate:** Only the exact trigger conditions (area progress, party/gear/status thresholds, spawn chances, and clickable area/enemy links) stay behind the session unlock phrase; clues remain visible while locked.
+
+---
+
 ## Update (v1.0.8) — Cleaner Item Cards & Navigation
 - **Simplified Item Cards:** Item cards now display all stats as compact inline pills (e.g., `CON 15`, `DEX 45`, `HP 310`, `DEF 16`) with short special effects directly below, while removing noisy `Craft`, `Drop`, and `Mat` badges (keeping the subtle `Ultra Rare` badge).
 - **Streamlined Navigation:** Removed the **HQ Upgrades** section from navigation and quick search to keep the wiki focused on combat and progression reference.

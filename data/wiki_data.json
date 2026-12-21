@@ -11690,7 +11690,7 @@
       "name": "Dire Wolf",
       "achievementTitle": "The Lone Hunter",
       "clue": "Venture alone into the forest without armour.",
-      "unlockCondition": "Enter Enchanted Forest with a solo adventurer wearing no armor, defeat DireWolfEnemy, then recruit in Tavern.",
+      "unlockCondition": "In Enchanted Forest (progress >= 100), actively view the dungeon with a solo non-summon adventurer (party size = 1) wearing no armor. 20% chance per eligible encounter roll to spawn Dire Wolf (+ 3× Wolf); defeat it to unlock in the Tavern.",
       "area": "Enchanted Forest",
       "enemyId": "DireWolfEnemy",
       "traits": {
@@ -11817,7 +11817,7 @@
       "name": "Elder Dryad",
       "achievementTitle": "The Grove’s Mercy",
       "clue": "The grove shows mercy when every adventurer is wounded and weakened.",
-      "unlockCondition": "Enter The Southern Grove with every party member wounded and weakened to trigger ElderDryadEnemy, defeat it, then recruit in Tavern.",
+      "unlockCondition": "In The Southern Grove (progress >= 100), actively view the dungeon with all party members alive and every member at <= 50% Max HP. 100% guaranteed spawn of Elder Dryad (+ 2× Ancient Ent, 2× Dryad); defeat it to unlock in the Tavern.",
       "area": "The Southern Grove",
       "enemyId": "ElderDryadEnemy",
       "traits": {
@@ -11944,7 +11944,7 @@
       "name": "Exiled Disciple",
       "achievementTitle": "Disciple of the Dark",
       "clue": "Two adventurers must embrace the darkness rather than resist it, even with their pet.",
-      "unlockCondition": "Enter Obsidian Mines with 2 adventurers (and pet) embracing darkness without darkness-resistance gear/traits to trigger ExiledDiscipleEnemy, defeat it, then recruit in Tavern.",
+      "unlockCondition": "In Obsidian Mines (progress >= 200), actively view the dungeon with exactly 2 non-summon adventurers (party size = 2), both at 0 Darkness Reduction, and an equipped pet with 0 Bright (or no pet). 20% chance per eligible encounter roll to spawn Exiled Disciple (+ 2× Beholder, 2× Obsidian Golem); defeat it to unlock in the Tavern.",
       "area": "Obsidian Mines",
       "enemyId": "ExiledDiscipleEnemy",
       "traits": {
@@ -12071,7 +12071,7 @@
       "name": "Ghost Knight",
       "achievementTitle": "The Unquiet Knight",
       "clue": "Let swords alone carve your path, without the aid of magic.",
-      "unlockCondition": "Enter Eternal Battlefield with sword-wielding adventurers and no magic users/damage, defeat GhostKnightEnemy, then recruit in Tavern.",
+      "unlockCondition": "In Eternal Battlefield (progress >= 200), actively view the dungeon with every party member equipping a Sword and using physical basic attacks only (no magic basic attacks). 20% chance per eligible encounter roll to spawn Ghost Knight (+ 2× Undead Warlord, 2× Undead Archer); defeat it to unlock in the Tavern.",
       "area": "Eternal Battlefield",
       "enemyId": "GhostKnightEnemy",
       "traits": {
@@ -12199,7 +12199,7 @@
       "name": "Lesser Phoenix",
       "achievementTitle": "From the Ashes",
       "clue": "Let an adventurer endure the flames while sustained by False Life.",
-      "unlockCondition": "Enter Lost Lands and have an adventurer endure fire/burn while sustained by False Life to trigger LesserPhoenixEnemy, defeat it, then recruit in Tavern.",
+      "unlockCondition": "In Lost Lands (progress >= 150), actively view the dungeon with at least 1 living adventurer affected by both Ablaze and False Life simultaneously (both > 0 turns left). 100% guaranteed spawn of Lesser Phoenix (+ 2× Pterodactyl, Stone Shaman, Terrorsaurus); defeat it to unlock in the Tavern.",
       "area": "Lost Lands",
       "enemyId": "LesserPhoenixEnemy",
       "traits": {
@@ -12329,7 +12329,7 @@
       "name": "Nexus Lead Researcher",
       "achievementTitle": "The Mind Behind the Nexus",
       "clue": "Wear the Animated Cuirass and Animated Helm together to draw out their creator.",
-      "unlockCondition": "Enter Hidden City of Larox wearing both Animated Cuirass and Animated Helm to trigger NexusLeadResearcherEnemy, defeat it, then recruit in Tavern.",
+      "unlockCondition": "In Hidden City of Larox (progress >= 150), actively view the dungeon with at least 1 living adventurer wearing both Animated Cuirass (armor) and Animated Helm (accessory) at the same time. 20% chance per eligible encounter roll to spawn Nexus Lead Researcher (+ 2× Magic Armor, Wizard of Larox, Nexus Researcher); defeat it to unlock in the Tavern.",
       "area": "Hidden City of Larox",
       "enemyId": "NexusLeadResearcherEnemy",
       "traits": {
@@ -12456,7 +12456,7 @@
       "name": "Pirate King",
       "achievementTitle": "The King of Pirates",
       "clue": "Venture through the port with an adventurer near death.",
-      "unlockCondition": "Explore Blackwater Port with an adventurer at critical/low HP to trigger PirateKingEnemy, defeat it, then recruit in Tavern.",
+      "unlockCondition": "In Blackwater Port (progress >= 200), actively view the dungeon with at least 1 living adventurer at <= 25% Max HP. 100% guaranteed spawn of Pirate King (+ Pirate Captain, 2× Pirate Lieutenant, Pirate); defeat it to unlock in the Tavern.",
       "area": "Blackwater Port",
       "enemyId": "PirateKingEnemy",
       "traits": {
@@ -12581,7 +12581,7 @@
       "name": "Royal Right-Hand",
       "achievementTitle": "The Crown’s Right Hand",
       "clue": "Endure a lingering affliction without retreating.",
-      "unlockCondition": "Enter The Golden City and endure a lingering status affliction without retreating to trigger RoyalRightHandEnemy, defeat it, then recruit in Tavern.",
+      "unlockCondition": "In The Golden City (progress >= 150), actively view the dungeon with at least 1 living adventurer having accumulated >= 50 turns of negative status effects in the area without retreating. 100% guaranteed spawn of Royal Right-Hand (+ Imperial Guard, Mage, Enforcer, Arcane Assassin); defeat it to unlock in the Tavern.",
       "area": "The Golden City",
       "enemyId": "RoyalRightHandEnemy",
       "traits": {
@@ -12707,7 +12707,7 @@
       "name": "Sha'huri Deserter",
       "achievementTitle": "The Desert Deserter",
       "clue": "Bring only archers, free from accessories.",
-      "unlockCondition": "Enter The Desert with an Archer-only party wearing no accessories, defeat ShahuriDeserterEnemy, then recruit in Tavern.",
+      "unlockCondition": "In The Desert (progress >= 150), actively view the dungeon with every party member equipping a Bow and wearing 0 accessories. 20% chance per eligible encounter roll to spawn Sha'huri Deserter (+ Sha'huri Warrior, Mage, Archer); defeat it to unlock in the Tavern.",
       "area": "The Desert",
       "enemyId": "ShahuriDeserterEnemy",
       "traits": {
@@ -12835,7 +12835,7 @@
       "name": "Snake Lord",
       "achievementTitle": "Lord of Serpents",
       "clue": "Wear Serpent Wraps and let blood flow freely among your party.",
-      "unlockCondition": "Enter Snake Pits wearing Serpent Wraps while suffering bleed across the party to trigger SnakeLordEnemy, defeat it, then recruit in Tavern.",
+      "unlockCondition": "In Snake Pits (progress >= 200), actively view the dungeon with at least 1 living adventurer at >= 100 Bleed stacks and at least 1 living adventurer wearing Serpent Wraps armor. 20% chance per eligible encounter roll to spawn Snake Lord (+ 2× Serpent Guard, 2× Snake Tamer); defeat it to unlock in the Tavern.",
       "area": "Snake Pits",
       "enemyId": "SnakeLordEnemy",
       "traits": {
@@ -12962,7 +12962,7 @@
       "name": "Tamed Banshee",
       "achievementTitle": "The Territorial Alpha",
       "clue": "Travel with companions of the same class to draw out the alpha.",
-      "unlockCondition": "Enter Barren Wastelands with a party of adventurers sharing the same class to trigger MatureBansheeEnemy, defeat it, then recruit in Tavern.",
+      "unlockCondition": "In Barren Wastelands (progress >= 150), actively view the dungeon with >= 2 non-summon adventurers who all share the exact same base class (ignoring Plus1–Plus5 ranks). 20% chance per eligible encounter roll to spawn Mature Banshee (+ 2× Banshee); defeat it to unlock in the Tavern.",
       "area": "Barren Wastelands",
       "enemyId": "MatureBansheeEnemy",
       "traits": {
@@ -13090,7 +13090,7 @@
       "name": "Troll Chieftain",
       "achievementTitle": "The Frozen Chieftain",
       "clue": "Wield axes and endure the prolonged grip of frost.",
-      "unlockCondition": "Enter Frostbite Peaks wielding axes while enduring prolonged Freeze/Frost to trigger TrollChieftainEnemy, defeat it, then recruit in Tavern.",
+      "unlockCondition": "In Frostbite Peaks (progress >= 250), actively view the dungeon with every party member equipping an Axe and at least 1 living adventurer having accumulated >= 100 Frozen turns. 100% guaranteed spawn of Troll Chieftain (+ 2× Troll Warrior, 2× Troll Shaman); defeat it to unlock in the Tavern.",
       "area": "Frostbite Peaks",
       "enemyId": "TrollChieftainEnemy",
       "traits": {

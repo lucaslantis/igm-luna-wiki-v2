@@ -13,7 +13,7 @@
      #/changelog
    ========================================================================== */
 
-import { loadStore, getStore, isSpoilerUnlocked } from './store.js';
+import { loadStore, getStore } from './store.js';
 import {
   esc,
   renderClassesView,
@@ -128,7 +128,7 @@ function updateBreadcrumb(store, route) {
     if (route.tab === 'classes' || route.tab === 'hidden') {
       if (store.hiddenById.has(route.id)) {
         const hh = store.hiddenById.get(route.id);
-        entityName = isSpoilerUnlocked() ? hh.name : hh.achievementTitle;
+        entityName = hh.name;
       } else {
         entityName = store.heroById.get(route.id)?.name || route.id;
       }
