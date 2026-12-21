@@ -7,14 +7,16 @@
 - **APK / Pack (RO):** `D:\luna\IdleGuildMaster_LunaV2.1.apk`, `D:\luna\notebooklm_pack_v2.1\` (26 MD files).
 - **Assets:** `1,345` game PNG sprites extracted directly from `res/drawable/*.png` in the APK (`0` `site_icon.png`).
 - **Data Output:** `data/wiki_data.json` (2,447,700 B) — `182` classes, `12` Hidden Heroes, `750` items, `392` recipes, `28` areas, `175` enemies, `24` pets, `8` Doctrine trees, `68` achievements, `37` status effects, `10` HQ upgrades (`0` missing sprites, `0` forbidden hits).
+- **UI Shell & Core Tabs:** `index.html`, `styles/main.css` (obsidian/slate + gold/amber `lw-*` system), `js/store.js`, `js/router.js`, `js/views_core.js` — Classes (`182`), Items/Recipes (`735` default / `392`), Areas/Enemies (`28` / `175`).
 - **Scripts:** `6` `extract_*.py` refactored to target `data/wiki_data.json` from `{}` seed + `build_data.py` + `verify_data.py` + `extract_assets.py` + `peek.py` + `map_repo.py`.
 - **Playground modules:** `playground.js`, `playground_skills.js`, `playground_gear_traits.js`.
 - **Docs:** Fresh `GEMINI.md`, `STATE.md`, `README.md`; scrubbed `CHANGELOG.md`, `LUNA_UPDATE_RUNBOOK.md`, `PLAYGROUND_FORMULAS.md`.
 
 ## Current Focus
-Clean `data/wiki_data.json` pipeline built and verified (`scripts/build_data.py` + `scripts/verify_data.py` exit `0`). Next: rebuild clean PWA shell (`index.html`, `manifest.webmanifest`, `sw.js`, site icon) consuming `data/wiki_data.json`.
+Modular PWA shell + first 3 core tabs (`#/classes`, `#/items`, `#/areas`) built and browser-verified (`0` console errors, `0` failed requests, `0` broken sprites). Next: spoiler-gated `#/hidden` tab, remaining wiki tabs, `manifest.webmanifest`, and `sw.js`.
 
 ## Recent Milestones
+- **PWA Shell & Core Tabs (2026-12-21):** Built obsidian/gold `index.html`, `styles/main.css`, `js/store.js`, `js/router.js`, `js/views_core.js`; browser-verified 3 tabs + cross-links + mobile (`0` errors, `0` broken sprites).
 - **Clean Data Pipeline (2026-12-21):** Refactored `extract_*.py` to target `data/wiki_data.json` from `{}` seed via `assets/`; added `build_data.py` & `verify_data.py` (`PASS`, 0 errors, 2,447,700 B).
 - **Clean Repo Init (2026-12-21):** Initialized `D:\antigrav\igm-luna-wiki` on `main`, set ignore/exclude rules, extracted `1,345` APK PNGs, copied own scripts/Playground/docs, and scrubbed docs.
 
@@ -24,6 +26,6 @@ Clean `data/wiki_data.json` pipeline built and verified (`scripts/build_data.py`
 - **Local-only files:** Keep `DEV_CHANGELOG.md`, `STATE_ARCHIVE.md`, `PLAYGROUND_FORMULAS.md`, `LUNA_UPDATE_RUNBOOK.md`, and `scripts/*` (except `scripts/map_repo.py`) excluded via `.git/info/exclude`.
 
 ## Exact Next Steps
-1. Rebuild fresh `index.html`, `manifest.webmanifest`, and dynamically generated `sw.js` (plus custom site icon) wired to `data/wiki_data.json`.
-2. Update `playground.js` data reference (if still pointing to `compendium.json`) and local `LUNA_UPDATE_RUNBOOK.md` / `PLAYGROUND_FORMULAS.md`.
-3. Run browser/data audits and make the initial commit on `main`.
+1. Build spoiler-gated `#/hidden` tab (12 Hidden Heroes) + remaining tabs (`pets`, `doctrine`, `statusEffects`, `achievements`).
+2. Add `manifest.webmanifest`, dynamically generated `sw.js`, and wire `playground.js` to `data/wiki_data.json`.
+3. Update local `LUNA_UPDATE_RUNBOOK.md` / `PLAYGROUND_FORMULAS.md` and commit verified milestone on `main`.
