@@ -1,8 +1,10 @@
 # Changelog — Idle Guild Master LunaV2.1 Wiki
 
-> **Links & Credits**
-> - **LunaV2.1 Mod by:** LordKango — [Join the Mod Discord](https://discord.gg/QX7DCdetn)
-> - **Wiki by:** Lantis
+## v1.4 — Playground Attack Speed Fix & Full Potions Toggle
+
+### Playground Combat & Build Accuracy
+- **Weapon Attack Speed Extra Hits:** Fixed attack-speed weapons (`Cursed Bow`, `Infernal Bow`, and `Celestial Bow`) so bonus Attack Speed now triggers the proper number of end-of-turn `Extra Attack` hits in combat simulations and logs, with a `+ASPD%` badge on the hero stat card.
+- **Per-Hero Full Potions Toggle:** Added a **Full Potions** checkbox on each hero card with an inline/hover summary of the exact class-type and ascension potion bonuses, wired into live stats, combat simulation, **Save Setup / Reset**, and **Import / Export Build**.
 
 ---
 

@@ -143,6 +143,65 @@ const PG_DOCTRINE_SPECIAL_SCRIPTED = new Set([
   'LORE_MASTER', 'RAGEBOUND', 'EYE_FOR_AN_EYE', 'BEAT_THE_ODDS'
 ]);
 
+// Verified LunaV2.1 PotionDrinkerType.java (04b L1779-1916) & Adventurer.calculateMaxPotions (04a L6321-6327)
+// Order: [CON, DEX, INT, HP, PDef, MDef, Precision(Crit), Viciousness(CritDmg), Darkness, Immunity, Agility(Dodge)]
+const PG_POTION_STEP = 1 / 35;
+const PG_POTION_DRINKER_TYPES = {
+  NONE:    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  WARRIOR: [9, 3, 1, 10, 5, 5, 2, 2, 3, 15, 3],
+  ARCHER:  [4, 10, 4, 5, 3, 3, 6, 6, 4, 3, 6],
+  THIEF:   [7, 7, 4, 5, 3, 3, 8, 4, 6, 1, 6],
+  MAGE:    [3, 3, 14, 3, 1, 5, 2, 6, 4, 10, 3]
+};
+
+function pgComputeFullPotions(drinkerType, maxLevel, ascended) {
+  const key = (drinkerType && PG_POTION_DRINKER_TYPES[drinkerType]) ? drinkerType : 'NONE';
+  const coeff = PG_POTION_DRINKER_TYPES[key];
+  const ml = Number(maxLevel || 45);
+  const preLv = ascended ? 45 : ml;
+  const counts = coeff.map((c, i) => {
+    const pre = c * preLv * PG_POTION_STEP;
+    let post = 0;
+    if (ascended) {
+      if (i <= 3) post = c * ml * PG_POTION_STEP;
+      else if (i === 4 || i === 5) post = 1.0;
+      else post = c * ml * PG_POTION_STEP * 0.5;
+    }
+    return Math.floor(pre + post);
+  });
+  return {
+    drinkerType: key,
+    counts,
+    constitution: counts[0],
+    dexterity: counts[1],
+    intelligence: counts[2],
+    maxHp: counts[3] * 5,
+    defense: counts[4],
+    magicDefense: counts[5],
+    critChance: counts[6] * 0.01,
+    critDamage: counts[7] * 0.02,
+    darknessDamageAmp: counts[8] * 0.001,
+    immunityToStatus: counts[9] * 0.01,
+    flatDodge: counts[10] * 0.01
+  };
+}
+
+function pgFormatPotionSummary(pot) {
+  if (!pot || pot.drinkerType === 'NONE') return 'No potion bonuses';
+  return `+${pot.constitution} CON, +${pot.dexterity} DEX, +${pot.intelligence} INT, +${pot.maxHp} HP, +${pot.defense}/${pot.magicDefense} Def, +${Math.round(pot.critChance * 100)}% Crit, +${Math.round(pot.critDamage * 100)}% CDmg, +${Math.round(pot.flatDodge * 100)}% Dodge, +${Math.round(pot.immunityToStatus * 100)}% Imm`;
+}
+
+function pgFormatPotionTooltip(pot) {
+  if (!pot || pot.drinkerType === 'NONE') return 'Full Potions: None';
+  const c = pot.counts;
+  return `Full Potions (${pot.drinkerType}): ` +
+    `CON +${pot.constitution} (${c[0]}), DEX +${pot.dexterity} (${c[1]}), INT +${pot.intelligence} (${c[2]}), ` +
+    `HP +${pot.maxHp} (${c[3]}), PDef +${pot.defense} (${c[4]}), MDef +${pot.magicDefense} (${c[5]}), ` +
+    `Crit +${Math.round(pot.critChance * 100)}% (${c[6]}), Crit Dmg +${Math.round(pot.critDamage * 100)}% (${c[7]}), ` +
+    `Darkness +${(pot.darknessDamageAmp * 100).toFixed(1)}%/Dark (${c[8]}), Immunity +${Math.round(pot.immunityToStatus * 100)}% (${c[9]}), ` +
+    `Dodge +${Math.round(pot.flatDodge * 100)}% (${c[10]})`;
+}
+
 const PG_STORAGE_KEY = 'igm_luna_playground_setup_v1';
 
 let pgState = null;
@@ -323,6 +382,10 @@ function pgEnsureStyles() {
     .pg-field select,.pg-field input[type="number"],.pg-field input[type="text"],.pg-textarea{width:100%;padding:7px 9px;border-radius:8px;border:1px solid var(--border-slate);background:var(--bg-well);color:var(--text-primary);font:12px/1.3 var(--font-sans);outline:none}
     .pg-field select:focus,.pg-field input:focus,.pg-textarea:focus{border-color:var(--accent-gold)}
     .pg-field input[type="range"]{width:100%;accent-color:var(--accent-gold)}
+    .pg-potion-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;padding:6px 8px;border-radius:8px;border:1px solid var(--border-slate);background:var(--bg-well)}
+    .pg-potion-toggle{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:11.5px;font-weight:700;color:var(--text-primary);white-space:nowrap}
+    .pg-potion-toggle input{accent-color:var(--accent-gold);width:14px;height:14px;margin:0;cursor:pointer}
+    .pg-potion-note{font-size:10.5px;color:var(--text-muted);line-height:1.3;flex:1;min-width:160px}
     .pg-btn{border:1px solid var(--border-strong);background:var(--bg-hover);color:var(--text-primary);padding:6px 11px;border-radius:8px;font-size:12px;font-weight:600;transition:border-color .14s ease,background .14s ease,color .14s ease}
     .pg-btn:hover{border-color:var(--accent-gold-line);background:var(--accent-gold-dim);color:var(--accent-amber)}
     .pg-btn.primary{border-color:var(--accent-gold);background:linear-gradient(135deg,#c99a38,#8f6b21);color:#0b0e14;font-weight:700}
@@ -456,6 +519,7 @@ function pgCreateHeroSlot(heroId) {
     heroId: h ? h.id : '',
     level: maxLv,
     ascRank: 0,
+    fullPotions: false,
     trait1: fixed ? fixed.common : '',
     trait2: fixed ? fixed.rare : '',
     weaponId: '',
@@ -536,6 +600,7 @@ function pgNormalizeHeroSlot(raw) {
     slot.trait1 = (t1 && t1.slot === 'common') ? t1.id : '';
     slot.trait2 = (t2 && t2.slot === 'rare') ? t2.id : '';
   }
+  slot.fullPotions = Boolean(slot.fullPotions);
   return slot;
 }
 
@@ -726,13 +791,13 @@ function pgComputeHeroStats(slot) {
     if (s.alwaysHits) alwaysHits = true;
     if (s.initiative) initiative = true;
     if (s.forcesMagic) forcesMagic = true;
+    gAttackSpeed += Number((fx && fx.attackSpeed !== undefined) ? fx.attackSpeed : (s.attackSpeed || 0));
 
     if (fx) {
       if (it.category === 'Weapon') {
         if (fx.damageDelta !== undefined) weaponDeltaOverride = fx.damageDelta;
         if (fx.isMagic) weaponIsMagicOverride = true;
       }
-      gAttackSpeed += Number(fx.attackSpeed || 0);
       gRetalPhys += Number(fx.retaliationPhys || 0);
       gRetalMag += Number(fx.retaliationMag || 0);
       gOnFireBonus += Number(fx.onFireBonusDamage || 0);
@@ -853,17 +918,20 @@ function pgComputeHeroStats(slot) {
   if (cf.alwaysHits) alwaysHits = true;
   if (cf.initiative) initiative = true;
 
+  // Per-hero Full Potions (PotionDrinkerType.getMaxAmount + Adventurer.calculateMaxPotions)
+  const pot = slot.fullPotions ? pgComputeFullPotions(sg.potionDrinkerType, maxLevel, ascRank > 0) : null;
+
   // Verified LunaV2.1 stat formulas (Adventurer.calculateTotalStat + Primary Trait multipliers)
-  const constitution = Math.round((Math.floor(baseCon * ascMult) + doc.constitution + gCon) * (t1?.conMult || 1));
-  const intelligence = Math.round((Math.floor(baseInt * ascMult) + doc.intelligence + gInt) * (t1?.intMult || 1));
-  const dexterity = Math.round((Math.floor(baseDex * ascMult) + doc.dexterity + gDex) * (t1?.dexMult || 1));
-  const maxHp = Math.floor((baseMaxHp + level - 1) * ascMult) + doc.maxHp + gHp;
+  const constitution = Math.round((Math.floor(baseCon * ascMult) + (pot?.constitution || 0) + doc.constitution + gCon) * (t1?.conMult || 1));
+  const intelligence = Math.round((Math.floor(baseInt * ascMult) + (pot?.intelligence || 0) + doc.intelligence + gInt) * (t1?.intMult || 1));
+  const dexterity = Math.round((Math.floor(baseDex * ascMult) + (pot?.dexterity || 0) + doc.dexterity + gDex) * (t1?.dexMult || 1));
+  const maxHp = Math.floor((baseMaxHp + level - 1) * ascMult) + (pot?.maxHp || 0) + doc.maxHp + gHp;
   if (t2?.trollBlood) {
     gRegen += Math.floor((maxHp * heroRankTier + 100) / 200);
   }
   const threat = Math.max(1, baseThreat + gThreat + doc.threat);
-  const defense = baseDef + doc.defense + gDef + (gDefPerThreat * threat);
-  const magicDefense = baseMDef + doc.magicDefense + gMDef + (gDefPerThreat * threat);
+  const defense = baseDef + (pot?.defense || 0) + doc.defense + gDef + (gDefPerThreat * threat);
+  const magicDefense = baseMDef + (pot?.magicDefense || 0) + doc.magicDefense + gMDef + (gDefPerThreat * threat);
 
   // Weapon scaling & damage range (Adventurer.calculateMin/MaxAttackDamage)
   const wRule = weapon ? (PG_WEAPON_RULES[weapon.slot] || PG_WEAPON_RULES.Sword) : null;
@@ -892,10 +960,10 @@ function pgComputeHeroStats(slot) {
 
   // Crit, Mana, Dodge, EHP
   const critStat = isMagic ? intelligence : dexterity;
-  const critChance = Math.min(1.0, Math.min(0.40, critStat * 0.004) + gCrit + doc.criticalChance);
-  const critDamage = (2.0 + gCritDmg + doc.criticalDamage) * traitCritDmgMult;
+  const critChance = Math.min(1.0, Math.min(0.40, critStat * 0.004) + (pot?.critChance || 0) + gCrit + doc.criticalChance);
+  const critDamage = (2.0 + (pot?.critDamage || 0) + gCritDmg + doc.criticalDamage) * traitCritDmgMult;
   const manaPerTurn = Math.min(60, Math.floor(intelligence / 10) + 10 + gMana + doc.manaRegen);
-  const flatDodge = Math.max(0, gDodge + doc.flatDodge);
+  const flatDodge = Math.max(0, (pot?.flatDodge || 0) + gDodge + doc.flatDodge);
   const pMit = defense > 0 ? defense / (50 + defense) : 0;
   const mMit = magicDefense > 0 ? magicDefense / (50 + magicDefense) : 0;
   const physEhp = Math.round(maxHp * (50 + Math.max(0, defense)) / 50);
@@ -926,7 +994,7 @@ function pgComputeHeroStats(slot) {
     hitChanceBonus: gHitChanceBonus,
     lifesteal: gLifesteal + doc.lifesteal,
     healingModifier: (1 + gHealMod + doc.healingModifier) * traitHealMult,
-    immunityToStatus: Math.min(1, Number(bs.immunityToStatus ?? (Number(cf.immunityToStatus || 0) * 0.01)) + gImmunity + doc.immunityToStatus),
+    immunityToStatus: Math.min(1, Number(bs.immunityToStatus ?? (Number(cf.immunityToStatus || 0) * 0.01)) + (pot?.immunityToStatus || 0) + gImmunity + doc.immunityToStatus),
     ignoreImmunityToStatus: Number(cf.ignoreImmunityToStatus || 0),
     armorIgnore: Math.min(1, doc.armorIgnore + traitArmorIgnore),
     damageTakenMult,
@@ -943,14 +1011,16 @@ function pgComputeHeroStats(slot) {
     aimsAtLowestHp: Boolean(cf.aimsAtLowestHp),
     ignoresThreat: Boolean(cf.ignoresThreat),
     chaoticTargets: Boolean(cf.chaoticTargets),
-    darknessDamageAmp: gDarkAmp,
+    darknessDamageAmp: gDarkAmp + (pot?.darknessDamageAmp || 0),
     darknessHealing: Boolean(cf.darknessHealing),
     counterattack: gCounter,
     poisonBonus: Number(cf.poisonBonus || 0),
     bleedDamageDivisor: Number(cf.bleedDamageDivisor || 0),
     stunChanceOnLowerHp: Number(cf.stunChanceOnLowerHp || 0),
     gainsVictoryDamage: Boolean(cf.gainsVictoryDamage),
-    attackSpeed: gAttackSpeed,
+    attackSpeed: 100 + gAttackSpeed,
+    fullPotions: Boolean(slot.fullPotions),
+    potionBonuses: pot,
     retaliationPhys: gRetalPhys,
     retaliationMag: gRetalMag,
     onFireBonusDamage: gOnFireBonus,
@@ -2742,6 +2812,7 @@ function pgRenderHeroSlotHtml(slot, idx, eligibleHeroes) {
   const traitSummaryParts = [];
   if (ht1) traitSummaryParts.push(`<b>${esc(ht1.name)}:</b> ${esc(ht1.summary)}`);
   if (ht2) traitSummaryParts.push(`<b>${esc(ht2.name)}:</b> ${esc(ht2.summary)}`);
+  const potPreview = pgComputeFullPotions(sg.potionDrinkerType, maxLv, Number(slot.ascRank) > 0);
 
   return `<div class="pg-slot" data-hslot="${idx}">
     <div class="pg-slot-head">
@@ -2766,6 +2837,13 @@ function pgRenderHeroSlotHtml(slot, idx, eligibleHeroes) {
     <div class="pg-field" style="margin-top:6px">
       <label>Level: <b style="color:var(--accent-amber)">${curLv}</b> / ${maxLv}</label>
       <input type="range" min="1" max="${maxLv}" value="${curLv}" data-hfield="level" data-idx="${idx}">
+    </div>
+    <div class="pg-potion-row" title="${esc(pgFormatPotionTooltip(potPreview))}">
+      <label class="pg-potion-toggle">
+        <input type="checkbox" data-hfield="fullPotions" data-idx="${idx}" ${slot.fullPotions ? 'checked' : ''}>
+        <span>Full Potions</span>
+      </label>
+      <span class="pg-potion-note">${esc(pgFormatPotionSummary(potPreview))}</span>
     </div>
     <div class="pg-row">
       <div class="pg-field">
@@ -2854,6 +2932,8 @@ function pgRenderStatCardHtml(st, avgEnemy) {
       <div class="pg-mini"><span>Phys / Mag EHP</span><b>${st.physEhp.toLocaleString()} / ${st.magEhp.toLocaleString()}</b></div>
     </div>
     <div style="margin-top:7px">
+      ${st.fullPotions ? `<span class="pg-badge-ok">✓ Full Potions</span>` : ''}
+      ${st.attackSpeed > 100 ? `<span class="pg-badge-ok">✓ +${st.attackSpeed - 100}% ASPD</span>` : ''}
       ${st.trait1 ? `<span class="pg-badge-ok">✓ ${esc(st.trait1.name)}</span>` : ''}
       ${st.trait2 ? `<span class="pg-badge-ok">✓ ${esc(st.trait2.name)}</span>` : ''}
       ${st.activeMeta?.scripted ? `<span class="pg-badge-ok">✓ Active: ${esc(st.activeMeta.name)}</span>` : ''}
@@ -3125,6 +3205,8 @@ function pgBindEvents(heroSpecs, enemySpecs) {
         const h = pgFindHero(slot.heroId);
         const asc = (h?.statGrowth?.ascensions || [])[slot.ascRank - 1];
         slot.level = Number(asc?.maxLevel || h?.baseStats?.maxLevel || 45);
+      } else if (el.type === 'checkbox') {
+        slot[field] = Boolean(el.checked);
       } else if (field === 'level' || field === 'petLevel') {
         slot[field] = Number(el.value);
       } else if (field === 'petId') {
