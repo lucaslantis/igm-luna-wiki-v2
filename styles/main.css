@@ -432,11 +432,100 @@ button {
   color: var(--accent-amber);
 }
 
+.lw-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
 /* Global Search */
 .lw-search-wrap {
   position: relative;
-  width: min(440px, 52vw);
+  width: min(440px, 46vw);
   flex-shrink: 0;
+}
+
+/* Language Switcher (Obsidian/Slate + Gold/Amber) */
+.lw-lang-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  padding: 3px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-slate);
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+
+.lw-lang-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+}
+
+.lw-lang-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.lw-lang-btn.is-active {
+  color: var(--accent-drop-bright);
+  background: var(--accent-drop-bg);
+  border-color: var(--accent-drop-line);
+}
+
+.lw-lang-btn:focus-visible {
+  outline: 2px solid var(--accent-drop);
+  outline-offset: 1px;
+}
+
+/* Hidden Google Translate host + suppress default banner/tooltips */
+.lw-gt-host {
+  position: fixed;
+  left: -9999px;
+  top: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+body.lw-body {
+  top: 0 !important;
+  position: static !important;
+}
+
+.goog-te-banner-frame,
+.goog-te-banner-frame.skiptranslate,
+iframe.goog-te-banner-frame,
+iframe.skiptranslate,
+.VIpgJd-ZVi9od-ORHb-OEVmcd,
+.VIpgJd-ZVi9od-aZ2wEe-wOHMyf,
+#goog-gt-tt,
+.goog-te-balloon-frame,
+.goog-tooltip,
+.goog-tooltip:hover {
+  display: none !important;
+  visibility: hidden !important;
+}
+
+.goog-text-highlight {
+  background: transparent !important;
+  box-shadow: none !important;
 }
 
 .lw-search-icon {
@@ -2466,9 +2555,26 @@ button {
     display: none;
   }
 
+  .lw-topbar-right {
+    flex: 1;
+    gap: 8px;
+  }
+
   .lw-search-wrap {
     flex: 1;
     width: auto;
+    min-width: 0;
+  }
+
+  .lw-lang-switcher {
+    height: 34px;
+    padding: 2px;
+  }
+
+  .lw-lang-btn {
+    height: 28px;
+    padding: 0 7px;
+    font-size: 11px;
   }
 
   .lw-search-kbd {

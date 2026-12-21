@@ -62,6 +62,150 @@ const searchResults = document.getElementById('lw-search-results');
 const moreSheetEl = document.getElementById('lw-more-sheet');
 const moreBtnEl = document.getElementById('lw-more-btn');
 const moreCloseEl = document.getElementById('lw-more-close');
+const langSwitcherEl = document.getElementById('lw-lang-switcher');
+
+const LANG_STORAGE_KEY = 'lw_lang';
+const SUPPORTED_LANGS = new Set(['en', 'ko', 'zh-CN']);
+let gtScriptRequested = false;
+let gtPendingLang = null;
+
+function readCookieLang() {
+  const match = document.cookie.match(/(?:^|;\s*)googtrans=([^;]+)/);
+  if (!match) return null;
+  try {
+    const val = decodeURIComponent(match[1]);
+    const parts = val.split('/');
+    const target = parts[parts.length - 1];
+    return SUPPORTED_LANGS.has(target) ? target : null;
+  } catch {
+    return null;
+  }
+}
+
+function getSavedLang() {
+  const fromCookie = readCookieLang();
+  if (fromCookie) return fromCookie;
+  try {
+    const stored = window.localStorage.getItem(LANG_STORAGE_KEY);
+    if (stored && SUPPORTED_LANGS.has(stored)) return stored;
+  } catch {
+    // ignore storage errors
+  }
+  return 'en';
+}
+
+function setGoogTransCookie(lang) {
+  const host = window.location.hostname;
+  const domainParts = [];
+  if (host && host.includes('.') && !/^\d+(?:\.\d+)+$/.test(host)) {
+    domainParts.push(`; domain=${host}`, `; domain=.${host}`);
+  }
+  if (lang === 'en') {
+    const expired = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Lax';
+    document.cookie = expired;
+    domainParts.forEach((d) => {
+      document.cookie = `${expired}${d}`;
+    });
+  } else {
+    const value = `googtrans=/en/${lang}; path=/; SameSite=Lax`;
+    document.cookie = value;
+    domainParts.forEach((d) => {
+      document.cookie = `${value}${d}`;
+    });
+  }
+  try {
+    window.localStorage.setItem(LANG_STORAGE_KEY, lang);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function updateLangButtons(lang) {
+  if (!langSwitcherEl) return;
+  langSwitcherEl.querySelectorAll('.lw-lang-btn[data-lang]').forEach((btn) => {
+    const active = btn.getAttribute('data-lang') === lang;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+}
+
+function triggerGoogleCombo(lang, retries = 25) {
+  const combo = document.querySelector('.goog-te-combo');
+  if (combo) {
+    combo.value = lang === 'en' ? '' : lang;
+    combo.dispatchEvent(new Event('change', { bubbles: true }));
+    return;
+  }
+  if (retries > 0) {
+    window.setTimeout(() => triggerGoogleCombo(lang, retries - 1), 160);
+  }
+}
+
+function ensureGoogleTranslateScript() {
+  if (gtScriptRequested || document.getElementById('lw-gt-script')) return;
+  gtScriptRequested = true;
+  window.lwGoogleTranslateInit = () => {
+    if (!window.google?.translate?.TranslateElement) return;
+    new window.google.translate.TranslateElement(
+      {
+        pageLanguage: 'en',
+        includedLanguages: 'en,ko,zh-CN',
+        autoDisplay: false,
+      },
+      'google_translate_element'
+    );
+    if (gtPendingLang && gtPendingLang !== 'en') {
+      triggerGoogleCombo(gtPendingLang);
+    }
+  };
+  const script = document.createElement('script');
+  script.id = 'lw-gt-script';
+  script.src = 'https://translate.google.com/translate_a/element.js?cb=lwGoogleTranslateInit';
+  script.async = true;
+  script.defer = true;
+  document.head.appendChild(script);
+}
+
+function applyLanguage(lang) {
+  const next = SUPPORTED_LANGS.has(lang) ? lang : 'en';
+  const prev = getSavedLang();
+  updateLangButtons(next);
+  setGoogTransCookie(next);
+
+  if (next === 'en') {
+    gtPendingLang = null;
+    const isTranslated =
+      prev !== 'en' ||
+      document.documentElement.classList.contains('translated-ltr') ||
+      document.documentElement.classList.contains('translated-rtl');
+    if (isTranslated) {
+      window.location.reload();
+    }
+    return;
+  }
+
+  gtPendingLang = next;
+  if (document.querySelector('.goog-te-combo')) {
+    triggerGoogleCombo(next);
+  } else {
+    ensureGoogleTranslateScript();
+  }
+}
+
+function initLanguageSwitcher() {
+  const saved = getSavedLang();
+  updateLangButtons(saved);
+  if (saved !== 'en') {
+    setGoogTransCookie(saved);
+    gtPendingLang = saved;
+    ensureGoogleTranslateScript();
+  }
+  langSwitcherEl?.addEventListener('click', (e) => {
+    const btn = e.target.closest('.lw-lang-btn[data-lang]');
+    if (!btn) return;
+    applyLanguage(btn.getAttribute('data-lang'));
+  });
+}
 
 let currentRoute = null;
 let searchFlatItems = [];
@@ -434,6 +578,7 @@ function wireGlobalUI() {
 
 async function init() {
   wireGlobalUI();
+  initLanguageSwitcher();
   try {
     const store = await loadStore();
     versionBadge.textContent = store.gameVersion;

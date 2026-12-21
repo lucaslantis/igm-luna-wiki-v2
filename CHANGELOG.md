@@ -11,6 +11,9 @@
 ### Items & Recipes
 - **Crafted From Drop Links:** Each ingredient in an item's **Crafted From** list now displays up to 3 clickable drop source links (enemy and area/raid) that jump straight to that enemy or area while clicking the ingredient row still opens the material page.
 
+### Localization
+- **Language Switcher (`EN` / `한국어` / `中文`):** Added a compact language toggle in the top bar that translates the entire wiki (including Playground) into Korean or Simplified Chinese, remembers your choice across visits, and cleanly restores English on `EN`.
+
 ---
 
 ## v1.3 — What's New Showcase & Pet Card Fix
