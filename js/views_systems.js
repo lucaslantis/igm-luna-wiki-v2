@@ -10,7 +10,7 @@
 import { esc } from './views_core.js';
 
 const petState = {
-  family: 'ALL',
+  family: 'Avian',
   rarity: 'ALL',
   q: '',
 };
@@ -22,12 +22,12 @@ const docState = {
 };
 
 const achState = {
-  category: 'ALL',
+  category: 'General', // 'General' | 'Hidden Hero' | 'ALL'
   q: '',
 };
 
 const statusState = {
-  filter: 'ALL', // 'ALL' | 'Buff' | 'Debuff' | 'Stackable' | 'Persists'
+  filter: 'Buff', // 'Buff' | 'Debuff' | 'Stackable' | 'Persists' | 'ALL'
   q: '',
 };
 
@@ -46,11 +46,62 @@ function rarityBadgeClass(rarity) {
   return 'lw-badge-muted';
 }
 
+const PET_ABILITY_CARD_SUMMARIES = {
+  DECOY: "Decoy — 1% × lv chance; Can't be hit.",
+  MAGIC: 'Magic — 0.3% × lv chance on ally turns to apply a random status.',
+  BRIGHT: 'Bright — Reduces darkness by 1 + 0.5 × lv.',
+  TEACHER: 'Teacher — +0.4% × lv XP gained.',
+  CURIOUS: 'Curious — 0.3% × lv chance to roll drops twice.',
+  FIGHTER: 'Fighter — Attacks on ally turns (1 + 0.5 × lv dmg).',
+  PROTECTIVE: 'Protective — Blocks round(1 + 0.1 × lv) damage.',
+  SAVAGE: 'Savage — 0.3% × lv chance on crit to double multiplier.',
+  OPPORTUNIST: 'Opportunist — Executes enemies below 0.2% × lv HP.',
+  BLOODCRAVE: 'Bloodcrave — +floor(0.5 × lv)% bleed damage.',
+  LACERATE: 'Lacerate — 0.6% × lv chance for bleed to tick twice.',
+  SERRATED: 'Serrated — 0.6% × lv chance to inflict bleed twice.',
+  BLOODTHIRSTY: 'Bloodthirsty — +0.15% × lv lifesteal.',
+  VIGILANT: 'Vigilant — +0.35% × lv counterattack chance.',
+  SOOTHING: 'Soothing — Allies regen round(1 + 0.3 × lv) HP/turn.',
+  HEALER: 'Healer — Heals on ally turns (1 + 0.2 × lv HP).',
+};
+
+function cleanPetAbilityDesc(raw) {
+  let s = String(raw || '').trim();
+  if (!s) return '';
+  s = s.replace(/^Threat:\s*%s;\s*/i, '');
+  s = s.replace(/%s-%s/g, 'scaling');
+  s = s.replace(/%s%%/g, 'scaling %');
+  s = s.replace(/%s/g, 'scaling');
+  s = s.replace(/\s{2,}/g, ' ').trim();
+  return s;
+}
+
+function formatPetAbilitySummary(a) {
+  if (!a) return '';
+  const id = String(a.id || '').toUpperCase();
+  if (PET_ABILITY_CARD_SUMMARIES[id]) return PET_ABILITY_CARD_SUMMARIES[id];
+  const desc = cleanPetAbilityDesc(a.description);
+  const scaling = String(a.scaling || '').trim();
+  const detail = [scaling, desc].filter(Boolean).join('; ');
+  return detail ? `${a.name} — ${detail}` : a.name || '';
+}
+
+function getAchievementDisplayCategory(a) {
+  return a?.category === 'Hidden Hero' ? 'Hidden Hero' : 'General';
+}
+
 /* ==========================================================================
    1. PETS (24 pets grouped by 8 families)
    ========================================================================== */
 
 export function renderPetsView(mainEl, store, selectedId) {
+  if (selectedId && store.petById.has(selectedId)) {
+    const selPet = store.petById.get(selectedId);
+    if (petState.family !== 'ALL' && petState.family !== selPet.family) {
+      petState.family = selPet.family;
+    }
+  }
+
   mainEl.innerHTML = `
     <div data-view="pets">
       <div class="lw-page-head">
@@ -68,18 +119,18 @@ export function renderPetsView(mainEl, store, selectedId) {
         <div class="lw-control-row">
           <input type="search" id="lw-pet-q" class="lw-input lw-input-grow" placeholder="Search pets, families, eggs, traits…" value="${esc(petState.q)}" aria-label="Search pets">
           <div class="lw-chip-group" id="lw-pet-rarities" role="group" aria-label="Filter by rarity">
-            ${['ALL', 'Common', 'Rare', 'Epic']
+            ${['Common', 'Rare', 'Epic', 'ALL']
               .map((r) => `<button type="button" class="lw-chip" data-rarity="${r}">${r === 'ALL' ? 'All Rarities' : r}</button>`)
               .join('')}
           </div>
         </div>
         <div class="lw-chip-group" id="lw-pet-families" role="group" aria-label="Filter by family">
-          <button type="button" class="lw-chip" data-family="ALL">All Families <span class="lw-chip-n">${store.petFamilies.length}</span></button>
           ${store.petFamilies
             .map(
               (f) => `<button type="button" class="lw-chip" data-family="${esc(f.family)}">${esc(f.family)} <span class="lw-chip-n">${f.pets.length}</span></button>`
             )
             .join('')}
+          <button type="button" class="lw-chip" data-family="ALL">All Families <span class="lw-chip-n">${store.petFamilies.length}</span></button>
         </div>
       </div>
 
@@ -103,7 +154,7 @@ export function renderPetsView(mainEl, store, selectedId) {
     });
 
     const q = petState.q.trim().toLowerCase();
-    const filtering = Boolean(q) || petState.family !== 'ALL' || petState.rarity !== 'ALL';
+    const filtering = Boolean(q) || petState.family !== 'Avian' || petState.rarity !== 'ALL';
     let shownCount = 0;
     const sections = [];
 
@@ -137,12 +188,14 @@ export function renderPetsView(mainEl, store, selectedId) {
             ${members
               .map((p) => {
                 const selected = selectedId === p.id ? 'is-selected' : '';
-                const traitBadges = (p.guaranteedFirstAbilities || [])
+                const abilities = p.guaranteedFirstAbilities || [];
+                const traitBadges = abilities
                   .map(
                     (a) =>
-                      `<span class="lw-badge lw-badge-gold" title="${esc(a.scaling || a.description || '')}">${esc(a.name)}</span>`
+                      `<span class="lw-badge lw-badge-gold" title="${esc(formatPetAbilitySummary(a))}">${esc(a.name)}</span>`
                   )
                   .join('');
+                const skillSummary = abilities.map(formatPetAbilitySummary).filter(Boolean).join(' · ');
                 return `
                   <a class="lw-card ${selected}" href="#/pets/${encodeURIComponent(p.id)}" data-entity-id="${esc(p.id)}">
                     <span class="lw-sprite-well">
@@ -155,6 +208,7 @@ export function renderPetsView(mainEl, store, selectedId) {
                         <span class="lw-badge ${rarityBadgeClass(p.rarity)}">${esc(p.rarity)}</span>
                         ${traitBadges}
                       </div>
+                      ${skillSummary ? `<div class="lw-pet-skill-summary" title="${esc(skillSummary)}">${esc(skillSummary)}</div>` : ''}
                     </div>
                   </a>`;
               })
@@ -169,7 +223,7 @@ export function renderPetsView(mainEl, store, selectedId) {
       ${filtering ? `<button type="button" class="lw-btn-link" id="lw-pet-reset">Reset filters</button>` : ''}
     `;
     metaEl.querySelector('#lw-pet-reset')?.addEventListener('click', () => {
-      petState.family = 'ALL';
+      petState.family = 'Avian';
       petState.rarity = 'ALL';
       petState.q = '';
       qEl.value = '';
@@ -259,7 +313,7 @@ export function renderPetDetail(store, petId) {
                   <div class="lw-skill-box">
                     <div class="lw-skill-name">${esc(a.name)}</div>
                     ${a.scaling ? `<div class="lw-gold-text" style="font-size:12px;margin-top:2px">${esc(a.scaling)}</div>` : ''}
-                    ${a.description ? `<div class="lw-skill-desc">${esc(a.description)}</div>` : ''}
+                    ${a.description ? `<div class="lw-skill-desc">${esc(cleanPetAbilityDesc(a.description))}</div>` : ''}
                   </div>`
                 )
                 .join('')
@@ -547,14 +601,24 @@ export function renderDoctrinesView(mainEl, store, selectedId) {
    ========================================================================== */
 
 export function renderAchievementsView(mainEl, store, selectedId) {
+  if (selectedId && store.achievementById.has(selectedId)) {
+    const selAch = store.achievementById.get(selectedId);
+    const selCat = getAchievementDisplayCategory(selAch);
+    if (achState.category !== 'ALL' && achState.category !== selCat) {
+      achState.category = selCat;
+    }
+  }
+
   const totalGems = store.achievements.reduce((sum, a) => sum + (Number(a.gemReward) || 0), 0);
+  const generalCount = store.achievements.filter((a) => getAchievementDisplayCategory(a) === 'General').length;
+  const hiddenCount = store.achievements.filter((a) => getAchievementDisplayCategory(a) === 'Hidden Hero').length;
 
   mainEl.innerHTML = `
     <div data-view="achievements">
       <div class="lw-page-head">
         <div>
           <h1 class="lw-page-title">Achievements</h1>
-          <p class="lw-page-sub">All ${store.achievements.length} in-game achievements including Hidden Hero clues, Luna Boss milestones, and Luna Area clears.</p>
+          <p class="lw-page-sub">All ${store.achievements.length} in-game achievements including general milestones and Hidden Hero clues.</p>
         </div>
         <div class="lw-stat-strip">
           <span class="lw-stat-pill"><strong>${store.achievements.length}</strong> Total</span>
@@ -567,13 +631,9 @@ export function renderAchievementsView(mainEl, store, selectedId) {
           <input type="search" id="lw-ach-q" class="lw-input lw-input-grow" placeholder="Search achievements or unlock conditions…" value="${esc(achState.q)}" aria-label="Search achievements">
         </div>
         <div class="lw-chip-group" id="lw-ach-cats" role="group" aria-label="Filter by achievement category">
+          <button type="button" class="lw-chip" data-cat="General">General <span class="lw-chip-n">${generalCount}</span></button>
+          <button type="button" class="lw-chip" data-cat="Hidden Hero">Hidden Hero <span class="lw-chip-n">${hiddenCount}</span></button>
           <button type="button" class="lw-chip" data-cat="ALL">All <span class="lw-chip-n">${store.achievements.length}</span></button>
-          ${store.achievementCategories
-            .map((c) => {
-              const cnt = store.achievements.filter((a) => a.category === c).length;
-              return `<button type="button" class="lw-chip" data-cat="${esc(c)}">${esc(c)} <span class="lw-chip-n">${cnt}</span></button>`;
-            })
-            .join('')}
         </div>
       </div>
 
@@ -587,12 +647,7 @@ export function renderAchievementsView(mainEl, store, selectedId) {
   const metaEl = mainEl.querySelector('#lw-ach-meta');
   const resEl = mainEl.querySelector('#lw-ach-results');
 
-  const catBadge = (cat) => {
-    if (cat === 'Luna Boss') return 'lw-badge-boss';
-    if (cat === 'Luna Area') return 'lw-badge-raid';
-    if (cat === 'Hidden Hero') return 'lw-badge-epic';
-    return 'lw-badge-muted';
-  };
+  const catBadge = (cat) => (cat === 'Hidden Hero' ? 'lw-badge-epic' : 'lw-badge-muted');
 
   const paint = () => {
     catsEl.querySelectorAll('[data-cat]').forEach((b) => {
@@ -601,7 +656,7 @@ export function renderAchievementsView(mainEl, store, selectedId) {
 
     const q = achState.q.trim().toLowerCase();
     const list = store.achievements.filter((a) => {
-      if (achState.category !== 'ALL' && a.category !== achState.category) return false;
+      if (achState.category !== 'ALL' && getAchievementDisplayCategory(a) !== achState.category) return false;
       if (q && !store.achievementSearch.get(a.id).includes(q)) return false;
       return true;
     });
@@ -609,10 +664,10 @@ export function renderAchievementsView(mainEl, store, selectedId) {
 
     metaEl.innerHTML = `
       <span>Showing <strong>${list.length}</strong> of ${store.achievements.length} achievements · <strong class="lw-gold-text">${shownGems.toLocaleString()}</strong> Gems</span>
-      ${q || achState.category !== 'ALL' ? `<button type="button" class="lw-btn-link" id="lw-ach-reset">Reset filters</button>` : ''}
+      ${q || achState.category !== 'General' ? `<button type="button" class="lw-btn-link" id="lw-ach-reset">Reset filters</button>` : ''}
     `;
     metaEl.querySelector('#lw-ach-reset')?.addEventListener('click', () => {
-      achState.category = 'ALL';
+      achState.category = 'General';
       achState.q = '';
       qEl.value = '';
       paint();
@@ -636,18 +691,18 @@ export function renderAchievementsView(mainEl, store, selectedId) {
           </thead>
           <tbody>
             ${list
-              .map(
-                (a) => `
+              .map((a) => {
+                const displayCat = getAchievementDisplayCategory(a);
+                return `
                 <tr class="${selectedId === a.id ? 'is-selected' : ''}" id="ach-${esc(a.id)}">
                   <td>
                     <div class="lw-sys-ach-name">${esc(a.name)}</div>
-                    <div class="lw-mono" style="font-size:11px;color:var(--text-dim)">${esc(a.id)}</div>
                   </td>
-                  <td><span class="lw-badge ${catBadge(a.category)}">${esc(a.category)}</span></td>
+                  <td><span class="lw-badge ${catBadge(displayCat)}">${esc(displayCat)}</span></td>
                   <td style="color:var(--text-secondary)">${esc(a.unlockCondition || a.description || '')}</td>
                   <td style="text-align:right;white-space:nowrap"><span class="lw-badge lw-badge-gold">${esc(a.gemReward ?? 0)} Gems</span></td>
-                </tr>`
-              )
+                </tr>`;
+              })
               .join('')}
           </tbody>
         </table>
@@ -674,6 +729,15 @@ export function renderAchievementsView(mainEl, store, selectedId) {
    ========================================================================== */
 
 export function renderStatusesView(mainEl, store, selectedId) {
+  if (selectedId && store.statusById.has(selectedId)) {
+    const selStatus = store.statusById.get(selectedId);
+    if (statusState.filter === 'Buff' && selStatus.type !== 'Buff') {
+      statusState.filter = selStatus.type === 'Debuff' ? 'Debuff' : 'ALL';
+    } else if (statusState.filter === 'Debuff' && selStatus.type !== 'Debuff') {
+      statusState.filter = selStatus.type === 'Buff' ? 'Buff' : 'ALL';
+    }
+  }
+
   const buffCount = store.statusEffects.filter((s) => s.type === 'Buff').length;
   const debuffCount = store.statusEffects.filter((s) => s.type === 'Debuff').length;
   const stackCount = store.statusEffects.filter((s) => s.stackable).length;
@@ -698,11 +762,11 @@ export function renderStatusesView(mainEl, store, selectedId) {
           <input type="search" id="lw-status-q" class="lw-input lw-input-grow" placeholder="Search status name, log label, or effect…" value="${esc(statusState.q)}" aria-label="Search status effects">
         </div>
         <div class="lw-chip-group" id="lw-status-filters" role="group" aria-label="Filter status effects">
-          <button type="button" class="lw-chip" data-filter="ALL">All <span class="lw-chip-n">${store.statusEffects.length}</span></button>
           <button type="button" class="lw-chip" data-filter="Buff">Buff <span class="lw-chip-n">${buffCount}</span></button>
           <button type="button" class="lw-chip" data-filter="Debuff">Debuff <span class="lw-chip-n">${debuffCount}</span></button>
           <button type="button" class="lw-chip" data-filter="Stackable">Stackable <span class="lw-chip-n">${stackCount}</span></button>
           <button type="button" class="lw-chip" data-filter="Persists">Persists <span class="lw-chip-n">${persistCount}</span></button>
+          <button type="button" class="lw-chip" data-filter="ALL">All <span class="lw-chip-n">${store.statusEffects.length}</span></button>
         </div>
       </div>
 
@@ -733,10 +797,10 @@ export function renderStatusesView(mainEl, store, selectedId) {
 
     metaEl.innerHTML = `
       <span>Showing <strong>${list.length}</strong> of ${store.statusEffects.length} status effects</span>
-      ${q || statusState.filter !== 'ALL' ? `<button type="button" class="lw-btn-link" id="lw-status-reset">Reset filters</button>` : ''}
+      ${q || statusState.filter !== 'Buff' ? `<button type="button" class="lw-btn-link" id="lw-status-reset">Reset filters</button>` : ''}
     `;
     metaEl.querySelector('#lw-status-reset')?.addEventListener('click', () => {
-      statusState.filter = 'ALL';
+      statusState.filter = 'Buff';
       statusState.q = '';
       qEl.value = '';
       paint();

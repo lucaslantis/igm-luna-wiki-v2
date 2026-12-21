@@ -6,6 +6,14 @@
 
 ---
 
+## Update (v1.0.10) — Skills-First Drawers, Cleaner Achievements & Pet Card Summaries
+- **Skills First in Hero Drawers:** Moved the **Skills** section immediately below the description (and T9 → T10 Promotion Rune / Unlock block) in both standard Class and Hidden Hero detail drawers, above Ascensions, Base Stats, and Equipment Rules.
+- **Simplified Achievements:** Merged Vanilla, Luna Boss, and Luna Area achievements into a single **General (56)** category alongside **Hidden Hero (12)**, and removed raw internal achievement codes under each title.
+- **Focused Default Filters:** Moved the `All` filter to the last position across Classes, Areas & Enemies (defaults to Dungeons), Achievements (defaults to General), Status Effects (defaults to Buff), and Pets (defaults to Avian), while keeping `All` first and default in Items & Recipes.
+- **Pet Card Skill Summaries:** Added a compact 1–2 line summary of each pet's guaranteed first-slot ability right on its card and cleaned up raw placeholder text.
+
+---
+
 ## Update (v1.0.9) — Hidden Heroes Open Reference & Exact Unlock Conditions
 - **Always-Visible Hidden Heroes:** All 12 Hidden Heroes now show their real names, sprites, titles, base stats, fixed traits, equipment rules, active/passive skills, and **Plus1–Plus5** ascension tables by default, and are always searchable in Global Quick Search.
 - **Exact Unlock Conditions Behind Spoiler Gate:** Only the exact trigger conditions (area progress, party/gear/status thresholds, spawn chances, and clickable area/enemy links) stay behind the session unlock phrase; clues remain visible while locked.

@@ -1553,7 +1553,8 @@ button {
   font-weight: 650;
 }
 
-.lw-item-effect {
+.lw-item-effect,
+.lw-pet-skill-summary {
   margin-top: 2px;
   font-size: 11.5px;
   line-height: 1.35;

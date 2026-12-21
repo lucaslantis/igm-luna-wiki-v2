@@ -56,7 +56,7 @@ const INLINE_SUBCAT_ORDERS = {
 };
 
 const areaState = {
-  type: 'ALL', // 'ALL' | 'Dungeon' | 'Raid' | 'Epic'
+  type: 'Dungeon', // 'Dungeon' | 'Raid' | 'Epic' | 'ALL'
   q: '',
 };
 
@@ -130,14 +130,14 @@ export function renderClassesView(mainEl, store, selectedId, options = {}) {
               </button>`;
           })
           .join('')}
-        <button type="button" class="lw-branch-tab" role="tab" data-branch="ALL">
-          <span class="lw-branch-name">All</span>
-          <span class="lw-chip-n">${store.heroes.length}</span>
-        </button>
         <button type="button" class="lw-branch-tab is-hidden" role="tab" data-branch="HIDDEN" id="lw-hidden-tab">
           <span class="lw-branch-lock" id="lw-hidden-tab-icon">${isSpoilerUnlocked() ? UNLOCK_SVG : LOCK_SVG}</span>
           <span class="lw-branch-name">Hidden Heroes</span>
           <span class="lw-chip-n">${store.hiddenHeroes.length}</span>
+        </button>
+        <button type="button" class="lw-branch-tab" role="tab" data-branch="ALL">
+          <span class="lw-branch-name">All</span>
+          <span class="lw-chip-n">${store.heroes.length}</span>
         </button>
       </div>
 
@@ -668,6 +668,33 @@ export function renderHeroDetail(store, heroId) {
       }
 
       ${
+        h.activeSkill || (h.passiveSkills && h.passiveSkills.length)
+          ? `
+        <div class="lw-detail-block">
+          <div class="lw-detail-label">Skills</div>
+          ${
+            h.activeSkill
+              ? `
+            <div class="lw-skill-box">
+              <div class="lw-skill-name">Active · ${esc(h.activeSkill.name)}</div>
+              <div class="lw-skill-desc">${esc(h.activeSkill.description || '')}</div>
+            </div>`
+              : ''
+          }
+          ${(h.passiveSkills || [])
+            .map(
+              (p) => `
+            <div class="lw-skill-box is-passive">
+              <div class="lw-skill-name">Passive · ${esc(p.name)}</div>
+              <div class="lw-skill-desc">${esc(p.description || '')}</div>
+            </div>`
+            )
+            .join('')}
+        </div>`
+          : ''
+      }
+
+      ${
         prevHeroes.length || nextHeroes.length
           ? `
         <div class="lw-detail-block">
@@ -776,33 +803,6 @@ export function renderHeroDetail(store, heroId) {
             ${eq.armorType ? `<div class="lw-stat-box"><span>Armor</span><strong>${esc(humanizeKey(eq.armorType.toLowerCase()))}</strong></div>` : ''}
             ${eq.accessorySlots ? `<div class="lw-stat-box"><span>Accessories</span><strong>${esc(eq.accessorySlots)}</strong></div>` : ''}
           </div>
-        </div>`
-          : ''
-      }
-
-      ${
-        h.activeSkill || (h.passiveSkills && h.passiveSkills.length)
-          ? `
-        <div class="lw-detail-block">
-          <div class="lw-detail-label">Skills</div>
-          ${
-            h.activeSkill
-              ? `
-            <div class="lw-skill-box">
-              <div class="lw-skill-name">Active · ${esc(h.activeSkill.name)}</div>
-              <div class="lw-skill-desc">${esc(h.activeSkill.description || '')}</div>
-            </div>`
-              : ''
-          }
-          ${(h.passiveSkills || [])
-            .map(
-              (p) => `
-            <div class="lw-skill-box is-passive">
-              <div class="lw-skill-name">Passive · ${esc(p.name)}</div>
-              <div class="lw-skill-desc">${esc(p.description || '')}</div>
-            </div>`
-            )
-            .join('')}
         </div>`
           : ''
       }
@@ -946,6 +946,33 @@ export function renderHiddenHeroDetail(store, hiddenId) {
       ${unlockCalloutHtml}
 
       ${
+        hh.activeSkill || (hh.passiveSkills && hh.passiveSkills.length)
+          ? `
+        <div class="lw-detail-block">
+          <div class="lw-detail-label">Skills</div>
+          ${
+            hh.activeSkill
+              ? `
+            <div class="lw-skill-box">
+              <div class="lw-skill-name">Active · ${esc(hh.activeSkill.name)}</div>
+              <div class="lw-skill-desc">${esc(hh.activeSkill.description || '')}</div>
+            </div>`
+              : ''
+          }
+          ${(hh.passiveSkills || [])
+            .map(
+              (p) => `
+            <div class="lw-skill-box is-passive">
+              <div class="lw-skill-name">Passive · ${esc(p.name)}</div>
+              <div class="lw-skill-desc">${esc(p.description || '')}</div>
+            </div>`
+            )
+            .join('')}
+        </div>`
+          : ''
+      }
+
+      ${
         traits.common || traits.rare
           ? `
         <div class="lw-detail-block">
@@ -1011,33 +1038,6 @@ export function renderHiddenHeroDetail(store, hiddenId) {
             ${eq.armorType ? `<div class="lw-stat-box"><span>Armor</span><strong>${esc(humanizeKey(eq.armorType.toLowerCase()))}</strong></div>` : ''}
             ${eq.accessorySlots ? `<div class="lw-stat-box"><span>Accessories</span><strong>${esc(eq.accessorySlots)}</strong></div>` : ''}
           </div>
-        </div>`
-          : ''
-      }
-
-      ${
-        hh.activeSkill || (hh.passiveSkills && hh.passiveSkills.length)
-          ? `
-        <div class="lw-detail-block">
-          <div class="lw-detail-label">Skills</div>
-          ${
-            hh.activeSkill
-              ? `
-            <div class="lw-skill-box">
-              <div class="lw-skill-name">Active · ${esc(hh.activeSkill.name)}</div>
-              <div class="lw-skill-desc">${esc(hh.activeSkill.description || '')}</div>
-            </div>`
-              : ''
-          }
-          ${(hh.passiveSkills || [])
-            .map(
-              (p) => `
-            <div class="lw-skill-box is-passive">
-              <div class="lw-skill-name">Passive · ${esc(p.name)}</div>
-              <div class="lw-skill-desc">${esc(p.description || '')}</div>
-            </div>`
-            )
-            .join('')}
         </div>`
           : ''
       }
@@ -1639,10 +1639,10 @@ export function renderAreasView(mainEl, store) {
       <div class="lw-controls">
         <div class="lw-control-row">
           <div class="lw-chip-group" id="lw-area-types" role="group" aria-label="Area type filter">
-            <button type="button" class="lw-chip" data-type="ALL">All <span class="lw-chip-n">${store.dungeons.length}</span></button>
             <button type="button" class="lw-chip" data-type="Dungeon">Dungeons <span class="lw-chip-n">${dungeonCount}</span></button>
             <button type="button" class="lw-chip" data-type="Raid">Raids <span class="lw-chip-n">${raidCount}</span></button>
             <button type="button" class="lw-chip" data-type="Epic">Epic Raids <span class="lw-chip-n">${epicCount}</span></button>
+            <button type="button" class="lw-chip" data-type="ALL">All <span class="lw-chip-n">${store.dungeons.length}</span></button>
           </div>
         </div>
         <div class="lw-control-row">
@@ -1674,10 +1674,10 @@ export function renderAreasView(mainEl, store) {
 
     metaEl.innerHTML = `
       <span>Showing <strong>${list.length}</strong> of ${store.dungeons.length} areas</span>
-      ${areaState.type !== 'ALL' || q ? `<button type="button" class="lw-btn-link" id="lw-area-reset">Reset filters</button>` : ''}
+      ${areaState.type !== 'Dungeon' || q ? `<button type="button" class="lw-btn-link" id="lw-area-reset">Reset filters</button>` : ''}
     `;
     metaEl.querySelector('#lw-area-reset')?.addEventListener('click', () => {
-      areaState.type = 'ALL';
+      areaState.type = 'Dungeon';
       areaState.q = '';
       qInput.value = '';
       paint();
