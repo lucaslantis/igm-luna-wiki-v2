@@ -1,5 +1,13 @@
 # Changelog — Idle Guild Master LunaV2.1 Wiki
 
+## v1.5 — Unobtainable Item Cleanup & Metropolis Drop Fixes
+
+### Items, Recipes & Enemy Drops
+- **Removed 13 Unobtainable Items:** Removed 13 unobtainable/unused items (including unused Scarlet variants, `Captain's Sword`, `Celestial Bow`, `Colossal Sword of Scarlet King`, `Rat Claws`, and the `Scarlet Strand` → `Scarlet Veil` → `Scarlet Shroud` chain) from Items & Recipes (`737` total / `722` browsable, `390` recipes) and the Playground gear selector.
+- **Metropolis Drop Table Fix (`Poet in Yellow`):** Added the missing `0.1%` independent drop entries for **Gold Key**, **King In Yellow**, and **Yellow Silk Robe** to both **Poet in Yellow** and each item's **Dropped By** section.
+
+---
+
 ## v1.4 — Playground Attack Speed Fix & Full Potions Toggle
 
 ### Playground Combat & Build Accuracy

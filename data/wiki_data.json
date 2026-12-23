@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "gameVersion": "LunaV2.1",
-  "generatedAt": "2026-12-21T05:52:15+00:00",
+  "generatedAt": "2026-12-23T17:50:31+00:00",
   "heroes": [
     {
       "id": "Footman",
@@ -14786,31 +14786,6 @@
       "sourceFile": "16_items_instances_part1.md::storage/data/items/instances/EldritchMitre.java"
     },
     {
-      "id": "EldritchScarletCape",
-      "name": "Eldritch Scarlet Cape",
-      "note": "Accessory — +21% crit chance and dmg",
-      "category": "Accessory",
-      "slot": "Accessory",
-      "rarity": "Standard",
-      "stats": {
-        "constitution": 40,
-        "dexterity": 40,
-        "intelligence": 40,
-        "criticalChance": 0.21,
-        "criticalDamage": 0.21
-      },
-      "effects": [
-        "+21% crit chance and dmg"
-      ],
-      "sellValue": 204465,
-      "description": "The Scarlet Cape steeped in esoteric rites and sealed by outer horrors. Deep crimson threads twist with cosmic energy, multiplying critical destruction.",
-      "sprite": "assets/eldritch_scarlet_cape.png",
-      "craftedFrom": [],
-      "usedIn": [],
-      "droppedBy": [],
-      "sourceFile": "16_items_instances_part1.md::storage/data/items/instances/EldritchScarletCape.java"
-    },
-    {
       "id": "EmeraldRing",
       "name": "Emerald Ring",
       "note": "Accessory — Initiative",
@@ -15296,7 +15271,25 @@
       "sprite": "assets/nothing.png",
       "craftedFrom": [],
       "usedIn": [],
-      "droppedBy": [],
+      "droppedBy": [
+        {
+          "dropType": "enemy",
+          "enemyId": "PoetInYellow",
+          "enemyName": "Poet in Yellow",
+          "isBoss": false,
+          "chance": 0.001,
+          "minQty": 1,
+          "maxQty": 1,
+          "locations": [
+            {
+              "dungeonId": "MetropolisBathedInYellow",
+              "name": "Metropolis bathed in Yellow",
+              "type": "Dungeon"
+            }
+          ],
+          "note": "Independent roll (0.1%)"
+        }
+      ],
       "sourceFile": "16_items_instances_part1.md::storage/data/items/instances/GoldKey.java"
     },
     {
@@ -15995,7 +15988,25 @@
       "sprite": "assets/bookyellow.png",
       "craftedFrom": [],
       "usedIn": [],
-      "droppedBy": [],
+      "droppedBy": [
+        {
+          "dropType": "enemy",
+          "enemyId": "PoetInYellow",
+          "enemyName": "Poet in Yellow",
+          "isBoss": false,
+          "chance": 0.001,
+          "minQty": 1,
+          "maxQty": 1,
+          "locations": [
+            {
+              "dungeonId": "MetropolisBathedInYellow",
+              "name": "Metropolis bathed in Yellow",
+              "type": "Dungeon"
+            }
+          ],
+          "note": "Independent roll (0.1%)"
+        }
+      ],
       "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/KingInYellow.java"
     },
     {
@@ -16823,30 +16834,6 @@
         }
       ],
       "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/SPIDER.java"
-    },
-    {
-      "id": "ScarletCape",
-      "name": "Scarlet Cape",
-      "note": "Accessory — +15% crit chance",
-      "category": "Accessory",
-      "slot": "Accessory",
-      "rarity": "Standard",
-      "stats": {
-        "constitution": 30,
-        "dexterity": 30,
-        "intelligence": 30,
-        "criticalChance": 0.15
-      },
-      "effects": [
-        "+15% crit chance"
-      ],
-      "sellValue": 200000,
-      "description": "A regal cape woven from tenfold Scarlet strands. Flowing with occult grace, it bolsters the wearer's physical and arcane agility while sharpening lethal precision.",
-      "sprite": "assets/scarlet_cape.png",
-      "craftedFrom": [],
-      "usedIn": [],
-      "droppedBy": [],
-      "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/ScarletCape.java"
     },
     {
       "id": "SeekingGlass",
@@ -22123,165 +22110,6 @@
       "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/SageJacket.java"
     },
     {
-      "id": "ScarletOni",
-      "name": "Scarlet Oni",
-      "note": "Armor — Heavy Armor — +18% crit chance, +5% crit dmg",
-      "category": "Armor",
-      "slot": "Heavy Armor",
-      "rarity": "Standard",
-      "stats": {
-        "maxHp": 470,
-        "constitution": 56,
-        "criticalChance": 0.18,
-        "criticalDamage": 0.05
-      },
-      "effects": [
-        "+18% crit chance, +5% crit dmg"
-      ],
-      "sellValue": 100000,
-      "description": "A demonic visage forged from condensed Scarlet strands. Discarding conventional heavy plating, it surges with raw bloodlust that drives its wearer to strike down foes with brutal, crushing criticals.",
-      "sprite": "assets/scarlet_oni.png",
-      "craftedFrom": [],
-      "usedIn": [],
-      "droppedBy": [],
-      "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/ScarletOni.java"
-    },
-    {
-      "id": "ScarletOniJuggernaut",
-      "name": "Scarlet Oni Juggernaut",
-      "note": "Armor — Heavy Armor — +30% crit chance, +35% crit dmg",
-      "category": "Armor",
-      "slot": "Heavy Armor",
-      "rarity": "Standard",
-      "stats": {
-        "maxHp": 720,
-        "constitution": 126,
-        "criticalChance": 0.3,
-        "criticalDamage": 0.35
-      },
-      "effects": [
-        "+30% crit chance, +35% crit dmg"
-      ],
-      "sellValue": 125893,
-      "description": "The apex manifestation of demonic Scarlet armor. Imbued with titanic resilience and boundless fury, it pulverizes enemy lines with devastating critical brutality.",
-      "sprite": "assets/scarlet_oni_juggernaut.png",
-      "craftedFrom": [],
-      "usedIn": [],
-      "droppedBy": [],
-      "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/ScarletOniJuggernaut.java"
-    },
-    {
-      "id": "ScarletShroud",
-      "name": "Scarlet Shroud",
-      "note": "Armor — Medium Armor — +21% crit chance and dmg",
-      "category": "Armor",
-      "slot": "Medium Armor",
-      "rarity": "Standard",
-      "stats": {
-        "maxHp": 300,
-        "constitution": 50,
-        "dexterity": 40,
-        "criticalChance": 0.21,
-        "criticalDamage": 0.21
-      },
-      "effects": [
-        "+21% crit chance and dmg"
-      ],
-      "sellValue": 135000,
-      "description": "The legendary Veil, mechanically enhanced using the parts of the mysterious Machine. It autonomously helps the wearer in its movements in a deadly synergy.",
-      "sprite": "assets/scarlet_shroud.png",
-      "craftedFrom": [
-        {
-          "recipeId": "ScarletShroud",
-          "ingredients": [
-            {
-              "itemId": "ScarletVeil",
-              "name": "Scarlet Veil",
-              "qty": 1
-            },
-            {
-              "itemId": "MysteriousCog",
-              "name": "Mysterious Cog",
-              "qty": 5
-            }
-          ],
-          "craftingCost": 0,
-          "workshopReq": null
-        }
-      ],
-      "usedIn": [],
-      "droppedBy": [],
-      "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/ScarletShroud.java"
-    },
-    {
-      "id": "ScarletSigil",
-      "name": "Scarlet Sigil",
-      "note": "Armor — Light Armor — +20% crit chance, +2 mana regen",
-      "category": "Armor",
-      "slot": "Light Armor",
-      "rarity": "Standard",
-      "stats": {
-        "maxHp": 200,
-        "intelligence": 62,
-        "criticalChance": 0.2,
-        "manaRegen": 2
-      },
-      "effects": [
-        "+20% crit chance, +2 mana regen"
-      ],
-      "sellValue": 60893,
-      "description": "An arcane focus intertwining otherworldly eldritch power with the lethal weave of the Scarlet strands. It channels intense occult resonance to fuel endless spellcasting and lethal critical surges.",
-      "sprite": "assets/scarlet_sigil.png",
-      "craftedFrom": [],
-      "usedIn": [],
-      "droppedBy": [],
-      "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/ScarletSigil.java"
-    },
-    {
-      "id": "ScarletVeil",
-      "name": "Scarlet Veil",
-      "note": "Armor — Medium Armor — +18% crit chance",
-      "category": "Armor",
-      "slot": "Medium Armor",
-      "rarity": "Standard",
-      "stats": {
-        "maxHp": 270,
-        "constitution": 30,
-        "dexterity": 24,
-        "criticalChance": 0.18
-      },
-      "effects": [
-        "+18% crit chance"
-      ],
-      "sellValue": 80000,
-      "description": "Legends talk about unseen assassins wearing this Veil who were able to take over entire armies. Gifted from an ancient God to allow their worshippers to pursue its goals, only a few shreds of these artifacts exist by now, displaced all around the Realms.",
-      "sprite": "assets/scarlet_veil.png",
-      "craftedFrom": [
-        {
-          "recipeId": "ScarletVeil",
-          "ingredients": [
-            {
-              "itemId": "ScarletStrand",
-              "name": "Scarlet Strand",
-              "qty": 4
-            }
-          ],
-          "craftingCost": 0,
-          "workshopReq": null
-        }
-      ],
-      "usedIn": [
-        {
-          "recipeId": "ScarletShroud",
-          "outputItemId": "ScarletShroud",
-          "outputName": "Scarlet Shroud",
-          "qtyNeeded": 1
-        }
-      ],
-      "droppedBy": [],
-      "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/ScarletVeil.java"
-    },
-    {
       "id": "SerpentFleece",
       "name": "Serpent Fleece",
       "note": "Armor — Medium Armor — +20% dodge; 3× dmg; Stun self on attack",
@@ -23572,7 +23400,25 @@
       "sprite": "assets/yellowsilkrobe.png",
       "craftedFrom": [],
       "usedIn": [],
-      "droppedBy": [],
+      "droppedBy": [
+        {
+          "dropType": "enemy",
+          "enemyId": "PoetInYellow",
+          "enemyName": "Poet in Yellow",
+          "isBoss": false,
+          "chance": 0.001,
+          "minQty": 1,
+          "maxQty": 1,
+          "locations": [
+            {
+              "dungeonId": "MetropolisBathedInYellow",
+              "name": "Metropolis bathed in Yellow",
+              "type": "Dungeon"
+            }
+          ],
+          "note": "Independent roll (0.1%)"
+        }
+      ],
       "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/YellowSilkRobes.java"
     },
     {
@@ -35684,12 +35530,6 @@
           "qtyNeeded": 3
         },
         {
-          "recipeId": "ScarletShroud",
-          "outputItemId": "ScarletShroud",
-          "outputName": "Scarlet Shroud",
-          "qtyNeeded": 5
-        },
-        {
           "recipeId": "Sha",
           "outputItemId": "Sha",
           "outputName": "Sha",
@@ -37393,47 +37233,6 @@
         }
       ],
       "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/Scanner.java"
-    },
-    {
-      "id": "ScarletDebris",
-      "name": "Scarlet Debris",
-      "note": "Material — Crystalline shards sheared from a Bloodstone Colossus. Pulsing with violent, coagulated energy.",
-      "category": "Material",
-      "slot": "Material",
-      "rarity": "Standard",
-      "stats": {},
-      "effects": [],
-      "sellValue": 2500,
-      "description": "Crystalline shards sheared from a Bloodstone Colossus. Pulsing with violent, coagulated energy.",
-      "sprite": "assets/scarlet_debris.png",
-      "craftedFrom": [],
-      "usedIn": [],
-      "droppedBy": [],
-      "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/ScarletDebris.java"
-    },
-    {
-      "id": "ScarletStrand",
-      "name": "Scarlet Strand",
-      "note": "Material — Gift from an ancient divine force to its worshippers. Only a few exemplars are known to exist, and their strength and quality is legendary.",
-      "category": "Material",
-      "slot": "Material",
-      "rarity": "Standard",
-      "stats": {},
-      "effects": [],
-      "sellValue": 20000,
-      "description": "Gift from an ancient divine force to its worshippers. Only a few exemplars are known to exist, and their strength and quality is legendary.",
-      "sprite": "assets/scarlet_strand.png",
-      "craftedFrom": [],
-      "usedIn": [
-        {
-          "recipeId": "ScarletVeil",
-          "outputItemId": "ScarletVeil",
-          "outputName": "Scarlet Veil",
-          "qtyNeeded": 4
-        }
-      ],
-      "droppedBy": [],
-      "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/ScarletStrand.java"
     },
     {
       "id": "ScrapMetal",
@@ -42574,28 +42373,6 @@
       "sourceFile": "16_items_instances_part1.md::storage/data/items/instances/Cane.java"
     },
     {
-      "id": "CaptainsSword",
-      "name": "Captain's Sword",
-      "note": "Weapon — Sword — 20% chance to stun the target on hit.",
-      "category": "Weapon",
-      "slot": "Sword",
-      "rarity": "Ultra Rare",
-      "stats": {
-        "constitution": 25,
-        "dexterity": 8
-      },
-      "effects": [
-        "20% chance to stun the target on hit."
-      ],
-      "sellValue": 8000,
-      "description": "A regal blade once carried by the Imperial Captain. Swings with heavy, precise authority.",
-      "sprite": "assets/captains_sword.png",
-      "craftedFrom": [],
-      "usedIn": [],
-      "droppedBy": [],
-      "sourceFile": "16_items_instances_part1.md::storage/data/items/instances/CaptainsSword.java"
-    },
-    {
       "id": "CarrionCleaver",
       "name": "Carrion Cleaver",
       "note": "Weapon — Axe — Damage ±50%. Applies 1 BLEED per 3 damage dealt. Extra damage equal to BLEED. Transfers BLEED on kill.",
@@ -42668,31 +42445,6 @@
       "usedIn": [],
       "droppedBy": [],
       "sourceFile": "16_items_instances_part1.md::storage/data/items/instances/CelestialAxe.java"
-    },
-    {
-      "id": "CelestialBow",
-      "name": "Celestial Bow",
-      "note": "Weapon — Bow — Attacks three times, +10% crit chance and damage",
-      "category": "Weapon",
-      "slot": "Bow",
-      "rarity": "Standard",
-      "stats": {
-        "dexterity": 40,
-        "intelligence": 15,
-        "criticalChance": 0.1,
-        "criticalDamage": 0.1,
-        "attackSpeed": 200
-      },
-      "effects": [
-        "Attacks three times, +10% crit chance and damage"
-      ],
-      "sellValue": 30000,
-      "description": "A divine celestial bow humming with astral velocity. Allows its wielder to loose a devastating volley of arrows in rapid succession.",
-      "sprite": "assets/celestial_bow.png",
-      "craftedFrom": [],
-      "usedIn": [],
-      "droppedBy": [],
-      "sourceFile": "16_items_instances_part1.md::storage/data/items/instances/CelestialBow.java"
     },
     {
       "id": "CelestialMercy",
@@ -42874,29 +42626,6 @@
         }
       ],
       "sourceFile": "16_items_instances_part1.md::storage/data/items/instances/ColossalSword.java"
-    },
-    {
-      "id": "ColossalSwordOfScarletKing",
-      "name": "Colossal Sword of Scarlet King",
-      "note": "Weapon — Sword — Bloodflame damage +50%",
-      "category": "Weapon",
-      "slot": "Sword",
-      "rarity": "Standard",
-      "stats": {
-        "constitution": 124,
-        "dexterity": 7,
-        "bloodflameDamageBonus": 50
-      },
-      "effects": [
-        "Bloodflame damage +50%"
-      ],
-      "sellValue": 50000,
-      "description": "A colossal blade steeped in the flesh of the Formless Mother. Bloodflame yet clings to its edge, burning within wounds that refuse to close.",
-      "sprite": "assets/colossal_sword_of_scarlet_king.png",
-      "craftedFrom": [],
-      "usedIn": [],
-      "droppedBy": [],
-      "sourceFile": "16_items_instances_part1.md::storage/data/items/instances/ColossalSwordOfScarletKing.java"
     },
     {
       "id": "CopperAxe",
@@ -46069,27 +45798,6 @@
       "usedIn": [],
       "droppedBy": [],
       "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/PrimevalAxe.java"
-    },
-    {
-      "id": "RatClaws",
-      "name": "Rat Claws",
-      "note": "Weapon — Sword — Sharp, flea-ridden rodent claws capable of fast, pestilent scratches.",
-      "category": "Weapon",
-      "slot": "Sword",
-      "rarity": "Standard",
-      "stats": {
-        "constitution": 1,
-        "dexterity": 1,
-        "criticalChance": 0.05
-      },
-      "effects": [],
-      "sellValue": 0,
-      "description": "Sharp, flea-ridden rodent claws capable of fast, pestilent scratches.",
-      "sprite": "assets/rat_claws.png",
-      "craftedFrom": [],
-      "usedIn": [],
-      "droppedBy": [],
-      "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/RatClaws.java"
     },
     {
       "id": "RedwoodBow",
@@ -54359,47 +54067,6 @@
       "workshopReq": null,
       "sprite": "assets/sage_jacket.png",
       "note": "1x Cottontail Jacket, 1x Infusion of Wisdom",
-      "sourceFile": "15_items_core_recipes_and_luna_hooks.md::storage/data/items/Recipes.java"
-    },
-    {
-      "id": "ScarletShroud",
-      "name": "Scarlet Shroud",
-      "outputItemId": "ScarletShroud",
-      "outputName": "Scarlet Shroud",
-      "ingredients": [
-        {
-          "itemId": "ScarletVeil",
-          "name": "Scarlet Veil",
-          "qty": 1
-        },
-        {
-          "itemId": "MysteriousCog",
-          "name": "Mysterious Cog",
-          "qty": 5
-        }
-      ],
-      "craftingCost": 0,
-      "workshopReq": null,
-      "sprite": "assets/scarlet_shroud.png",
-      "note": "1x Scarlet Veil, 5x Mysterious Cog",
-      "sourceFile": "15_items_core_recipes_and_luna_hooks.md::storage/data/items/Recipes.java"
-    },
-    {
-      "id": "ScarletVeil",
-      "name": "Scarlet Veil",
-      "outputItemId": "ScarletVeil",
-      "outputName": "Scarlet Veil",
-      "ingredients": [
-        {
-          "itemId": "ScarletStrand",
-          "name": "Scarlet Strand",
-          "qty": 4
-        }
-      ],
-      "craftingCost": 0,
-      "workshopReq": null,
-      "sprite": "assets/scarlet_veil.png",
-      "note": "4x Scarlet Strand",
       "sourceFile": "15_items_core_recipes_and_luna_hooks.md::storage/data/items/Recipes.java"
     },
     {
@@ -64893,6 +64560,30 @@
           "minQty": 1,
           "maxQty": 1,
           "note": "Independent roll (0.5%)"
+        },
+        {
+          "itemId": "GoldKey",
+          "name": "Gold Key",
+          "chance": 0.001,
+          "minQty": 1,
+          "maxQty": 1,
+          "note": "Independent roll (0.1%)"
+        },
+        {
+          "itemId": "KingInYellow",
+          "name": "King In Yellow",
+          "chance": 0.001,
+          "minQty": 1,
+          "maxQty": 1,
+          "note": "Independent roll (0.1%)"
+        },
+        {
+          "itemId": "YellowSilkRobes",
+          "name": "Yellow Silk Robe",
+          "chance": 0.001,
+          "minQty": 1,
+          "maxQty": 1,
+          "note": "Independent roll (0.1%)"
         }
       ],
       "locations": [
