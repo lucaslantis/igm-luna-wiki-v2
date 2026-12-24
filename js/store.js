@@ -92,19 +92,24 @@ export function humanizeKey(key) {
 export function formatStatValue(key, val) {
   if (typeof val === 'boolean') return val ? 'Yes' : 'No';
   if (typeof val === 'number') {
+    if (key === 'outgoingDamageMultiplier') {
+      return `${Number.isInteger(val) ? val : Number(val.toFixed(2))}×`;
+    }
+    if (key === 'lifesteal' || key === 'bonusExperience' || key === 'attackSpeed') {
+      return `${Number.isInteger(val) ? val : Number(val.toFixed(2))}%`;
+    }
     if (
       key === 'immunityToStatus' ||
       key === 'flatDodgeChance' ||
       key === 'criticalChance' ||
-      key === 'lifesteal' ||
+      key === 'criticalDamage' ||
+      key === 'counterattack' ||
       key === 'darknessDamageAmplification' ||
-      key === 'outgoingDamageMultiplier' ||
       key === 'healingModifier' ||
-      key === 'bonusExperience' ||
       key === 'endOfTurnActionProbability' ||
       key === 'dodgeCounterattack'
     ) {
-      if (val > 0 && val <= 2) return `${Math.round(val * 1000) / 10}%`;
+      return `${Math.round(val * 1000) / 10}%`;
     }
     return Number.isInteger(val) ? String(val) : String(Number(val.toFixed(2)));
   }

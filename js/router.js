@@ -20,6 +20,7 @@ import {
   focusHeroInClassesTree,
   setClassesBranchToHidden,
   renderItemsView,
+  syncItemsSelection,
   renderAreasView,
   renderAreaDetailView,
   renderHeroDetail,
@@ -163,6 +164,10 @@ function ensureGoogleTranslateScript() {
   script.src = 'https://translate.google.com/translate_a/element.js?cb=lwGoogleTranslateInit';
   script.async = true;
   script.defer = true;
+  script.onerror = () => {
+    gtScriptRequested = false;
+    script.remove();
+  };
   document.head.appendChild(script);
 }
 
@@ -347,7 +352,7 @@ function renderRoute() {
     if (tabChanged || !mainEl.querySelector('[data-view="items"]')) {
       renderItemsView(mainEl, store, route.id);
     } else {
-      syncSelectedCard(mainEl, route.id);
+      syncItemsSelection(mainEl, store, route.id);
     }
     if (route.id && store.itemById.has(route.id)) {
       openDrawerUI(drawerEl, backdropEl, renderItemDetail(store, route.id));
@@ -372,7 +377,7 @@ function renderRoute() {
       if (tabChanged || prev?.id) window.scrollTo({ top: 0 });
     }
   } else if (route.tab === 'pets') {
-    if (tabChanged || !mainEl.querySelector('[data-view="pets"]')) {
+    if (tabChanged || !mainEl.querySelector('[data-view="pets"]') || prev?.id !== route.id) {
       renderPetsView(mainEl, store, route.id);
     } else {
       syncSelectedCard(mainEl, route.id);

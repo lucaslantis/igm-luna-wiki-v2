@@ -60,6 +60,18 @@ const itemState = {
   showHidden: false,
   q: '',
 };
+let activeItemSelectedId = null;
+
+export function syncItemsSelection(mainEl, store, selectedId) {
+  activeItemSelectedId = selectedId || null;
+  if (selectedId && isHiddenDefaultItem(store.itemById.get(selectedId)) && !itemState.showHidden) {
+    renderItemsView(mainEl, store, selectedId);
+    return;
+  }
+  mainEl.querySelectorAll('[data-entity-id]').forEach((el) => {
+    el.classList.toggle('is-selected', Boolean(activeItemSelectedId) && el.getAttribute('data-entity-id') === activeItemSelectedId);
+  });
+}
 
 const INLINE_SUBCAT_ORDERS = {
   Weapon: ['Bow', 'Axe', 'Staff', 'Dagger', 'Sword'],
@@ -132,6 +144,8 @@ export function renderClassesView(mainEl, store, selectedId, options = {}) {
     for (const anc of store.getHeroAncestors(selectedId)) {
       classState.collapsed.delete(anc);
     }
+  } else if (!forceHidden && classState.branch === 'HIDDEN') {
+    classState.branch = store.branches[0] || 'Footman';
   }
 
   let activeSelectedId = selectedId || null;
@@ -1116,6 +1130,7 @@ function shortStatLabel(key) {
    ========================================================================== */
 
 export function renderItemsView(mainEl, store, selectedId) {
+  activeItemSelectedId = selectedId || null;
   // If user directly deep-links to an HQ Upgrade or XP Book, auto-reveal hidden items
   if (selectedId && isHiddenDefaultItem(store.itemById.get(selectedId))) {
     itemState.showHidden = true;
@@ -1280,7 +1295,7 @@ export function renderItemsView(mainEl, store, selectedId) {
         return;
       }
 
-      resultsEl.innerHTML = `<div class="lw-grid is-items">${filtered.map((i) => renderItemCard(i, selectedId)).join('')}</div>`;
+      resultsEl.innerHTML = `<div class="lw-grid is-items">${filtered.map((i) => renderItemCard(i, activeItemSelectedId)).join('')}</div>`;
     } else {
       const filtered = store.recipes
         .filter((r) => {
@@ -1305,7 +1320,7 @@ export function renderItemsView(mainEl, store, selectedId) {
         return;
       }
 
-      resultsEl.innerHTML = `<div class="lw-recipe-list">${filtered.map((r) => renderRecipeCard(r, store, selectedId)).join('')}</div>`;
+      resultsEl.innerHTML = `<div class="lw-recipe-list">${filtered.map((r) => renderRecipeCard(r, store, activeItemSelectedId)).join('')}</div>`;
     }
   };
 

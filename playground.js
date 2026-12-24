@@ -324,7 +324,7 @@ function pgStatusInfo(statusId) {
     const found = db.statusEffects.find(s => s.id === statusId);
     if (found) return found;
   }
-  const negGuess = !['REGENERATION', 'DEFENSIVE_STANCE', 'FALSE_LIFE', 'RAGE', 'FRENZY', 'ANOINTED', 'INSPIRE', 'EXALT', 'DELIRIUM', 'SKELETON_KEY', 'BLOODLUST', 'EVASION', 'GREATER_EVASION', 'FEEBLE_TETHER'].includes(statusId);
+  const negGuess = !['REGENERATION', 'CLOAK_REGENERATION', 'RADIANT_BLESSING', 'DEFENSIVE_STANCE', 'FALSE_LIFE', 'RAGE', 'FRENZY', 'ANOINTED', 'INSPIRE', 'EXALT', 'DELIRIUM', 'SKELETON_KEY', 'BLOODLUST', 'EVASION', 'GREATER_EVASION', 'FEEBLE_TETHER'].includes(statusId);
   return {
     id: statusId,
     name: statusId.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
@@ -567,8 +567,8 @@ function pgHasSecondDoctrineSlot(maxLevel) {
 }
 
 function pgDoctrinePointBudget(level, maxLevel) {
-  const ml = Math.max(5, Number(maxLevel || 45));
-  const lv = Math.max(1, Math.min(ml, Number(level || ml)));
+  const ml = Math.max(5, Number(maxLevel) || 45);
+  const lv = Math.max(1, Math.min(ml, Number(level) || ml));
   const progress = Math.floor((ml - 5) * 0.5 * (ml / 5)) + lv;
   return Math.floor(progress / 15) + 3;
 }
@@ -596,38 +596,74 @@ function pgMaxPresetRanks(treeId, availablePoints) {
 }
 
 function pgNormalizeHeroSlot(raw) {
-  const base = pgCreateHeroSlot(raw?.heroId);
-  const slot = { ...base, ...raw };
-  const hero = pgFindHero(slot.heroId);
+  const rawObj = (raw && typeof raw === 'object') ? raw : {};
+  const base = pgCreateHeroSlot(typeof rawObj.heroId === 'string' ? rawObj.heroId : undefined);
+  const hero = pgFindHero(base.heroId);
   const ascList = hero?.statGrowth?.ascensions || [];
-  const ascRank = Math.max(0, Math.min(Number(slot.ascRank || 0), ascList.length));
+  const rawAsc = Number(rawObj.ascRank);
+  const ascRank = Number.isFinite(rawAsc) ? Math.max(0, Math.min(Math.trunc(rawAsc), ascList.length)) : 0;
   const maxLv = Number((ascRank > 0 ? ascList[ascRank - 1]?.maxLevel : null) || hero?.baseStats?.maxLevel || 45);
-  const budget = pgDoctrinePointBudget(slot.level || maxLv, maxLv);
-  if (!Array.isArray(raw?.doctrines)) {
-    const oldId = raw?.doctrineId || '';
-    slot.doctrines = [
+  const rawLv = Number(rawObj.level);
+  const level = Number.isFinite(rawLv) ? Math.max(1, Math.min(Math.trunc(rawLv), maxLv)) : maxLv;
+  const rawPetLv = Number(rawObj.petLevel);
+  const petLevel = Number.isFinite(rawPetLv) ? Math.max(1, Math.min(100, Math.trunc(rawPetLv))) : 50;
+  const budget = pgDoctrinePointBudget(level, maxLv);
+
+  let doctrines;
+  if (!Array.isArray(rawObj.doctrines)) {
+    const oldId = typeof rawObj.doctrineId === 'string' ? rawObj.doctrineId : '';
+    doctrines = [
       { id: oldId, ranks: oldId ? pgMaxPresetRanks(oldId, budget) : {} },
       { id: '', ranks: {} }
     ];
   } else {
-    slot.doctrines = [0, 1].map(i => {
-      const d = raw.doctrines[i] || {};
-      return { id: String(d.id || ''), ranks: (d.ranks && typeof d.ranks === 'object') ? { ...d.ranks } : {} };
+    doctrines = [0, 1].map(i => {
+      const d = (rawObj.doctrines[i] && typeof rawObj.doctrines[i] === 'object') ? rawObj.doctrines[i] : {};
+      const safeRanks = {};
+      if (d.ranks && typeof d.ranks === 'object') {
+        for (const [k, v] of Object.entries(d.ranks)) {
+          const n = Number(v);
+          if (Number.isFinite(n) && n > 0) safeRanks[String(k)] = Math.trunc(n);
+        }
+      }
+      return { id: typeof d.id === 'string' ? d.id : '', ranks: safeRanks };
     });
   }
-  delete slot.doctrineId;
+
+  const validItemId = (v) => (typeof v === 'string' && (!byId.item.size || byId.item.has(v))) ? v : '';
+  const validPetId = (v) => (typeof v === 'string' && (!byId.pet.size || byId.pet.has(v))) ? v : '';
+  const validPetTrait = (v) => (typeof v === 'string' && Object.prototype.hasOwnProperty.call(PG_PET_TRAITS, v)) ? v : '';
+
+  const slot = {
+    heroId: base.heroId,
+    level,
+    ascRank,
+    fullPotions: Boolean(rawObj.fullPotions),
+    trait1: '',
+    trait2: '',
+    weaponId: validItemId(rawObj.weaponId),
+    armorId: validItemId(rawObj.armorId),
+    acc1Id: validItemId(rawObj.acc1Id),
+    acc2Id: validItemId(rawObj.acc2Id),
+    doctrines,
+    docOpen: Boolean(rawObj.docOpen),
+    petId: validPetId(rawObj.petId),
+    petLevel,
+    petTrait1: validPetTrait(rawObj.petTrait1),
+    petTrait2: validPetTrait(rawObj.petTrait2)
+  };
+
   // Backward-compatible Trait validation & Hidden Hero fixed traits
   const fixed = pgHiddenFixedTraits(hero);
   if (fixed) {
     slot.trait1 = fixed.common || '';
     slot.trait2 = fixed.rare || '';
   } else {
-    const t1 = pgTraitById(slot.trait1);
-    const t2 = pgTraitById(slot.trait2);
+    const t1 = typeof rawObj.trait1 === 'string' ? pgTraitById(rawObj.trait1) : null;
+    const t2 = typeof rawObj.trait2 === 'string' ? pgTraitById(rawObj.trait2) : null;
     slot.trait1 = (t1 && t1.slot === 'common') ? t1.id : '';
     slot.trait2 = (t2 && t2.slot === 'rare') ? t2.id : '';
   }
-  slot.fullPotions = Boolean(slot.fullPotions);
   return slot;
 }
 
@@ -745,11 +781,11 @@ function pgComputeHeroStats(slot) {
   const bs = hero.baseStats || {};
   const sg = hero.statGrowth || {};
   const ascList = sg.ascensions || [];
-  const ascRank = Math.max(0, Math.min(Number(slot.ascRank || 0), ascList.length));
+  const ascRank = Math.max(0, Math.min(Number(slot.ascRank) || 0, ascList.length));
   const ascEntry = ascRank > 0 ? ascList[ascRank - 1] : null;
   const ascDeltas = ascEntry?.statDeltas || {};
   const maxLevel = Number(ascEntry?.maxLevel || bs.maxLevel || 45);
-  const level = Math.max(1, Math.min(Number(slot.level || maxLevel), maxLevel));
+  const level = Math.max(1, Math.min(Number(slot.level) || maxLevel, maxLevel));
   const ascMult = ascRank > 0 ? Number(sg.ascendedStatMultiplier || 1.5) : 1.0;
 
   const baseMaxHp = Number(bs.maxHp || 100) + Number(ascDeltas.maxHp || 0);
@@ -917,7 +953,7 @@ function pgComputeHeroStats(slot) {
 
   // Pet bonuses
   const pet = slot.petId ? byId.pet.get(slot.petId) : null;
-  const petLv = Math.max(1, Math.min(100, Number(slot.petLevel || 50)));
+  const petLv = Math.max(1, Math.min(100, Number(slot.petLevel) || 50));
   const petTraits = [];
   if (pet) {
     if (slot.petTrait1 && PG_PET_TRAITS[slot.petTrait1]) petTraits.push({ id: slot.petTrait1, lv: petLv });
@@ -1004,6 +1040,8 @@ function pgComputeHeroStats(slot) {
   if (passiveMeta?.fallbackReason) {
     fallbacks.push(passiveMeta.fallbackReason);
   }
+  if (cf.gainsVictoryDamage) fallbacks.push('Class trait: Victory kill-damage scaling');
+  if (cf.chaoticTargets) fallbacks.push('Class trait: Chaotic target selection');
   if (doc.unscripted.length) fallbacks.push(`Doctrine: ${doc.unscripted.join(', ')}`);
 
   return {
@@ -1147,26 +1185,29 @@ function pgHitChance(attacker, defender, isMagic, localDarkness) {
 // SECTION 3: DATA-DRIVEN SKILL RESOLVER (playground_skills.js + ENEMY FALLBACK)
 // ----------------------------------------------------------------------------
 
+const PG_UNIMPLEMENTED_ACTIVE_HOOKS = new Set(['avatar_of_victory_strike']);
+
 function pgResolveActiveSkill(skill, heroId) {
   const data = typeof window !== 'undefined' ? window.PG_SKILLS_DATA : null;
-  if (heroId && data?.heroes?.[heroId]?.active) {
-    const a = data.heroes[heroId].active;
+  const normalizeActive = (a) => {
+    const unimplHook = Boolean(a.hook && PG_UNIMPLEMENTED_ACTIVE_HOOKS.has(a.hook));
+    const isFb = a.mode === 'fallback' || unimplHook;
     return {
       ...a,
-      scripted: a.mode !== 'fallback',
-      isFallback: a.mode === 'fallback'
+      mode: isFb ? 'fallback' : a.mode,
+      scripted: !isFb,
+      isFallback: isFb,
+      fallbackReason: a.fallbackReason || (unimplHook ? `Active: ${a.name || a.id} (${a.hook})` : undefined)
     };
+  };
+  if (heroId && data?.heroes?.[heroId]?.active) {
+    return normalizeActive(data.heroes[heroId].active);
   }
   if (!skill || !skill.id) {
     return { scripted: false, isFallback: false, none: true };
   }
   if (data?.activesById?.[skill.id]) {
-    const a = data.activesById[skill.id];
-    return {
-      ...a,
-      scripted: a.mode !== 'fallback',
-      isFallback: a.mode === 'fallback'
-    };
+    return normalizeActive(data.activesById[skill.id]);
   }
   const desc = String(skill.description || '');
   const mPct = desc.match(/(\d+(?:\.\d+)?)%/);
@@ -1885,7 +1926,7 @@ function pgHealUnit(healer, target, amount, ctx, label) {
     ctx.log.push({ cls: 'pg-log-heal', text: `  + ${target.label} ${tag}healed for ${actual} (${target.hp}/${target.maxHp} HP).` });
   }
   if (healer?.yellowSilkRobes && target.alive && !target.statuses?.BLOODFLAME && actual > 0) {
-    pgApplyStatus(target, { id: 'CLOAK_REGENERATION', turns: 1, chance: 1.0 }, healer, ctx, 'Yellow Silk Robes');
+    pgApplyStatus(target, { id: 'CLOAK_REGENERATION', turns: 1, chance: 1.0, regenPct: 0.05 }, healer, ctx, 'Yellow Silk Robes');
   }
   return actual;
 }
@@ -1936,6 +1977,7 @@ function pgExecuteActiveSkill(unit, allies, foes, ctx) {
   }
 
   // Special custom hook overrides
+  let killedAny = false;
   const runTargets = (targets, mult, hitOpts, statusesToApply) => {
     let total = 0;
     const isAoe = targets.length > 1;
@@ -1946,6 +1988,7 @@ function pgExecuteActiveSkill(unit, allies, foes, ctx) {
       }
       const dealt = pgDealHit(unit, t, mult, hitOpts.forceMagic !== undefined ? hitOpts.forceMagic : unit.isMagic, { ...hitOpts, isAoe, applyEffectOnDodge: sk.applyEffectOnDodge, dodgeStatuses: statusesToApply }, ctx);
       total += dealt;
+      if (!t.alive) killedAny = true;
       if (statusesToApply && t.alive) {
         for (const st of statusesToApply) if (!st.beforeHit) pgApplyStatus(t, st, unit, ctx, sk.name);
       }
@@ -2101,6 +2144,20 @@ function pgExecuteActiveSkill(unit, allies, foes, ctx) {
     unit.hp = Math.max(1, unit.hp - cost);
     if (recordLog && cost > 0) log.push({ cls: 'pg-log-status', text: `  • ${unit.label} sacrifices ${cost} HP (${unit.hp}/${unit.maxHp} HP).` });
   }
+
+  // Recast on kill (bounded to prevent infinite loops)
+  if (sk.recastOnKill && killedAny && unit.alive && foes.some(f => f.alive)) {
+    const depth = ctx._recastDepth || 0;
+    if (depth < 8) {
+      if (recordLog) log.push({ cls: 'pg-log-passive', text: `  ✦ ${unit.label} recasts ${sk.name} on kill!` });
+      ctx._recastDepth = depth + 1;
+      try {
+        pgExecuteActiveSkill(unit, allies, foes, ctx);
+      } finally {
+        ctx._recastDepth = depth;
+      }
+    }
+  }
 }
 
 function pgSnapshotUnit(u) {
@@ -2203,8 +2260,11 @@ function pgSimulateFight(partySpecs, enemySpecs, opts = {}) {
         const rPct = unit.statuses.REGENERATION.regenPct || (0.06 + (regCause?.regenerationBonus || 0) * 0.01);
         pgHealUnit(unit, unit, Math.max(1, Math.round(unit.maxHp * rPct)), ctx, 'Regeneration');
       }
-      if (unit.statuses.CLOAK_REGENERATION && !unit.statuses.BLOODFLAME && unit.statuses.CLOAK_REGENERATION.regenPct > 0) {
-        pgHealUnit(unit, unit, Math.max(1, Math.round(unit.maxHp * unit.statuses.CLOAK_REGENERATION.regenPct)), ctx, 'Cloak Regen');
+      if (unit.statuses.CLOAK_REGENERATION && !unit.statuses.BLOODFLAME) {
+        const cloakPct = unit.statuses.CLOAK_REGENERATION.regenPct || 0.05;
+        if (cloakPct > 0) {
+          pgHealUnit(unit, unit, Math.max(1, Math.round(unit.maxHp * cloakPct)), ctx, 'Cloak Regen');
+        }
       }
       if (unit.regenFlat > 0 && !unit.statuses.BLOODFLAME) {
         const actual = Math.min(unit.maxHp - unit.hp, unit.regenFlat);
@@ -2904,12 +2964,17 @@ function pgRenderHeroSlotHtml(slot, idx, eligibleHeroes) {
   const gear = pgFilterGear(hero);
   const sg = hero?.statGrowth || {};
   const ascList = sg.ascensions || [];
-  const ascEntry = slot.ascRank > 0 ? ascList[slot.ascRank - 1] : null;
+  const safeAscRank = Math.max(0, Math.min(Number(slot.ascRank) || 0, ascList.length));
+  const ascEntry = safeAscRank > 0 ? ascList[safeAscRank - 1] : null;
   const maxLv = Number(ascEntry?.maxLevel || hero?.baseStats?.maxLevel || 45);
-  const curLv = Math.max(1, Math.min(slot.level || maxLv, maxLv));
+  const curLv = Math.max(1, Math.min(Number(slot.level) || maxLv, maxLv));
+  const curPetLv = Math.max(1, Math.min(100, Number(slot.petLevel) || 50));
   const pets = (db?.pets || []).slice().sort((a, b) => a.name.localeCompare(b.name));
   const doctrines = (db?.doctrine?.trees || []).slice().sort((a, b) => a.name.localeCompare(b.name));
-  const traitOpts = Object.entries(PG_PET_TRAITS).map(([id, t]) => `<option value="${id}">${esc(t.name)}</option>`).join('');
+  const renderPetTraitOpts = (selectedId) =>
+    Object.entries(PG_PET_TRAITS)
+      .map(([id, t]) => `<option value="${esc(id)}" ${id === selectedId ? 'selected' : ''}>${esc(t.name)}</option>`)
+      .join('');
   const maxDocSlots = pgHasSecondDoctrineSlot(maxLv) ? 2 : 1;
   const docBudget = pgDoctrinePointBudget(curLv, maxLv);
   const docSpent = pgDoctrineSpent(slot, maxDocSlots);
@@ -2921,7 +2986,7 @@ function pgRenderHeroSlotHtml(slot, idx, eligibleHeroes) {
   const traitSummaryParts = [];
   if (ht1) traitSummaryParts.push(`<b>${esc(ht1.name)}:</b> ${esc(ht1.summary)}`);
   if (ht2) traitSummaryParts.push(`<b>${esc(ht2.name)}:</b> ${esc(ht2.summary)}`);
-  const potPreview = pgComputeFullPotions(sg.potionDrinkerType, maxLv, Number(slot.ascRank) > 0);
+  const potPreview = pgComputeFullPotions(sg.potionDrinkerType, maxLv, safeAscRank > 0);
 
   return `<div class="pg-slot" data-hslot="${idx}">
     <div class="pg-slot-head">
@@ -2938,8 +3003,8 @@ function pgRenderHeroSlotHtml(slot, idx, eligibleHeroes) {
       <div class="pg-field">
         <label>Ascension (${ascList.length ? 'Plus1–Plus' + ascList.length : 'None'})</label>
         <select data-hfield="ascRank" data-idx="${idx}" ${ascList.length ? '' : 'disabled'}>
-          <option value="0" ${Number(slot.ascRank) === 0 ? 'selected' : ''}>Base (Max Lv.${hero?.baseStats?.maxLevel || 45})</option>
-          ${ascList.map((a, i) => `<option value="${i + 1}" ${Number(slot.ascRank) === i + 1 ? 'selected' : ''}>Plus${a.rank || (i + 1)} (Max Lv.${a.maxLevel})</option>`).join('')}
+          <option value="0" ${safeAscRank === 0 ? 'selected' : ''}>Base (Max Lv.${hero?.baseStats?.maxLevel || 45})</option>
+          ${ascList.map((a, i) => `<option value="${i + 1}" ${safeAscRank === i + 1 ? 'selected' : ''}>Plus${a.rank || (i + 1)} (Max Lv.${a.maxLevel})</option>`).join('')}
         </select>
       </div>
     </div>
@@ -3001,7 +3066,7 @@ function pgRenderHeroSlotHtml(slot, idx, eligibleHeroes) {
             <option value="">— Pet: None —</option>
             ${pets.map(p => `<option value="${esc(p.id)}" ${p.id === slot.petId ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
           </select>
-          <input type="number" min="1" max="100" value="${slot.petLevel || 50}" data-hfield="petLevel" data-idx="${idx}" style="width:58px" title="Pet Level">
+          <input type="number" min="1" max="100" value="${esc(curPetLv)}" data-hfield="petLevel" data-idx="${idx}" style="width:58px" title="Pet Level">
         </div>
       </div>
     </div>
@@ -3009,11 +3074,11 @@ function pgRenderHeroSlotHtml(slot, idx, eligibleHeroes) {
     ${slot.petId ? `<div class="pg-row">
       <div class="pg-field">
         <label>Pet Trait 1 (100% Lv)</label>
-        <select data-hfield="petTrait1" data-idx="${idx}"><option value="">— None —</option>${traitOpts.replace(`value="${slot.petTrait1}"`, `value="${slot.petTrait1}" selected`)}</select>
+        <select data-hfield="petTrait1" data-idx="${idx}"><option value="">— None —</option>${renderPetTraitOpts(slot.petTrait1)}</select>
       </div>
       <div class="pg-field">
         <label>Pet Trait 2 (50% Lv)</label>
-        <select data-hfield="petTrait2" data-idx="${idx}"><option value="">— None —</option>${traitOpts.replace(`value="${slot.petTrait2}"`, `value="${slot.petTrait2}" selected`)}</select>
+        <select data-hfield="petTrait2" data-idx="${idx}"><option value="">— None —</option>${renderPetTraitOpts(slot.petTrait2)}</select>
       </div>
     </div>` : ''}
   </div>`;
@@ -3161,6 +3226,11 @@ function renderPlayground(mountEl, storeArg) {
   }
   setActiveNav('playground');
   pgInitState();
+  if (!Array.isArray(pgState.heroes) || !pgState.heroes.length) {
+    pgState.heroes = [pgCreateHeroSlot()];
+  } else {
+    pgState.heroes = pgState.heroes.map(pgNormalizeHeroSlot);
+  }
 
   const eligibleHeroes = pgGetEligibleHeroes();
   const allEnemies = (db?.enemies || []).slice().sort((a, b) => a.name.localeCompare(b.name));
