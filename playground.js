@@ -2870,7 +2870,7 @@ function pgOpenUserManual() {
         <ul class="pg-manual-list">
           <li>${
             isPlaygroundHiddenEnabled()
-              ? '<b>Hidden Heroes Enabled:</b> All Hidden Heroes are available directly in the class selector and can be loaded via JSON import (exact in-game unlock conditions remain hidden in the wiki).'
+              ? '<b>Hidden Heroes Enabled:</b> All Hidden Heroes are available directly in the class selector and can be loaded via JSON import.'
               : '<b>Hidden Heroes Locked (unlock):</b> Spoiler-gate badge in the header. Click <b>unlock</b> to jump to Hidden Heroes; once unlocked for your session, Hidden Heroes appear in the class selector and can be loaded via JSON import.'
           }</li>
           <li><b>Full Potions:</b> Per-hero shortcut checkbox that applies the maximum allowed potion bonuses for that class&rsquo;s drinker type, max level, and ascension rank. Hover the bar for exact counts.</li>

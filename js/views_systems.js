@@ -1035,13 +1035,13 @@ function renderWhatsNewLeft(store) {
               <span class="lw-wn-lock-badge" title="Unlock conditions are spoiler-gated"${SPOILER_UNLOCK_UI_HIDDEN ? ' hidden' : ''}>${LOCK_ICON_SVG}</span>
             </div>
             <div class="lw-wn-card-heading">
-              <span class="lw-wn-pill is-epic">Spoiler-Safe</span>
+              <span class="lw-wn-pill is-epic">${SPOILER_UNLOCK_UI_HIDDEN ? 'Secret Heroes' : 'Spoiler-Safe'}</span>
               <h2 class="lw-wn-card-title">${hiddenCount} Unique Hidden Heroes</h2>
             </div>
           </div>
           <p class="lw-wn-card-desc">${
             SPOILER_UNLOCK_UI_HIDDEN
-              ? 'Playable secret heroes with fixed traits, Plus1&ndash;Plus5 ascensions, and full Playground access. Exact unlock triggers remain hidden.'
+              ? 'Playable secret heroes with fixed traits, Plus1&ndash;Plus5 ascensions, and full Playground access.'
               : 'Playable secret heroes with fixed traits and Plus1&ndash;Plus5 ascensions. Exact unlock triggers remain safely behind the spoiler gate.'
           }</p>
           <a class="lw-wn-cta" href="#/hidden">View Hidden Heroes &rarr;</a>

@@ -3,8 +3,8 @@
 ## v1.6 — Hidden Heroes Open in Playground
 
 ### Hidden Heroes & Playground
-- **Hidden Heroes Unlocked in Playground:** All **12 Hidden Heroes** are now immediately selectable in the Playground class selector and supported via Build JSON Import/Export without needing an unlock phrase.
-- **Cleaner Hidden Heroes Page:** Temporarily hid the lock badges and unlock phrase prompt on Hidden Heroes while keeping all exact in-game unlock conditions hidden to preserve discovery.
+- **Hidden Heroes in Playground:** All **12 Hidden Heroes** are now immediately selectable in the Playground class selector and supported via Build JSON Import/Export.
+- **Streamlined Hidden Heroes Page:** Cleaned up the Hidden Heroes tab layout and cards for direct browsing.
 
 ---
 

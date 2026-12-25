@@ -248,7 +248,9 @@ export function renderClassesView(mainEl, store, selectedId, options = {}) {
 
     metaEl.innerHTML = unlocked
       ? `<span>Showing <strong>${list.length}</strong> of ${store.hiddenHeroes.length} Hidden Heroes · <span class="lw-gold-text">Unlock Conditions Revealed</span></span>`
-      : `<span>Showing <strong>${list.length}</strong> of ${store.hiddenHeroes.length} Hidden Heroes · Exact unlock conditions hidden</span>`;
+      : SPOILER_UNLOCK_UI_HIDDEN
+        ? `<span>Showing <strong>${list.length}</strong> of ${store.hiddenHeroes.length} Hidden Heroes</span>`
+        : `<span>Showing <strong>${list.length}</strong> of ${store.hiddenHeroes.length} Hidden Heroes · Exact unlock conditions hidden</span>`;
 
     const bannerHtml = unlocked
       ? `
@@ -266,20 +268,16 @@ export function renderClassesView(mainEl, store, selectedId, options = {}) {
           </div>
         </div>`
       : `
-        <div class="lw-spoiler-banner">
-          <div class="lw-spoiler-copy">
+        <div class="lw-spoiler-banner${SPOILER_UNLOCK_UI_HIDDEN ? ' is-search-only' : ''}">
+          <div class="lw-spoiler-copy"${SPOILER_UNLOCK_UI_HIDDEN ? ' hidden' : ''}>
             <span class="lw-spoiler-icon"${SPOILER_UNLOCK_UI_HIDDEN ? ' hidden' : ''}>${LOCK_SVG}</span>
             <div>
               <div class="lw-spoiler-title">Unlock Conditions Hidden</div>
-              <div class="lw-muted-note">${
-                SPOILER_UNLOCK_UI_HIDDEN
-                  ? 'All Hidden Hero names, stats, traits, equipment rules, skills, and Plus1–Plus5 ascensions are shown below and usable in the Playground. Exact unlock conditions remain hidden.'
-                  : 'All Hidden Hero names, stats, traits, equipment rules, skills, and Plus1–Plus5 ascensions are shown below. Only exact unlock conditions stay hidden until unlocked for this session.'
-              }</div>
+              <div class="lw-muted-note">All Hidden Hero names, stats, traits, equipment rules, skills, and Plus1–Plus5 ascensions are shown below. Only exact unlock conditions stay hidden until unlocked for this session.</div>
             </div>
           </div>
           <div class="lw-spoiler-actions">
-            <input type="search" id="lw-hidden-q" class="lw-input" placeholder="Search hidden heroes, traits, skills…" value="${esc(classState.hiddenQ)}" aria-label="Search hidden heroes">
+            <input type="search" id="lw-hidden-q" class="lw-input${SPOILER_UNLOCK_UI_HIDDEN ? ' lw-input-grow' : ''}" placeholder="Search hidden heroes, traits, skills…" value="${esc(classState.hiddenQ)}" aria-label="Search hidden heroes">
             <form class="lw-spoiler-form" id="lw-unlock-form" autocomplete="off"${SPOILER_UNLOCK_UI_HIDDEN ? ' hidden' : ''}>
               <input type="password" id="lw-spoiler-input" class="lw-input" placeholder="Enter unlock phrase…" autocomplete="off" aria-label="Spoiler unlock phrase">
               <button type="submit" class="lw-unlock-btn" id="lw-unlock-submit">Unlock</button>
@@ -883,11 +881,7 @@ function renderHiddenCard(hh, num, store, unlocked, selectedId) {
       <div class="lw-hidden-clue">
         <span class="lw-hidden-clue-label">Clue</span>
         <p class="lw-hidden-clue-text">${esc(hh.clue || 'No clue recorded.')}</p>
-        <div class="lw-unlock-locked-note">${
-          SPOILER_UNLOCK_UI_HIDDEN
-            ? 'Exact unlock condition is hidden.'
-            : 'Exact unlock condition is hidden — enter unlock phrase above to reveal.'
-        }</div>
+        <div class="lw-unlock-locked-note"${SPOILER_UNLOCK_UI_HIDDEN ? ' hidden' : ''}>Exact unlock condition is hidden — enter unlock phrase above to reveal.</div>
       </div>`;
 
   return `
@@ -978,11 +972,7 @@ export function renderHiddenHeroDetail(store, hiddenId) {
       <div class="lw-callout lw-callout-locked">
         <div class="lw-callout-title">Unlock Clue</div>
         <div class="lw-callout-text">${esc(hh.clue || 'No clue recorded.')}</div>
-        <div class="lw-unlock-locked-note">${
-          SPOILER_UNLOCK_UI_HIDDEN
-            ? 'Exact unlock condition is hidden.'
-            : 'Exact unlock condition is hidden — enter unlock phrase above to reveal.'
-        }</div>
+        <div class="lw-unlock-locked-note"${SPOILER_UNLOCK_UI_HIDDEN ? ' hidden' : ''}>Exact unlock condition is hidden — enter unlock phrase above to reveal.</div>
       </div>`;
 
   return `

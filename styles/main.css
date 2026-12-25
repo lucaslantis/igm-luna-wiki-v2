@@ -1482,10 +1482,21 @@ iframe.skiptranslate,
 }
 
 .lw-branch-lock[hidden],
+.lw-spoiler-copy[hidden],
 .lw-spoiler-icon[hidden],
 .lw-spoiler-form[hidden],
+.lw-unlock-locked-note[hidden],
 .lw-wn-lock-badge[hidden] {
   display: none;
+}
+
+.lw-spoiler-banner.is-search-only {
+  border-color: var(--border-slate);
+  padding: 10px 12px;
+}
+
+.lw-spoiler-banner.is-search-only .lw-spoiler-actions {
+  width: 100%;
 }
 
 .lw-spoiler-banner {

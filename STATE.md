@@ -7,15 +7,15 @@
 - **APK / Pack (RO):** `D:\antigrav\luna\IdleGuildMaster_LunaV2.1.apk`, `D:\antigrav\luna\notebooklm_pack_v2.1\` (26 MD files).
 - **Assets:** `1,345` PNG sprites (`res/drawable/*.png` SHA-256 matched; `0` non-APK, `0` `site_icon.png`).
 - **Data Output:** `data/wiki_data.json` (2,366,285 B) — `182` classes, `12` Hidden Heroes, `737` items (`722` browsable), `390` recipes, `28` areas, `175` enemies, `24` pets, `8` Doctrine trees, `68` achievements, `37` statuses, `10` HQ upgrades.
-- **PWA Shell:** `index.html`, `manifest.webmanifest`, `sw.js` (`igm-luna-wiki-v1.0.19` shell `13` + `igm-luna-wiki-assets-v1` runtime sprites), `dist/` (`1,359` files), `styles/main.css`, `js/{store,router,views_core,views_systems}.js`, `playground*.js`.
+- **PWA Shell:** `index.html`, `manifest.webmanifest`, `sw.js` (`igm-luna-wiki-v1.0.20` shell `13` + `igm-luna-wiki-assets-v1` runtime sprites), `dist/` (`1,359` files), `styles/main.css`, `js/{store,router,views_core,views_systems}.js`, `playground*.js`.
 - **Scripts:** `6` `extract_*.py`, `build_data.py`, `verify_data.py`, `extract_assets.py`, `build_sw.py`, `stage_public.py`, `audit_clean.py`, `audit_unobtainable_items.py`, `apply_luna_item_cleanup.py`, `peek.py`, `map_repo.py`.
 - **Docs:** `GEMINI.md`, `STATE.md`, `CODE_MAP.md`, `README.md`, `CHANGELOG.md`, plus 6 local-only docs (`STATE_ARCHIVE`, `DEV_CHANGELOG`, `PLAYGROUND_FORMULAS`, `LUNA_UPDATE_RUNBOOK`, `DEPLOY_RUNBOOK`, `PROVENANCE_LOG`).
 
 ## Current Focus
-Hidden Heroes lock UI temporarily hidden & Playground unlocked (`2026-12-25`): hid lock icons and unlock-phrase form via `SPOILER_UNLOCK_UI_HIDDEN` (preserving gate logic & keeping true unlock conditions hidden), opened all 12 Hidden Heroes in Playground via `PLAYGROUND_HIDDEN_HEROES_OPEN`, rebuilt SW `v1.0.19` & `dist/`, deployed to Cloudflare Pages & pushed `main`.
+Hidden Heroes lock UI & unlock-condition notices temporarily hidden, Playground unlocked (`2026-12-25`): hid lock icons, unlock-phrase form, banner copy, and card/drawer `"Exact unlock condition is hidden"` notes via `SPOILER_UNLOCK_UI_HIDDEN` (preserving gate logic), opened all 12 Hidden Heroes in Playground via `PLAYGROUND_HIDDEN_HEROES_OPEN`, deployed `v1.0.20` & pushed `main`.
 
 ## Recent Milestones
-- **Hidden Heroes Open in Playground (2026-12-25):** Hid lock UI/key form via `SPOILER_UNLOCK_UI_HIDDEN` (true unlock conditions stay hidden), unlocked all 12 Hidden Heroes in Playground (`PLAYGROUND_HIDDEN_HEROES_OPEN`), deployed `v1.0.19`.
+- **Hidden Heroes Open in Playground (2026-12-25):** Hid lock UI, banner copy & unlock-condition notes (`SPOILER_UNLOCK_UI_HIDDEN`), unlocked all 12 Hidden Heroes in Playground (`PLAYGROUND_HIDDEN_HEROES_OPEN`), deployed `v1.0.20`.
 - **Python Pipeline & Audit Pass B (2026-12-24):** Folded 13 cut items & `PoetInYellow` drops into extractors (`737` items/`390` recipes), fixed Doctrine `%`/`%%`/`LORE_MASTER` & pet scaling, excluded `reports/`, hardened `build_sw.py` & atomic writes.
 - **JS Security & Simulator Audit Pass A (2026-12-24):** Hardened `pgNormalizeHeroSlot()`/`pgRenderHeroSlotHtml()` against DOM XSS & `NaN`, fixed `CLOAK_REGENERATION`/`RADIANT_BLESSING`, implemented `recastOnKill` & marked unimplemented hooks fallback, fixed router/view desyncs & `formatStatValue()`.
 - **Unobtainable Cleanup & PoetInYellow Drops (2026-12-24):** Cut 13 items (`737` items, `390` recipes, PG `404` equip / `133` entries), added `PoetInYellow` `0.1%` drops (`GoldKey`, `KingInYellow`, `YellowSilkRobes`), rebuilt SW `v1.0.18` & `dist/`.
