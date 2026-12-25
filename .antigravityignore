@@ -4,6 +4,8 @@ catalog.json
 compendium.json
 sw.js
 backup/
+.backup_*/
+reports/
 scratch/
 *.bak
 *.tmp

@@ -1481,6 +1481,13 @@ iframe.skiptranslate,
   color: var(--accent-gold);
 }
 
+.lw-branch-lock[hidden],
+.lw-spoiler-icon[hidden],
+.lw-spoiler-form[hidden],
+.lw-wn-lock-badge[hidden] {
+  display: none;
+}
+
 .lw-spoiler-banner {
   display: flex;
   align-items: center;

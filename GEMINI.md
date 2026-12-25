@@ -37,7 +37,7 @@ python -m py_compile scripts/*.py
 - `index.html` / `styles/main.css` / `js/` / `manifest.webmanifest` / `sw.js` — Offline-first PWA shell and modular views (`store`, `router`, `views_core`, `views_systems`).
 - `data/wiki_data.json` — Extracted LunaV2.1 wiki dataset (never raw-read; inspect via Python).
 - `assets/` — 1,345 extracted LunaV2.1 game PNG sprites (ignored by AI tools, never list individually).
-- `scripts/` — 14 Python 3 stdlib tools (`map_repo.py` tracked; extractors, builders, verifiers, deploy/audit, and `peek.py` excluded via `.git/info/exclude`).
+- `scripts/` — 16 Python 3 stdlib tools (`map_repo.py` tracked; extractors, builders, verifiers, deploy/audit, and `peek.py` excluded via `.git/info/exclude`).
 - `playground.js` / `playground_skills.js` / `playground_gear_traits.js` — Endgame combat simulator and extracted skill/gear/trait data.
 - `CHANGELOG.md` / `README.md` — Public player-facing docs.
 - `GEMINI.md` / `STATE.md` / `CODE_MAP.md` — Repo rules, live milestone tracker, and symbol index.

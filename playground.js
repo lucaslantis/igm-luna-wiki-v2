@@ -48,6 +48,13 @@ function isSpoilerUnlocked() {
     : false;
 }
 
+function isPlaygroundHiddenEnabled() {
+  if (typeof window !== 'undefined' && typeof window.PLAYGROUND_HIDDEN_HEROES_OPEN === 'boolean') {
+    return window.PLAYGROUND_HIDDEN_HEROES_OPEN || isSpoilerUnlocked();
+  }
+  return true;
+}
+
 function pgSyncStore(storeOrRaw) {
   const src = storeOrRaw || (typeof window !== 'undefined' ? window.LW_STORE : null);
   if (!src) return false;
@@ -509,7 +516,7 @@ function pgGetEligibleHeroes() {
     .filter(h => h.tier === 9 || h.tier === 10)
     .map(h => ({ ...h, _isHidden: false }));
   std.sort((a, b) => (b.tier - a.tier) || String(a.branch || '').localeCompare(String(b.branch || '')) || a.name.localeCompare(b.name));
-  const hid = isSpoilerUnlocked()
+  const hid = isPlaygroundHiddenEnabled()
     ? (db?.hiddenHeroes || []).map(h => ({ ...h, tier: 10, branch: 'Hidden', _isHidden: true }))
     : [];
   return [...std, ...hid];
@@ -518,7 +525,7 @@ function pgGetEligibleHeroes() {
 function pgFindHero(id) {
   const std = byId.hero.get(id);
   if (std && (std.tier === 9 || std.tier === 10)) return { ...std, _isHidden: false };
-  if (isSpoilerUnlocked()) {
+  if (isPlaygroundHiddenEnabled()) {
     const hid = byId.hidden.get(id);
     if (hid) return { ...hid, tier: 10, branch: 'Hidden', _isHidden: true };
   }
@@ -2861,7 +2868,11 @@ function pgOpenUserManual() {
       <section class="pg-manual-section">
         <h5>Playground Shortcuts &amp; Badges</h5>
         <ul class="pg-manual-list">
-          <li><b>Hidden Heroes Locked (unlock):</b> Spoiler-gate badge in the header. Click <b>unlock</b> to jump to Hidden Heroes; once unlocked for your session, Hidden Heroes appear in the class selector and can be loaded via JSON import.</li>
+          <li>${
+            isPlaygroundHiddenEnabled()
+              ? '<b>Hidden Heroes Enabled:</b> All Hidden Heroes are available directly in the class selector and can be loaded via JSON import (exact in-game unlock conditions remain hidden in the wiki).'
+              : '<b>Hidden Heroes Locked (unlock):</b> Spoiler-gate badge in the header. Click <b>unlock</b> to jump to Hidden Heroes; once unlocked for your session, Hidden Heroes appear in the class selector and can be loaded via JSON import.'
+          }</li>
           <li><b>Full Potions:</b> Per-hero shortcut checkbox that applies the maximum allowed potion bonuses for that class&rsquo;s drinker type, max level, and ascension rank. Hover the bar for exact counts.</li>
           <li><b>Load Dungeon / Raid Wave &amp; Area Darkness:</b> Preset picker fills the enemy wave (up to 4) and matching darkness value. Drag the <b>Area Darkness</b> slider to override darkness for testing.</li>
           <li><b>Allocate Doctrine Points:</b> Opens the shared-budget point allocator. <b>Max Preset</b> auto-fills selected trees up to your remaining points; <b>Reset</b> clears all allocated ranks.</li>
@@ -2995,7 +3006,7 @@ function pgRenderHeroSlotHtml(slot, idx, eligibleHeroes) {
     </div>
     <div class="pg-row">
       <div class="pg-field">
-        <label>Endgame Class (T9 / T10${isSpoilerUnlocked() ? ' / Hidden' : ''})</label>
+        <label>Endgame Class (T9 / T10${isPlaygroundHiddenEnabled() ? ' / Hidden' : ''})</label>
         <select data-hfield="heroId" data-idx="${idx}">
           ${eligibleHeroes.map(h => `<option value="${esc(h.id)}" ${h.id === slot.heroId ? 'selected' : ''}>${esc(h._isHidden ? `[Hidden] ${h.name}` : `[T${h.tier} ${h.branch}] ${h.name}`)}</option>`).join('')}
         </select>
@@ -3240,8 +3251,8 @@ function renderPlayground(mountEl, storeArg) {
   const enemySpecs = pgState.enemies.map(e => pgComputeEnemyStats(e.enemyId)).filter(Boolean);
   const avgEnemy = enemySpecs[0] || null;
 
-  const spoilerNote = isSpoilerUnlocked()
-    ? '<span class="tag gold">Hidden Heroes Unlocked</span>'
+  const spoilerNote = isPlaygroundHiddenEnabled()
+    ? '<span class="tag gold">Hidden Heroes Enabled</span>'
     : '<span class="tag soft">Hidden Heroes Locked (<a href="#/hidden" style="color:var(--accent-amber);text-decoration:underline">unlock</a>)</span>';
 
   const ioHtml = pgState.ioOpen ? `<div class="pg-io-box">

@@ -37,6 +37,7 @@ KEY_MANIFESTS = {
 ALWAYS_SKIP_DIRS = {
     ".git",
     ".handoffs",
+    "reports",
     "node_modules",
     ".venv",
     "venv",

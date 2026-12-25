@@ -1,5 +1,7 @@
 # Local workflow, scripts, and backups
 backup/
+.backup_*/
+reports/
 scratch/
 .handoffs/
 

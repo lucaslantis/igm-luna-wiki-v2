@@ -12,6 +12,7 @@ import {
   isSpoilerUnlocked,
   tryUnlockSpoilers,
   lockSpoilers,
+  SPOILER_UNLOCK_UI_HIDDEN,
   formatChance,
   formatQty,
   humanizeKey,
@@ -182,7 +183,7 @@ export function renderClassesView(mainEl, store, selectedId, options = {}) {
           })
           .join('')}
         <button type="button" class="lw-branch-tab is-hidden" role="tab" data-branch="HIDDEN" id="lw-hidden-tab">
-          <span class="lw-branch-lock" id="lw-hidden-tab-icon">${isSpoilerUnlocked() ? UNLOCK_SVG : LOCK_SVG}</span>
+          <span class="lw-branch-lock" id="lw-hidden-tab-icon"${SPOILER_UNLOCK_UI_HIDDEN ? ' hidden' : ''}>${isSpoilerUnlocked() ? UNLOCK_SVG : LOCK_SVG}</span>
           <span class="lw-branch-name">Hidden Heroes</span>
           <span class="lw-chip-n">${store.hiddenHeroes.length}</span>
         </button>
@@ -267,15 +268,19 @@ export function renderClassesView(mainEl, store, selectedId, options = {}) {
       : `
         <div class="lw-spoiler-banner">
           <div class="lw-spoiler-copy">
-            <span class="lw-spoiler-icon">${LOCK_SVG}</span>
+            <span class="lw-spoiler-icon"${SPOILER_UNLOCK_UI_HIDDEN ? ' hidden' : ''}>${LOCK_SVG}</span>
             <div>
               <div class="lw-spoiler-title">Unlock Conditions Hidden</div>
-              <div class="lw-muted-note">All Hidden Hero names, stats, traits, equipment rules, skills, and Plus1–Plus5 ascensions are shown below. Only exact unlock conditions stay hidden until unlocked for this session.</div>
+              <div class="lw-muted-note">${
+                SPOILER_UNLOCK_UI_HIDDEN
+                  ? 'All Hidden Hero names, stats, traits, equipment rules, skills, and Plus1–Plus5 ascensions are shown below and usable in the Playground. Exact unlock conditions remain hidden.'
+                  : 'All Hidden Hero names, stats, traits, equipment rules, skills, and Plus1–Plus5 ascensions are shown below. Only exact unlock conditions stay hidden until unlocked for this session.'
+              }</div>
             </div>
           </div>
           <div class="lw-spoiler-actions">
             <input type="search" id="lw-hidden-q" class="lw-input" placeholder="Search hidden heroes, traits, skills…" value="${esc(classState.hiddenQ)}" aria-label="Search hidden heroes">
-            <form class="lw-spoiler-form" id="lw-unlock-form" autocomplete="off">
+            <form class="lw-spoiler-form" id="lw-unlock-form" autocomplete="off"${SPOILER_UNLOCK_UI_HIDDEN ? ' hidden' : ''}>
               <input type="password" id="lw-spoiler-input" class="lw-input" placeholder="Enter unlock phrase…" autocomplete="off" aria-label="Spoiler unlock phrase">
               <button type="submit" class="lw-unlock-btn" id="lw-unlock-submit">Unlock</button>
             </form>
@@ -878,7 +883,11 @@ function renderHiddenCard(hh, num, store, unlocked, selectedId) {
       <div class="lw-hidden-clue">
         <span class="lw-hidden-clue-label">Clue</span>
         <p class="lw-hidden-clue-text">${esc(hh.clue || 'No clue recorded.')}</p>
-        <div class="lw-unlock-locked-note">Exact unlock condition is hidden — enter unlock phrase above to reveal.</div>
+        <div class="lw-unlock-locked-note">${
+          SPOILER_UNLOCK_UI_HIDDEN
+            ? 'Exact unlock condition is hidden.'
+            : 'Exact unlock condition is hidden — enter unlock phrase above to reveal.'
+        }</div>
       </div>`;
 
   return `
@@ -969,7 +978,11 @@ export function renderHiddenHeroDetail(store, hiddenId) {
       <div class="lw-callout lw-callout-locked">
         <div class="lw-callout-title">Unlock Clue</div>
         <div class="lw-callout-text">${esc(hh.clue || 'No clue recorded.')}</div>
-        <div class="lw-unlock-locked-note">Exact unlock condition is hidden — enter unlock phrase above to reveal.</div>
+        <div class="lw-unlock-locked-note">${
+          SPOILER_UNLOCK_UI_HIDDEN
+            ? 'Exact unlock condition is hidden.'
+            : 'Exact unlock condition is hidden — enter unlock phrase above to reveal.'
+        }</div>
       </div>`;
 
   return `

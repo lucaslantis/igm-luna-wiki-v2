@@ -13,6 +13,11 @@ const SPOILER_STORAGE_KEY = 'lw_hidden_unlocked';
 const GATE_HASH_A = 0xb9c8d46d;
 const GATE_HASH_B = 0x6f74e577;
 
+// Temporary flags: hide the Hidden Hero lock/key UI without deleting gate logic,
+// keep true unlock conditions hidden, and allow Hidden Heroes in Playground.
+export const SPOILER_UNLOCK_UI_HIDDEN = true;
+export const PLAYGROUND_HIDDEN_HEROES_OPEN = true;
+
 let storeInstance = null;
 let loadPromise = null;
 
@@ -56,6 +61,7 @@ export function lockSpoilers() {
 
 if (typeof window !== 'undefined') {
   window.isSpoilerUnlocked = isSpoilerUnlocked;
+  window.PLAYGROUND_HIDDEN_HEROES_OPEN = PLAYGROUND_HIDDEN_HEROES_OPEN;
 }
 
 export function isHiddenDefaultItem(item) {

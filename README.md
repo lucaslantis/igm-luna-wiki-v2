@@ -7,10 +7,10 @@ An offline-first Progressive Web App (PWA) reference wiki and endgame combat Pla
 
 This repository contains:
 - `index.html`, `styles/main.css`, `js/` (`store.js`, `router.js`, `views_core.js`, `views_systems.js`) — Offline-first PWA shell covering Classes & Hidden Heroes, Items & Recipes, Areas & Enemies, Pets, Doctrines, Achievements, Status Effects, and Changelog.
-- `data/wiki_data.json` — Extracted LunaV2.1 dataset (`182` classes, `12` Hidden Heroes, `750` items / `735` browsable, `392` recipes, `28` areas, `175` enemies, `24` pets, `8` Doctrine trees, `68` achievements, `37` status effects).
+- `data/wiki_data.json` — Extracted LunaV2.1 dataset (`182` classes, `12` Hidden Heroes, `737` items / `722` browsable, `390` recipes, `28` areas, `175` enemies, `24` pets, `8` Doctrine trees, `68` achievements, `37` status effects).
 - `assets/` — `1,345` game PNG sprites extracted directly from the LunaV2.1 APK (`res/drawable/`).
 - `playground.js`, `playground_skills.js`, `playground_gear_traits.js` — Endgame build planner, Doctrine picker, Full Potions toggle, item/trait engine, and combat simulator.
-- `manifest.webmanifest`, `sw.js` — Offline PWA manifest and service worker (`1,358` precached entries).
+- `manifest.webmanifest`, `sw.js` — Offline PWA manifest and service worker (`13` precached shell entries + on-demand runtime sprite cache).
 - `CHANGELOG.md` — Player-facing update history.
 
 ## Credits
