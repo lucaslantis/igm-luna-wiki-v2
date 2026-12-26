@@ -1,25 +1,25 @@
 # Project State — IGM Luna Wiki (LunaV2.1 Clean Repo)
 
-> Last updated: 2026-12-25 | Branch: `main` | Repo: `D:\antigrav\igm-luna-wiki`
+> Last updated: 2026-12-26 | Branch: `main` | Repo: `D:\antigrav\igm-luna-wiki`
 
 ## Overall Goal & Live Counts
 - **[Done — Live]** Clean-room Idle Guild Master LunaV2.1 offline-first PWA wiki: `https://igm-luna-wiki.pages.dev/`.
 - **APK / Pack (RO):** `D:\antigrav\luna\IdleGuildMaster_LunaV2.1.apk`, `D:\antigrav\luna\notebooklm_pack_v2.1\` (26 MD files).
 - **Assets:** `1,345` PNG sprites (`res/drawable/*.png` SHA-256 matched; `0` non-APK, `0` `site_icon.png`).
 - **Data Output:** `data/wiki_data.json` (2,366,285 B) — `182` classes, `12` Hidden Heroes, `737` items (`722` browsable), `390` recipes, `28` areas, `175` enemies, `24` pets, `8` Doctrine trees, `68` achievements, `37` statuses, `10` HQ upgrades.
-- **PWA Shell:** `index.html`, `manifest.webmanifest`, `sw.js` (`igm-luna-wiki-v1.0.20` shell `13` + `igm-luna-wiki-assets-v1` runtime sprites), `dist/` (`1,359` files), `styles/main.css`, `js/{store,router,views_core,views_systems}.js`, `playground*.js`.
+- **PWA Shell:** `index.html`, `manifest.webmanifest`, `sw.js` (`igm-luna-wiki-v1.0.21` shell `13` + `igm-luna-wiki-assets-v1` runtime sprites), `dist/` (`1,359` files), `styles/main.css`, `js/{store,router,views_core,views_systems}.js`, `playground*.js`.
 - **Scripts:** `6` `extract_*.py`, `build_data.py`, `verify_data.py`, `extract_assets.py`, `build_sw.py`, `stage_public.py`, `audit_clean.py`, `audit_unobtainable_items.py`, `apply_luna_item_cleanup.py`, `peek.py`, `map_repo.py`.
 - **Docs:** `GEMINI.md`, `STATE.md`, `CODE_MAP.md`, `README.md`, `CHANGELOG.md`, plus 6 local-only docs (`STATE_ARCHIVE`, `DEV_CHANGELOG`, `PLAYGROUND_FORMULAS`, `LUNA_UPDATE_RUNBOOK`, `DEPLOY_RUNBOOK`, `PROVENANCE_LOG`).
 
 ## Current Focus
-Hidden Heroes lock UI & unlock-condition notices temporarily hidden, Playground unlocked (`2026-12-25`): hid lock icons, unlock-phrase form, banner copy, and card/drawer `"Exact unlock condition is hidden"` notes via `SPOILER_UNLOCK_UI_HIDDEN` (preserving gate logic), opened all 12 Hidden Heroes in Playground via `PLAYGROUND_HIDDEN_HEROES_OPEN`, deployed `v1.0.20` & pushed `main`.
+Warm Guild Ledger visual redesign & two-tier top navigation (`2026-12-26`): replaced desktop left sidebar with sticky two-row top header + horizontal tabs, swapped section nav icons to pixel-art sprites, applied Warm Obsidian & Burnished Brass palette + sharp editorial radii, rebuilt `sw.js` (`v1.0.21`) & `dist/`, deployed to Cloudflare Pages & pushed `main` (rollback tag `pre-redesign-backup` at `abbcffd`).
 
 ## Recent Milestones
+- **Warm Guild Ledger Redesign (2026-12-26):** Replaced left sidebar with 2-row top header + horizontal tabs, pixel-art sprite nav icons, warm obsidian/brass palette, sharp radii, deployed `v1.0.21`.
 - **Hidden Heroes Open in Playground (2026-12-25):** Hid lock UI, banner copy & unlock-condition notes (`SPOILER_UNLOCK_UI_HIDDEN`), unlocked all 12 Hidden Heroes in Playground (`PLAYGROUND_HIDDEN_HEROES_OPEN`), deployed `v1.0.20`.
 - **Python Pipeline & Audit Pass B (2026-12-24):** Folded 13 cut items & `PoetInYellow` drops into extractors (`737` items/`390` recipes), fixed Doctrine `%`/`%%`/`LORE_MASTER` & pet scaling, excluded `reports/`, hardened `build_sw.py` & atomic writes.
 - **JS Security & Simulator Audit Pass A (2026-12-24):** Hardened `pgNormalizeHeroSlot()`/`pgRenderHeroSlotHtml()` against DOM XSS & `NaN`, fixed `CLOAK_REGENERATION`/`RADIANT_BLESSING`, implemented `recastOnKill` & marked unimplemented hooks fallback, fixed router/view desyncs & `formatStatValue()`.
 - **Unobtainable Cleanup & PoetInYellow Drops (2026-12-24):** Cut 13 items (`737` items, `390` recipes, PG `404` equip / `133` entries), added `PoetInYellow` `0.1%` drops (`GoldKey`, `KingInYellow`, `YellowSilkRobes`), rebuilt SW `v1.0.18` & `dist/`.
-- **SW On-Demand Sprite Caching (2026-12-21):** Refactored `scripts/build_sw.py` to precache `13` shell files only and runtime-cache `assets/*.png` in persistent `igm-luna-wiki-assets-v1` (`sw.js` `3,180` B), deployed `v1.0.17`.
 
 ## Dead Ends & Gotchas (Do Not Repeat)
 - **Large files:** Never raw-read `data/wiki_data.json`, `sw.js`, or `assets/`; inspect via Python only.

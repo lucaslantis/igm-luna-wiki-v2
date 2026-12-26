@@ -1,5 +1,15 @@
 # Changelog — Idle Guild Master LunaV2.1 Wiki
 
+## v1.7 — Warm Guild Ledger Redesign & Top Navigation
+
+### Visual Identity & Navigation
+- **Warm Guild Ledger Theme:** Replaced the dark-blue theme with a warm obsidian, dark stone, and burnished brass palette with sharper architectural corners, high-contrast ivory/parchment typography, and distinct semantic tags.
+- **Two-Tier Top Navigation Header:** Replaced the desktop left sidebar with a sticky two-row top header featuring the Luna Wiki brand, centered global search (`/` or `Ctrl+K`), language switcher, Discord link, and a horizontal tab bar for all 9 wiki sections with inline counts.
+- **In-Game Pixel-Art Nav Icons:** Replaced monochrome outline icons across desktop tabs, mobile bottom navigation, and the mobile More menu with crisp in-game pixel-art sprites.
+- **Compact Footer:** Moved credits and dataset info into a clean footer beneath the main workspace while preserving the docked right detail drawer and mobile navigation.
+
+---
+
 ## v1.6 — Hidden Heroes Open in Playground
 
 ### Hidden Heroes & Playground
