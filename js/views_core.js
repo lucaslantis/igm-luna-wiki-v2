@@ -192,6 +192,10 @@ export function renderClassesView(mainEl, store, selectedId, options = {}) {
           <input type="search" id="lw-class-q" class="lw-input lw-input-grow" placeholder="${esc(searchPlaceholder())}" value="${esc(classState.q)}" aria-label="Search classes or skills">
           <button type="button" class="lw-chip" id="lw-class-t910-btn" aria-pressed="false">T9–T10 Only</button>
           <button type="button" class="lw-chip" id="lw-class-rune-btn" aria-pressed="false">Promotion Rune (T10)</button>
+          <div class="lw-matrix-jump-group" role="group" aria-label="Tier matrix scroll shortcuts">
+            <button type="button" class="lw-tool-btn lw-matrix-jump" id="lw-matrix-jump-t1" aria-label="Scroll tier matrix to Early T1">&laquo; Early (T1)</button>
+            <button type="button" class="lw-tool-btn lw-matrix-jump" id="lw-matrix-jump-t10" aria-label="Scroll tier matrix to Endgame T10">Endgame (T10) &raquo;</button>
+          </div>
         </div>
       </div>
 
@@ -204,6 +208,8 @@ export function renderClassesView(mainEl, store, selectedId, options = {}) {
   const qInput = mainEl.querySelector('#lw-class-q');
   const t910Btn = mainEl.querySelector('#lw-class-t910-btn');
   const runeBtn = mainEl.querySelector('#lw-class-rune-btn');
+  const jumpT1Btn = mainEl.querySelector('#lw-matrix-jump-t1');
+  const jumpT10Btn = mainEl.querySelector('#lw-matrix-jump-t10');
   const branchesEl = mainEl.querySelector('#lw-class-branches');
   const hiddenTabIcon = mainEl.querySelector('#lw-hidden-tab-icon');
   const metaEl = mainEl.querySelector('#lw-class-meta');
@@ -420,6 +426,41 @@ export function renderClassesView(mainEl, store, selectedId, options = {}) {
     });
   };
 
+  const scrollMatricesToEdge = (edge, behavior = 'auto') => {
+    resultsEl.querySelectorAll('.lw-matrix-scroll').forEach((scrollEl) => {
+      const target = edge === 'right' ? Math.max(0, scrollEl.scrollWidth - scrollEl.clientWidth) : 0;
+      if (behavior === 'smooth' && typeof scrollEl.scrollTo === 'function') {
+        scrollEl.scrollTo({ left: target, behavior: 'smooth' });
+      } else {
+        scrollEl.scrollLeft = target;
+      }
+    });
+  };
+
+  const applyDefaultMatrixScroll = (mode) => {
+    if (!mode || mode === 'none') return;
+    const isMobile = window.matchMedia && window.matchMedia('(max-width: 767px)').matches;
+    if (isMobile) return;
+
+    if (mode === 'init' && activeSelectedId) {
+      const selHero = store.heroById.get(activeSelectedId);
+      if (selHero && selHero.tier <= 5) {
+        const card = resultsEl.querySelector(`.lw-matrix-card[data-entity-id="${CSS.escape(activeSelectedId)}"]`);
+        const scrollEl = card?.closest('.lw-matrix-scroll');
+        if (card && scrollEl) {
+          const cardRect = card.getBoundingClientRect();
+          const scrollRect = scrollEl.getBoundingClientRect();
+          const targetLeft =
+            scrollEl.scrollLeft + (cardRect.left - scrollRect.left) - (scrollRect.width - cardRect.width) / 2;
+          scrollEl.scrollLeft = Math.max(0, Math.min(targetLeft, scrollEl.scrollWidth - scrollEl.clientWidth));
+          return;
+        }
+      }
+    }
+
+    scrollMatricesToEdge('right', 'auto');
+  };
+
   const paintHiddenBranch = () => {
     const unlocked = isSpoilerUnlocked();
     toolbarEl.hidden = true;
@@ -523,7 +564,7 @@ export function renderClassesView(mainEl, store, selectedId, options = {}) {
     }
   };
 
-  const paint = () => {
+  const paint = (scrollMode = 'none') => {
     branchesEl.querySelectorAll('[data-branch]').forEach((btn) => {
       const active = btn.getAttribute('data-branch') === classState.branch;
       btn.classList.toggle('is-active', active);
@@ -688,6 +729,7 @@ export function renderClassesView(mainEl, store, selectedId, options = {}) {
     }
 
     resultsEl.innerHTML = sectionsHtml.join('');
+    applyDefaultMatrixScroll(scrollMode);
     scheduleRedrawAll();
   };
 
@@ -705,7 +747,7 @@ export function renderClassesView(mainEl, store, selectedId, options = {}) {
       window.location.hash = '#/classes';
       return;
     }
-    paint();
+    paint('right');
   });
 
   qInput.addEventListener('input', () => {
@@ -715,12 +757,20 @@ export function renderClassesView(mainEl, store, selectedId, options = {}) {
 
   t910Btn.addEventListener('click', () => {
     classState.t910Only = !classState.t910Only;
-    paint();
+    paint(classState.t910Only ? 'none' : 'right');
   });
 
   runeBtn.addEventListener('click', () => {
     classState.runeOnly = !classState.runeOnly;
     paint();
+  });
+
+  jumpT1Btn?.addEventListener('click', () => {
+    scrollMatricesToEdge('left', 'smooth');
+  });
+
+  jumpT10Btn?.addEventListener('click', () => {
+    scrollMatricesToEdge('right', 'smooth');
   });
 
   // Dynamic hover & keyboard focus lineage highlighting
@@ -817,7 +867,7 @@ export function renderClassesView(mainEl, store, selectedId, options = {}) {
     },
   };
 
-  paint();
+  paint('init');
 }
 
 export function focusHeroInClassesTree(mainEl, store, heroId, { pulse = true } = {}) {
@@ -835,11 +885,34 @@ function buildHeroSkillTooltip(h, isT10) {
   return parts.join('\n');
 }
 
+function renderCompactSkillBadges(h, { maxPassives = 1, compact = true } = {}) {
+  const pills = [];
+  const compactCls = compact ? ' is-compact' : '';
+  if (h.activeSkill?.name) {
+    pills.push(
+      `<span class="lw-skill-pill is-active${compactCls}" title="Active: ${esc(h.activeSkill.name)}"><span class="lw-skill-dot"></span><span class="lw-skill-label">${esc(h.activeSkill.name)}</span></span>`
+    );
+  }
+  const passives = h.passiveSkills || [];
+  const shownPassives = maxPassives > 0 ? passives.slice(0, maxPassives) : passives;
+  const extraCount = passives.length - shownPassives.length;
+  for (let i = 0; i < shownPassives.length; i += 1) {
+    const p = shownPassives[i];
+    const isLast = i === shownPassives.length - 1;
+    const moreBadge = isLast && extraCount > 0 ? `<span class="lw-skill-more">+${extraCount}</span>` : '';
+    pills.push(
+      `<span class="lw-skill-pill is-passive${compactCls}" title="Passive: ${esc(p.name)}"><span class="lw-skill-dot"></span><span class="lw-skill-label">${esc(p.name)}</span>${moreBadge}</span>`
+    );
+  }
+  return pills.join('');
+}
+
 function renderMatrixCard(h, store, ctx) {
   const isT10 = h.tier === 10 || h.promotionType === 'PromotionRune';
   const isSel = h.id === ctx.selectedId;
   const isAncestorOnly = ctx.isFiltering && !ctx.matchIds.has(h.id);
   const tooltip = buildHeroSkillTooltip(h, isT10);
+  const skillsHtml = renderCompactSkillBadges(h, { maxPassives: 1, compact: true });
   const cardClasses = [
     'lw-matrix-card',
     isT10 ? 'is-t10' : '',
@@ -851,11 +924,16 @@ function renderMatrixCard(h, store, ctx) {
 
   return `
     <a class="${cardClasses}" href="#/classes/${encodeURIComponent(h.id)}" data-entity-id="${esc(h.id)}" data-tier="${h.tier}" title="${esc(tooltip)}">
-      <span class="lw-sprite-well is-matrix">
-        <img class="lw-sprite" src="${esc(h.sprite)}" alt="${esc(h.name)}" loading="lazy">
-      </span>
-      <span class="lw-matrix-card-name">${esc(h.name)}</span>
-      ${isT10 ? `<span class="lw-matrix-rune-tag">Rune</span>` : ''}
+      <div class="lw-matrix-card-top">
+        <span class="lw-sprite-well is-matrix">
+          <img class="lw-sprite" src="${esc(h.sprite)}" alt="${esc(h.name)}" loading="lazy">
+        </span>
+        <div class="lw-matrix-card-title">
+          <span class="lw-matrix-card-name">${esc(h.name)}</span>
+          ${isT10 ? `<span class="lw-matrix-rune-tag">Rune</span>` : ''}
+        </div>
+      </div>
+      ${skillsHtml ? `<div class="lw-matrix-skills">${skillsHtml}</div>` : ''}
     </a>`;
 }
 
@@ -866,6 +944,7 @@ function renderArchetypeCard(line, store, ctx) {
   const parentHero = parentId ? store.heroById.get(parentId) : null;
   const headSelected = endHero.id === ctx.selectedId;
   const headTooltip = buildHeroSkillTooltip(endHero, isT10);
+  const skillsHtml = renderCompactSkillBadges(endHero, { maxPassives: 0, compact: false });
 
   return `
     <article class="lw-arch-card${isT10 ? ' is-t10' : ''}">
@@ -880,10 +959,10 @@ function renderArchetypeCard(line, store, ctx) {
           </div>
           <div class="lw-arch-sub">
             ${parentHero ? `T${parentHero.tier} ${esc(parentHero.name)} → T${endHero.tier}` : `${esc(endHero.branch)} · T${endHero.tier}`}
-            ${endHero.activeSkill?.name ? ` · ${esc(endHero.activeSkill.name)}` : ''}
           </div>
         </div>
       </a>
+      ${skillsHtml ? `<div class="lw-arch-skills">${skillsHtml}</div>` : ''}
       <div class="lw-arch-lineage" aria-label="${esc(endHero.name)} promotion lineage">
         ${line
           .map((step) => {

@@ -7,15 +7,15 @@
 - **APK / Pack (RO):** `D:\antigrav\luna\IdleGuildMaster_LunaV2.1.apk`, `D:\antigrav\luna\notebooklm_pack_v2.1\` (26 MD files).
 - **Assets:** `1,345` PNG sprites (`res/drawable/*.png` SHA-256 matched; `0` non-APK, `0` `site_icon.png`).
 - **Data Output:** `data/wiki_data.json` (2,366,285 B) — `182` classes, `12` Hidden Heroes, `737` items (`722` browsable), `390` recipes, `28` areas, `175` enemies, `24` pets, `8` Doctrine trees, `68` achievements, `37` statuses, `10` HQ upgrades.
-- **PWA Shell:** `index.html`, `manifest.webmanifest`, `sw.js` (`igm-luna-wiki-v1.0.23` shell `13` + `igm-luna-wiki-assets-v1` runtime sprites), `dist/` (`1,359` files), `styles/main.css`, `js/{store,router,views_core,views_systems}.js`, `playground*.js`.
+- **PWA Shell:** `index.html`, `manifest.webmanifest`, `sw.js` (`igm-luna-wiki-v1.0.24` shell `13` + `igm-luna-wiki-assets-v1` runtime sprites), `dist/` (`1,359` files), `styles/main.css`, `js/{store,router,views_core,views_systems}.js`, `playground*.js`.
 - **Scripts:** `6` `extract_*.py`, `build_data.py`, `verify_data.py`, `extract_assets.py`, `build_sw.py`, `stage_public.py`, `audit_clean.py`, `audit_unobtainable_items.py`, `apply_luna_item_cleanup.py`, `peek.py`, `map_repo.py`.
 - **Docs:** `GEMINI.md`, `STATE.md`, `CODE_MAP.md`, `README.md`, `CHANGELOG.md`, plus 6 local-only docs (`STATE_ARCHIVE`, `DEV_CHANGELOG`, `PLAYGROUND_FORMULAS`, `LUNA_UPDATE_RUNBOOK`, `DEPLOY_RUNBOOK`, `PROVENANCE_LOG`).
 
 ## Current Focus
-Compact desktop T1–T10 Tier Matrix & mobile Archetype Cards (`2026-12-26`): tightened desktop Tier Matrix to 1270px total width (110px sprite+name tiles, 16px gaps, skill tooltips, crisp SVG curves) with zero horizontal scroll on 1360px+ viewports, and added `<768px` stacked Archetype Cards with wrapping T1→T10 lineage pills; deploying `v1.0.23` to Cloudflare Pages.
+Tier Matrix skill pills + right-aligned Endgame default (`2026-12-26`): restored compact Active/Passive skill pills on desktop 170px Tier Matrix cards and `<768px` mobile Archetype Cards (`>=44px` targets, `>=8px` gaps), defaulted desktop matrix scroll to right edge (T9/T10) with `« Early (T1)` / `Endgame (T10) »` jump buttons, and deployed `v1.0.24`.
 
 ## Recent Milestones
-- **Compact Tier Matrix & Mobile Archetype Cards (2026-12-26):** Tightened T1–T10 matrix (`110px` tiles, `16px` gaps, `1270px` total) with skill tooltips + `<768px` stacked Archetype Cards; SW `v1.0.23`.
+- **Tier Matrix Skill Pills & Endgame Default Scroll (2026-12-26):** Restored compact Active/Passive pills on 170px desktop cards & mobile Archetype Cards, auto-scrolled matrix right to T9/T10 + T1/T10 jump buttons; SW `v1.0.24`.
 - **Classes Tier Matrix & SVG Lineage (2026-12-26):** Replaced nested vertical class tree dropdown in `js/views_core.js` with horizontal T1–T10 Tier Matrix, hover/focus/click curved SVG lineage connectors, and `T9–T10 Only` toggle; deployed `v1.0.22`.
 - **Warm Guild Ledger Shell Redesign (2026-12-26):** Replaced left sidebar with 2-row top header + horizontal tabs, pixel-art sprite nav icons, warm obsidian/brass palette, sharp radii, deployed `v1.0.21`.
 - **Hidden Heroes Open in Playground (2026-12-25):** Hid lock UI, banner copy & unlock-condition notes (`SPOILER_UNLOCK_UI_HIDDEN`), unlocked all 12 Hidden Heroes in Playground (`PLAYGROUND_HIDDEN_HEROES_OPEN`), deployed `v1.0.20`.
