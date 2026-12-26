@@ -2,6 +2,11 @@
 
 ## v1.7 — Warm Guild Ledger Redesign & Top Navigation
 
+### Classes Tier Matrix
+- **Horizontal T1–T10 Tier Matrix:** Replaced the nested vertical class tree dropdown with horizontal T1 through T10 Rune columns across all 5 branches.
+- **Dynamic Lineage Connectors:** Hovering, focusing, or selecting any class highlights its ancestors to the left and branching promotions to the right with smooth curved connectors while dimming unrelated paths.
+- **T9–T10 Only Toggle:** Added a quick filter to compare T9 classes and their T10 Promotion Rune upgrades side by side.
+
 ### Visual Identity & Navigation
 - **Warm Guild Ledger Theme:** Replaced the dark-blue theme with a warm obsidian, dark stone, and burnished brass palette with sharper architectural corners, high-contrast ivory/parchment typography, and distinct semantic tags.
 - **Two-Tier Top Navigation Header:** Replaced the desktop left sidebar with a sticky two-row top header featuring the Luna Wiki brand, centered global search (`/` or `Ctrl+K`), language switcher, Discord link, and a horizontal tab bar for all 9 wiki sections with inline counts.
