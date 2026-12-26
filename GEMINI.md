@@ -16,7 +16,8 @@ Clean, offline-first Progressive Web App (PWA) wiki for *Idle Guild Master — L
 5. **Changelogs:** Append detailed technical notes to local `DEV_CHANGELOG.md` and prepend concise player-facing notes (zero dev jargon/local paths) to public `CHANGELOG.md` on every verified release step.
 6. **Playground & extractor doc sync:** Any change to `#playground` (`playground.js`, `playground_skills.js`, `playground_gear_traits.js`) or `scripts/extract_*.py` MUST update local `LUNA_UPDATE_RUNBOOK.md` and `PLAYGROUND_FORMULAS.md` in the same turn.
 7. **Continuity tracking:** Continuity files (`GEMINI.md`, `STATE.md`, `CODE_MAP.md`, `scripts/map_repo.py`) stay tracked in git.
-8. **Auto-deploy rule:** After any verified user-facing wiki edit, follow `DEPLOY_RUNBOOK.md` to bump `sw.js`, stage `dist/`, and deploy to Cloudflare Pages.
+8. **Auto-push & deploy rule:** After any verified user-facing wiki edit, commit and push to GitHub (`main`, no `--force`), then follow `DEPLOY_RUNBOOK.md` to bump `sw.js`, stage `dist/`, and deploy to Cloudflare Pages automatically (user tests live — do not stop to ask).
+9. **Mobile PWA UX & skill scope:** For responsive views (`<768px`), enforce `>=44px` tap targets, `>=8px` gap between buttons/pills, thumb-zone primary nav, zero horizontal overflow, and tap-accessible info (no hover-only data). Never load native-app skills like `mobile-design` (iOS/Android/RN/Flutter only) on this static web PWA — use `impeccable` or web UI skills instead.
 
 ## Commands
 ```powershell
