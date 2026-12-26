@@ -257,6 +257,58 @@ export function renderClassesView(mainEl, store, selectedId, options = {}) {
     return [...tiers.entries()].sort((a, b) => a[0] - b[0]);
   };
 
+  const getBranchArchetypeLines = (branch, visibleIds, minTier) => {
+    const lines = [];
+    const visitedRoots = new Set();
+
+    const walk = (id, path) => {
+      const h = store.heroById.get(id);
+      if (!h) return;
+      const nextPath = visibleIds.has(id) && h.tier >= minTier ? [...path, h] : path;
+      const kids = (store.heroChildrenById.get(id) || []).filter((cid) => store.heroById.has(cid));
+      const visibleKids = kids.filter((cid) => {
+        // Check if this subtree contains any visible node >= minTier
+        const stack = [cid];
+        const seen = new Set();
+        while (stack.length) {
+          const cur = stack.pop();
+          if (seen.has(cur)) continue;
+          seen.add(cur);
+          const ch = store.heroById.get(cur);
+          if (ch && visibleIds.has(cur) && ch.tier >= minTier) return true;
+          for (const k of store.heroChildrenById.get(cur) || []) stack.push(k);
+        }
+        return false;
+      });
+
+      if (visibleKids.length === 0) {
+        if (nextPath.length) {
+          lines.push(nextPath);
+        }
+        return;
+      }
+
+      for (const cid of visibleKids) {
+        walk(cid, nextPath);
+      }
+    };
+
+    for (const root of store.heroRootsByBranch.get(branch) || []) {
+      visitedRoots.add(root.id);
+      walk(root.id, []);
+    }
+
+    // Fallback for any branch hero not reached from roots
+    const covered = new Set(lines.flat().map((h) => h.id));
+    for (const h of store.heroes) {
+      if (h.branch === branch && visibleIds.has(h.id) && h.tier >= minTier && !covered.has(h.id)) {
+        lines.push([h]);
+      }
+    }
+
+    return lines;
+  };
+
   const computeStageLineage = (stageEl, focusId) => {
     if (!focusId || !stageEl.querySelector(`[data-entity-id="${CSS.escape(focusId)}"]`)) {
       return null;
@@ -269,7 +321,7 @@ export function renderClassesView(mainEl, store, selectedId, options = {}) {
 
   const drawStageConnectors = (stageEl) => {
     const svg = stageEl.querySelector('.lw-matrix-svg');
-    if (!svg) return;
+    if (!svg || stageEl.offsetParent === null) return;
     const cards = [...stageEl.querySelectorAll('.lw-matrix-card[data-entity-id]')];
     const stageRect = stageEl.getBoundingClientRect();
     const width = Math.ceil(stageEl.scrollWidth);
@@ -319,7 +371,7 @@ export function renderClassesView(mainEl, store, selectedId, options = {}) {
         const y1 = pRect.cy;
         const x2 = cRect.left;
         const y2 = cRect.cy;
-        const dx = Math.max(18, (x2 - x1) * 0.52);
+        const dx = Math.max(7, (x2 - x1) * 0.52);
         const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${(x1 + dx).toFixed(1)} ${y1.toFixed(1)}, ${(x2 - dx).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
 
         let kind = 'base';
@@ -340,8 +392,8 @@ export function renderClassesView(mainEl, store, selectedId, options = {}) {
         if (kind === 'ancestor' || kind === 'descendant') {
           activePaths.push(`<path class="lw-matrix-edge is-${kind}" d="${d}"/>`);
           activeDots.push(
-            `<circle class="lw-matrix-dot is-${kind}" cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="2.6"/>`,
-            `<circle class="lw-matrix-dot is-${kind}" cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="2.6"/>`
+            `<circle class="lw-matrix-dot is-${kind}" cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="2.2"/>`,
+            `<circle class="lw-matrix-dot is-${kind}" cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="2.2"/>`
           );
         } else {
           basePaths.push(`<path class="lw-matrix-edge is-${kind}" d="${d}"/>`);
@@ -352,8 +404,15 @@ export function renderClassesView(mainEl, store, selectedId, options = {}) {
     svg.innerHTML = basePaths.join('') + activePaths.join('') + activeDots.join('');
   };
 
+  const syncMobileSelection = () => {
+    resultsEl.querySelectorAll('.lw-arch-head[data-entity-id], .lw-arch-pill[data-entity-id]').forEach((el) => {
+      el.classList.toggle('is-selected', Boolean(activeSelectedId) && el.getAttribute('data-entity-id') === activeSelectedId);
+    });
+  };
+
   let redrawRaf = 0;
   const scheduleRedrawAll = () => {
+    syncMobileSelection();
     if (redrawRaf) cancelAnimationFrame(redrawRaf);
     redrawRaf = requestAnimationFrame(() => {
       redrawRaf = 0;
@@ -535,6 +594,7 @@ export function renderClassesView(mainEl, store, selectedId, options = {}) {
     for (const b of visBranches) {
       const tierCols = getBranchTierColumns(b, visibleIds, minTier);
       if (!tierCols.length) continue;
+      const archLines = getBranchArchetypeLines(b, visibleIds, minTier);
       const rootHero = store.branchRootHero.get(b);
       const branchMatchCount = store.heroes.filter((h) => h.branch === b && matchIds.has(h.id)).length;
       const branchTotal = store.branchCounts.get(b) || 0;
@@ -561,7 +621,7 @@ export function renderClassesView(mainEl, store, selectedId, options = {}) {
                     return `
                       <div class="lw-matrix-col${isT10Col ? ' is-t10-col' : ''}" data-tier="${tier}">
                         <div class="lw-matrix-col-head">
-                          <span class="lw-matrix-col-tier">${isT10Col ? 'T10 Rune' : `T${tier}`}</span>
+                          <span class="lw-matrix-col-tier">${isT10Col ? 'T10' : `T${tier}`}</span>
                           <span class="lw-matrix-col-count">${heroes.length}</span>
                         </div>
                         <div class="lw-matrix-col-body">
@@ -580,6 +640,17 @@ export function renderClassesView(mainEl, store, selectedId, options = {}) {
                   .join('')}
               </div>
             </div>
+          </div>
+          <div class="lw-arch-cards" data-branch-mobile="${esc(b)}">
+            ${archLines
+              .map((line) =>
+                renderArchetypeCard(line, store, {
+                  selectedId: activeSelectedId,
+                  matchIds,
+                  isFiltering: Boolean(q) || classState.runeOnly,
+                })
+              )
+              .join('')}
           </div>
         </section>`);
     }
@@ -720,14 +791,19 @@ export function renderClassesView(mainEl, store, selectedId, options = {}) {
       if (needsPaint) {
         paint();
       }
-      let card = resultsEl.querySelector(`.lw-matrix-card[data-entity-id="${CSS.escape(heroId)}"]`);
+      const isMobile = window.matchMedia && window.matchMedia('(max-width: 767px)').matches;
+      const findTarget = () =>
+        isMobile
+          ? resultsEl.querySelector(`.lw-arch-pill[data-entity-id="${CSS.escape(heroId)}"], .lw-arch-head[data-entity-id="${CSS.escape(heroId)}"]`)
+          : resultsEl.querySelector(`.lw-matrix-card[data-entity-id="${CSS.escape(heroId)}"]`);
+      let card = findTarget();
       if (!card && (classState.q || classState.runeOnly || classState.t910Only)) {
         classState.q = '';
         classState.runeOnly = false;
         classState.t910Only = false;
         qInput.value = '';
         paint();
-        card = resultsEl.querySelector(`.lw-matrix-card[data-entity-id="${CSS.escape(heroId)}"]`);
+        card = findTarget();
       }
       scheduleRedrawAll();
       if (card) {
@@ -751,12 +827,19 @@ export function focusHeroInClassesTree(mainEl, store, heroId, { pulse = true } =
   }
 }
 
+function buildHeroSkillTooltip(h, isT10) {
+  const parts = [`${h.name} (T${h.tier}${isT10 ? ' Rune' : ''})`];
+  if (h.activeSkill?.name) parts.push(`Active: ${h.activeSkill.name}`);
+  const passives = h.passiveSkills || [];
+  if (passives.length) parts.push(`Passive: ${passives.map((p) => p.name).join(', ')}`);
+  return parts.join('\n');
+}
+
 function renderMatrixCard(h, store, ctx) {
-  const childCount = (store.heroChildrenById.get(h.id) || []).length;
   const isT10 = h.tier === 10 || h.promotionType === 'PromotionRune';
   const isSel = h.id === ctx.selectedId;
   const isAncestorOnly = ctx.isFiltering && !ctx.matchIds.has(h.id);
-  const passives = h.passiveSkills || [];
+  const tooltip = buildHeroSkillTooltip(h, isT10);
   const cardClasses = [
     'lw-matrix-card',
     isT10 ? 'is-t10' : '',
@@ -767,43 +850,65 @@ function renderMatrixCard(h, store, ctx) {
     .join(' ');
 
   return `
-    <a class="${cardClasses}" href="#/classes/${encodeURIComponent(h.id)}" data-entity-id="${esc(h.id)}" data-tier="${h.tier}">
-      <div class="lw-matrix-card-top">
-        <span class="lw-sprite-well is-matrix">
-          <img class="lw-sprite" src="${esc(h.sprite)}" alt="${esc(h.name)}" loading="lazy">
-        </span>
-        <div class="lw-matrix-card-head">
-          <span class="lw-matrix-card-name">${esc(h.name)}</span>
-          <span class="lw-matrix-card-meta">
-            ${isT10 ? `<span class="lw-badge lw-badge-gold">Rune</span><span class="lw-badge lw-badge-muted">+1..+5</span>` : ''}
-            ${!isT10 && childCount > 0 ? `<span class="lw-matrix-next-n" title="${childCount} direct ${childCount === 1 ? 'promotion' : 'promotions'}">→ ${childCount}</span>` : ''}
-          </span>
-        </div>
-      </div>
-      ${
-        h.activeSkill?.name || passives.length
-          ? `<div class="lw-matrix-card-skills">
-              ${
-                h.activeSkill?.name
-                  ? `<span class="lw-skill-pill is-active" title="Active: ${esc(h.activeSkill.description || h.activeSkill.name)}"><span class="lw-skill-dot" aria-hidden="true"></span><span class="lw-skill-label">${esc(h.activeSkill.name)}</span></span>`
-                  : ''
-              }
-              ${passives
-                .slice(0, 1)
-                .map(
-                  (p) =>
-                    `<span class="lw-skill-pill is-passive" title="Passive: ${esc(p.description || p.name)}"><span class="lw-skill-dot" aria-hidden="true"></span><span class="lw-skill-label">${esc(p.name)}</span></span>`
-                )
-                .join('')}
-              ${
-                passives.length > 1
-                  ? `<span class="lw-skill-more" title="${esc(passives.slice(1).map((p) => p.name).join(', '))}">+${passives.length - 1}</span>`
-                  : ''
-              }
-            </div>`
-          : ''
-      }
+    <a class="${cardClasses}" href="#/classes/${encodeURIComponent(h.id)}" data-entity-id="${esc(h.id)}" data-tier="${h.tier}" title="${esc(tooltip)}">
+      <span class="lw-sprite-well is-matrix">
+        <img class="lw-sprite" src="${esc(h.sprite)}" alt="${esc(h.name)}" loading="lazy">
+      </span>
+      <span class="lw-matrix-card-name">${esc(h.name)}</span>
+      ${isT10 ? `<span class="lw-matrix-rune-tag">Rune</span>` : ''}
     </a>`;
+}
+
+function renderArchetypeCard(line, store, ctx) {
+  const endHero = line[line.length - 1];
+  const isT10 = endHero.tier === 10 || endHero.promotionType === 'PromotionRune';
+  const parentId = (endHero.promotesFrom || [])[0];
+  const parentHero = parentId ? store.heroById.get(parentId) : null;
+  const headSelected = endHero.id === ctx.selectedId;
+  const headTooltip = buildHeroSkillTooltip(endHero, isT10);
+
+  return `
+    <article class="lw-arch-card${isT10 ? ' is-t10' : ''}">
+      <a class="lw-arch-head${headSelected ? ' is-selected' : ''}" href="#/classes/${encodeURIComponent(endHero.id)}" data-entity-id="${esc(endHero.id)}" title="${esc(headTooltip)}">
+        <span class="lw-sprite-well is-arch">
+          <img class="lw-sprite" src="${esc(endHero.sprite)}" alt="${esc(endHero.name)}" loading="lazy">
+        </span>
+        <div class="lw-arch-head-info">
+          <div class="lw-arch-title-row">
+            <span class="lw-arch-name">${esc(endHero.name)}</span>
+            <span class="lw-tier-badge${isT10 ? ' is-t10' : ''}">${isT10 ? 'T10 Rune' : `T${endHero.tier}`}</span>
+          </div>
+          <div class="lw-arch-sub">
+            ${parentHero ? `T${parentHero.tier} ${esc(parentHero.name)} → T${endHero.tier}` : `${esc(endHero.branch)} · T${endHero.tier}`}
+            ${endHero.activeSkill?.name ? ` · ${esc(endHero.activeSkill.name)}` : ''}
+          </div>
+        </div>
+      </a>
+      <div class="lw-arch-lineage" aria-label="${esc(endHero.name)} promotion lineage">
+        ${line
+          .map((step) => {
+            const stepT10 = step.tier === 10 || step.promotionType === 'PromotionRune';
+            const stepSel = step.id === ctx.selectedId;
+            const stepMatch = ctx.isFiltering && ctx.matchIds.has(step.id);
+            const stepAncOnly = ctx.isFiltering && !ctx.matchIds.has(step.id);
+            const cls = [
+              'lw-arch-pill',
+              stepT10 ? 'is-t10' : '',
+              stepSel ? 'is-selected' : '',
+              stepMatch ? 'is-match' : '',
+              stepAncOnly ? 'is-ancestor-only' : '',
+            ]
+              .filter(Boolean)
+              .join(' ');
+            return `
+              <a class="${cls}" href="#/classes/${encodeURIComponent(step.id)}" data-entity-id="${esc(step.id)}" data-tier="${step.tier}" title="${esc(buildHeroSkillTooltip(step, stepT10))}">
+                <span class="lw-arch-pill-tier">T${step.tier}</span>
+                <span class="lw-arch-pill-name">${esc(step.name)}</span>
+              </a>`;
+          })
+          .join('')}
+      </div>
+    </article>`;
 }
 
 export function renderHeroDetail(store, heroId) {
