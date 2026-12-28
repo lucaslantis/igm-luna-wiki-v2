@@ -1,5 +1,21 @@
 # Changelog — Idle Guild Master LunaV2.1 Wiki
 
+## v1.8 — Scarlet Gear Restored & Playground Combat Upgrades
+
+### Items & Recipes
+- **Restored Scarlet Chain:** Re-added **Scarlet Strand**, **Scarlet Veil**, and **Scarlet Shroud** (and their crafting recipes) to Items & Recipes (`740` total / `725` browsable items, `392` recipes) and the Playground Medium Armor picker.
+
+### Doctrines & Combat Accuracy
+- **Knowledge Doctrine — Lore Master Fix:** Fixed **Lore Master** across both the Doctrines reference and Playground stat calculator to properly double equipped Accessory **HP, Constitution, Dexterity, and Intelligence** (matching in-game behavior).
+- **Ghost Knight Physical Damage Reduction:** Fixed **Massive Incorporeal Body** on both the **Ghost Knight** Hidden Hero and **Ghost Knight** enemy so incoming physical hits are reduced to `1` damage while magic damage, true damage, and damage-over-time effects apply normally.
+
+### Build & Combat Playground
+- **Expanded Enemy Waves (Up to 8):** Raised the Playground enemy wave cap from `4` to `8` enemies with responsive grid cards on desktop and mobile.
+- **Testing Dummy:** Added a Playground-only **Testing Dummy** (`1,000,000` HP, `1` damage, `0` physical/magic defense, zero status immunities) plus damage-per-turn readouts for build DPS testing.
+- **Single Shared Party Pet:** Replaced per-hero pet slots with one shared **Party Pet** panel so pet traits, darkness reduction, and turn actions apply once per party just like in-game (older exported build JSONs migrate automatically).
+
+---
+
 ## v1.7 — Warm Guild Ledger Redesign & Top Navigation
 
 ### Classes Tier Matrix

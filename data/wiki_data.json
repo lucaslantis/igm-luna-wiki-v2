@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "gameVersion": "LunaV2.1",
-  "generatedAt": "2026-12-24T10:00:07+00:00",
+  "generatedAt": "2026-12-28T04:18:15+00:00",
   "heroes": [
     {
       "id": "Footman",
@@ -22110,6 +22110,93 @@
       "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/SageJacket.java"
     },
     {
+      "id": "ScarletShroud",
+      "name": "Scarlet Shroud",
+      "note": "Armor — Medium Armor — +21% crit chance and dmg",
+      "category": "Armor",
+      "slot": "Medium Armor",
+      "rarity": "Standard",
+      "stats": {
+        "maxHp": 300,
+        "constitution": 50,
+        "dexterity": 40,
+        "criticalChance": 0.21,
+        "criticalDamage": 0.21
+      },
+      "effects": [
+        "+21% crit chance and dmg"
+      ],
+      "sellValue": 135000,
+      "description": "The legendary Veil, mechanically enhanced using the parts of the mysterious Machine. It autonomously helps the wearer in its movements in a deadly synergy.",
+      "sprite": "assets/scarlet_shroud.png",
+      "craftedFrom": [
+        {
+          "recipeId": "ScarletShroud",
+          "ingredients": [
+            {
+              "itemId": "ScarletVeil",
+              "name": "Scarlet Veil",
+              "qty": 1
+            },
+            {
+              "itemId": "MysteriousCog",
+              "name": "Mysterious Cog",
+              "qty": 5
+            }
+          ],
+          "craftingCost": 0,
+          "workshopReq": null
+        }
+      ],
+      "usedIn": [],
+      "droppedBy": [],
+      "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/ScarletShroud.java"
+    },
+    {
+      "id": "ScarletVeil",
+      "name": "Scarlet Veil",
+      "note": "Armor — Medium Armor — +18% crit chance",
+      "category": "Armor",
+      "slot": "Medium Armor",
+      "rarity": "Standard",
+      "stats": {
+        "maxHp": 270,
+        "constitution": 30,
+        "dexterity": 24,
+        "criticalChance": 0.18
+      },
+      "effects": [
+        "+18% crit chance"
+      ],
+      "sellValue": 80000,
+      "description": "Legends talk about unseen assassins wearing this Veil who were able to take over entire armies. Gifted from an ancient God to allow their worshippers to pursue its goals, only a few shreds of these artifacts exist by now, displaced all around the Realms.",
+      "sprite": "assets/scarlet_veil.png",
+      "craftedFrom": [
+        {
+          "recipeId": "ScarletVeil",
+          "ingredients": [
+            {
+              "itemId": "ScarletStrand",
+              "name": "Scarlet Strand",
+              "qty": 4
+            }
+          ],
+          "craftingCost": 0,
+          "workshopReq": null
+        }
+      ],
+      "usedIn": [
+        {
+          "recipeId": "ScarletShroud",
+          "outputItemId": "ScarletShroud",
+          "outputName": "Scarlet Shroud",
+          "qtyNeeded": 1
+        }
+      ],
+      "droppedBy": [],
+      "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/ScarletVeil.java"
+    },
+    {
       "id": "SerpentFleece",
       "name": "Serpent Fleece",
       "note": "Armor — Medium Armor — +20% dodge; 3× dmg; Stun self on attack",
@@ -35530,6 +35617,12 @@
           "qtyNeeded": 3
         },
         {
+          "recipeId": "ScarletShroud",
+          "outputItemId": "ScarletShroud",
+          "outputName": "Scarlet Shroud",
+          "qtyNeeded": 5
+        },
+        {
           "recipeId": "Sha",
           "outputItemId": "Sha",
           "outputName": "Sha",
@@ -37233,6 +37326,30 @@
         }
       ],
       "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/Scanner.java"
+    },
+    {
+      "id": "ScarletStrand",
+      "name": "Scarlet Strand",
+      "note": "Material — Gift from an ancient divine force to its worshippers. Only a few exemplars are known to exist, and their strength and quality is legendary.",
+      "category": "Material",
+      "slot": "Material",
+      "rarity": "Standard",
+      "stats": {},
+      "effects": [],
+      "sellValue": 20000,
+      "description": "Gift from an ancient divine force to its worshippers. Only a few exemplars are known to exist, and their strength and quality is legendary.",
+      "sprite": "assets/scarlet_strand.png",
+      "craftedFrom": [],
+      "usedIn": [
+        {
+          "recipeId": "ScarletVeil",
+          "outputItemId": "ScarletVeil",
+          "outputName": "Scarlet Veil",
+          "qtyNeeded": 4
+        }
+      ],
+      "droppedBy": [],
+      "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/ScarletStrand.java"
     },
     {
       "id": "ScrapMetal",
@@ -54070,6 +54187,47 @@
       "sourceFile": "15_items_core_recipes_and_luna_hooks.md::storage/data/items/Recipes.java"
     },
     {
+      "id": "ScarletShroud",
+      "name": "Scarlet Shroud",
+      "outputItemId": "ScarletShroud",
+      "outputName": "Scarlet Shroud",
+      "ingredients": [
+        {
+          "itemId": "ScarletVeil",
+          "name": "Scarlet Veil",
+          "qty": 1
+        },
+        {
+          "itemId": "MysteriousCog",
+          "name": "Mysterious Cog",
+          "qty": 5
+        }
+      ],
+      "craftingCost": 0,
+      "workshopReq": null,
+      "sprite": "assets/scarlet_shroud.png",
+      "note": "1x Scarlet Veil, 5x Mysterious Cog",
+      "sourceFile": "15_items_core_recipes_and_luna_hooks.md::storage/data/items/Recipes.java"
+    },
+    {
+      "id": "ScarletVeil",
+      "name": "Scarlet Veil",
+      "outputItemId": "ScarletVeil",
+      "outputName": "Scarlet Veil",
+      "ingredients": [
+        {
+          "itemId": "ScarletStrand",
+          "name": "Scarlet Strand",
+          "qty": 4
+        }
+      ],
+      "craftingCost": 0,
+      "workshopReq": null,
+      "sprite": "assets/scarlet_veil.png",
+      "note": "4x Scarlet Strand",
+      "sourceFile": "15_items_core_recipes_and_luna_hooks.md::storage/data/items/Recipes.java"
+    },
+    {
       "id": "Scimitar",
       "name": "Scimitar",
       "outputItemId": "Scimitar",
@@ -70774,7 +70932,7 @@
             "stringKey": "doctrine_ability_lore_master",
             "name": "Lore Master",
             "description": "Accessories grant double HP, Constitution, Dexterity, Intelligence.",
-            "effectSummary": "Accessories grant double Defense (PDef) and Magic Defense (MDef). (max Lv.1)",
+            "effectSummary": "Accessories grant double HP, Constitution, Dexterity, Intelligence. (max Lv.1)",
             "pointCost": 10,
             "increasePerLevel": 100,
             "formatMode": 0,
@@ -71122,7 +71280,7 @@
         "stringKey": "doctrine_ability_lore_master",
         "name": "Lore Master",
         "description": "Accessories grant double HP, Constitution, Dexterity, Intelligence.",
-        "effectSummary": "Accessories grant double Defense (PDef) and Magic Defense (MDef). (max Lv.1)",
+        "effectSummary": "Accessories grant double HP, Constitution, Dexterity, Intelligence. (max Lv.1)",
         "pointCost": 10,
         "increasePerLevel": 100,
         "formatMode": 0,
@@ -72569,7 +72727,7 @@
         "abilityId": "LORE_MASTER",
         "kind": "description",
         "description": "Accessories grant double HP, Constitution, Dexterity, Intelligence.",
-        "effectSummary": "Accessories grant double Defense (PDef) and Magic Defense (MDef). (max Lv.1)",
+        "effectSummary": "Accessories grant double HP, Constitution, Dexterity, Intelligence. (max Lv.1)",
         "pointCost": 10,
         "increasePerLevel": 100,
         "maxLevel": 1,
@@ -72586,7 +72744,7 @@
         "abilityId": "LORE_MASTER",
         "kind": "name",
         "description": "Accessories grant double HP, Constitution, Dexterity, Intelligence.",
-        "effectSummary": "Accessories grant double Defense (PDef) and Magic Defense (MDef). (max Lv.1)",
+        "effectSummary": "Accessories grant double HP, Constitution, Dexterity, Intelligence. (max Lv.1)",
         "pointCost": 10,
         "increasePerLevel": 100,
         "maxLevel": 1,

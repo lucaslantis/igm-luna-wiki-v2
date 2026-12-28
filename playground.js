@@ -113,16 +113,97 @@ const PG_ARMOR_TYPE_MAP = {
   'HEAVY ARMOR': 'Heavy Armor', 'MEDIUM ARMOR': 'Medium Armor', 'LIGHT ARMOR': 'Light Armor', NONE: 'None'
 };
 
-const PG_PET_TRAITS = {
-  HEALER:       { name: 'Healer',       desc: 'Heals lowest-HP ally for 1 + 0.2 × Lv each turn' },
-  FIGHTER:      { name: 'Fighter',      desc: 'Strikes a random enemy for 1 + 0.5 × Lv each turn' },
-  BARRIER:      { name: 'Protective',   desc: 'Grants round(1 + 0.1 × Lv) shield to an ally each turn' },
-  LIFESTEAL:    { name: 'Bloodthirsty', desc: '+0.15% × Lv lifesteal for party' },
-  REGENERATION: { name: 'Soothing',     desc: 'Restores round(1 + 0.3 × Lv) HP to party each turn' },
-  SAVAGE:       { name: 'Savage',       desc: '+0.3% × Lv critical damage for party' },
-  BRIGHT:       { name: 'Bright',       desc: 'Reduces darkness by round(1 + 0.5 × Lv)' },
-  DECOY:        { name: 'Decoy',        desc: '1% × Lv chance to intercept an enemy attack' }
+const PG_MAX_ENEMIES = 8;
+const PG_TESTING_DUMMY_ID = '__TESTING_DUMMY__';
+const PG_TESTING_DUMMY_DEF = {
+  id: PG_TESTING_DUMMY_ID,
+  name: 'Testing Dummy',
+  sprite: '',
+  isBoss: false,
+  isDummy: true,
+  stats: {
+    maxHp: 1000000,
+    constitution: 10,
+    dexterity: 1,
+    intelligence: 1,
+    defense: 0,
+    magicDefense: 0,
+    minDamage: 1,
+    maxDamage: 1,
+    isMagic: false,
+    threat: 1,
+    immunityToStatus: 0,
+    regeneration: 0
+  }
 };
+
+function pgIsValidEnemyId(id) {
+  return id === PG_TESTING_DUMMY_ID || byId.enemy.has(id);
+}
+
+function pgGetEnemyEntry(id) {
+  return id === PG_TESTING_DUMMY_ID ? PG_TESTING_DUMMY_DEF : (byId.enemy.get(id) || null);
+}
+
+const PG_PET_TRAITS = {
+  HEALER:       { name: 'Healer',       desc: 'Heals lowest-HP ally for 1 + 0.2 × Lv once per turn' },
+  FIGHTER:      { name: 'Fighter',      desc: 'Strikes a random enemy for 1 + 0.5 × Lv phys dmg once per turn' },
+  BARRIER:      { name: 'Protective',   desc: 'Grants round(1 + 0.1 × Lv) shield to an ally once per turn' },
+  LIFESTEAL:    { name: 'Bloodthirsty', desc: '+0.15% × Lv lifesteal for party' },
+  REGENERATION: { name: 'Soothing',     desc: 'Restores round(1 + 0.3 × Lv) HP to party once per turn' },
+  SAVAGE:       { name: 'Savage',       desc: '+0.3% × Lv critical damage for party' },
+  BRIGHT:       { name: 'Bright',       desc: 'Reduces area darkness by round(1 + 0.5 × Lv) once for party' },
+  DECOY:        { name: 'Decoy',        desc: '1% × Lv chance to intercept an enemy attack on the party' }
+};
+
+function pgNormalizePartyPet(rawState, rawHeroes) {
+  const validPetId = (v) => (typeof v === 'string' && v && (!byId.pet.size || byId.pet.has(v))) ? v : '';
+  const validPetTrait = (v) => (typeof v === 'string' && Object.prototype.hasOwnProperty.call(PG_PET_TRAITS, v)) ? v : '';
+  const clampLv = (v) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.max(1, Math.min(100, Math.trunc(n))) : 50;
+  };
+  let src = rawState && typeof rawState === 'object' ? rawState : {};
+  const hasTopPetField = Object.prototype.hasOwnProperty.call(src, 'petId');
+  if (!hasTopPetField && Array.isArray(rawHeroes)) {
+    const priorHero = rawHeroes.find(h => h && typeof h === 'object' && validPetId(h.petId));
+    if (priorHero) src = priorHero;
+  }
+  const petId = validPetId(src.petId);
+  return {
+    petId,
+    petLevel: clampLv(src.petLevel),
+    petTrait1: petId ? validPetTrait(src.petTrait1) : '',
+    petTrait2: petId ? validPetTrait(src.petTrait2) : ''
+  };
+}
+
+function pgBuildPartyPetSpec(petCfg) {
+  if (!petCfg || !petCfg.petId) return null;
+  const pet = byId.pet.get(petCfg.petId);
+  if (!pet) return null;
+  const level = Math.max(1, Math.min(100, Number(petCfg.petLevel) || 50));
+  const traits = [];
+  if (petCfg.petTrait1 && PG_PET_TRAITS[petCfg.petTrait1]) traits.push({ id: petCfg.petTrait1, lv: level });
+  if (petCfg.petTrait2 && PG_PET_TRAITS[petCfg.petTrait2]) traits.push({ id: petCfg.petTrait2, lv: Math.max(1, Math.round(level * 0.5)) });
+  let darknessReduction = 0, lifesteal = 0, critDamage = 0;
+  for (const pt of traits) {
+    if (pt.id === 'BRIGHT') darknessReduction += Math.round(1 + 0.5 * pt.lv);
+    if (pt.id === 'LIFESTEAL') lifesteal += 0.0015 * pt.lv;
+    if (pt.id === 'SAVAGE') critDamage += 0.003 * pt.lv;
+  }
+  return {
+    pet,
+    petId: pet.id,
+    name: pet.name,
+    sprite: pet.sprite,
+    level,
+    traits,
+    darknessReduction,
+    lifesteal,
+    critDamage
+  };
+}
 
 const PG_DOCTRINE_STAT_MAP = {
   IMPROVED_HEALTH:         { stat: 'maxHp' },
@@ -283,9 +364,13 @@ function pgSaveSetupToStorage() {
   if (!pgState) return false;
   try {
     const payload = {
-      v: 1,
+      v: 2,
       heroes: pgState.heroes,
       enemies: pgState.enemies,
+      petId: pgState.petId || '',
+      petLevel: Number(pgState.petLevel || 50),
+      petTrait1: pgState.petTrait1 || '',
+      petTrait2: pgState.petTrait2 || '',
       dungeonPreset: pgState.dungeonPreset || '',
       darkness: Number(pgState.darkness || 0),
       seed: Number(pgState.seed || 1337)
@@ -303,12 +388,17 @@ function pgLoadSetupFromStorage() {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || !Array.isArray(parsed.heroes) || !Array.isArray(parsed.enemies)) return null;
+    const pet = pgNormalizePartyPet(parsed, parsed.heroes);
     const validHeroes = parsed.heroes.slice(0, 4).filter(h => h && pgFindHero(h.heroId)).map(pgNormalizeHeroSlot);
-    const validEnemies = parsed.enemies.slice(0, 4).filter(e => e && byId.enemy.has(e.enemyId));
+    const validEnemies = parsed.enemies.slice(0, PG_MAX_ENEMIES).filter(e => e && pgIsValidEnemyId(e.enemyId));
     if (!validHeroes.length || !validEnemies.length) return null;
     return {
       heroes: validHeroes,
       enemies: validEnemies,
+      petId: pet.petId,
+      petLevel: pet.petLevel,
+      petTrait1: pet.petTrait1,
+      petTrait2: pet.petTrait2,
       dungeonPreset: String(parsed.dungeonPreset || ''),
       darkness: Math.max(0, Math.min(100, Number(parsed.darkness) || 0)),
       seed: Number(parsed.seed) || 1337
@@ -506,7 +596,14 @@ function pgEnsureStyles() {
     .pg-gear-opt-top b{font-size:13px;color:var(--text-primary)}
     .pg-gear-opt-stats{font-size:11px;color:var(--accent-amber);margin-top:2px;line-height:1.3}
     .pg-gear-opt-desc{font-size:11px;color:var(--text-muted);margin-top:2px;line-height:1.32}
-    @media(max-width:960px){.pg-grid,.pg-battle-units{grid-template-columns:1fr}.pg-summary{grid-template-columns:repeat(2,1fr)}.pg-doc-nodes{grid-template-columns:1fr}}
+    .pg-enemy-grid{display:grid;grid-template-columns:1fr;gap:8px}
+    .pg-enemy-grid.dense{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .pg-enemy-grid .pg-slot{margin-bottom:0}
+    .pg-pet-card{background:var(--bg-panel-alt);border:1px solid var(--accent-gold-line);border-radius:11px;padding:11px;margin-bottom:10px}
+    .pg-pet-summary{font-size:11px;color:var(--text-secondary);margin-top:6px;line-height:1.35}
+    .pg-wave-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    @media(max-width:960px){.pg-grid,.pg-battle-units,.pg-enemy-grid.dense{grid-template-columns:1fr}.pg-summary{grid-template-columns:repeat(2,1fr)}.pg-doc-nodes{grid-template-columns:1fr}}
+    @media(max-width:767px){.pg-btn,.pg-field select,.pg-field input[type="number"],.pg-gear-btn{min-height:44px}.pg-head-actions,.pg-bar,.pg-wave-actions,.pg-slot-head{gap:8px}.pg-row,.pg-row3{grid-template-columns:1fr}.pg-root{overflow-x:hidden}}
   `;
   document.head.appendChild(st);
 }
@@ -561,11 +658,7 @@ function pgCreateHeroSlot(heroId) {
     acc1Id: '',
     acc2Id: '',
     doctrines: [{ id: '', ranks: {} }, { id: '', ranks: {} }],
-    docOpen: false,
-    petId: '',
-    petLevel: 50,
-    petTrait1: '',
-    petTrait2: ''
+    docOpen: false
   };
 }
 
@@ -612,8 +705,6 @@ function pgNormalizeHeroSlot(raw) {
   const maxLv = Number((ascRank > 0 ? ascList[ascRank - 1]?.maxLevel : null) || hero?.baseStats?.maxLevel || 45);
   const rawLv = Number(rawObj.level);
   const level = Number.isFinite(rawLv) ? Math.max(1, Math.min(Math.trunc(rawLv), maxLv)) : maxLv;
-  const rawPetLv = Number(rawObj.petLevel);
-  const petLevel = Number.isFinite(rawPetLv) ? Math.max(1, Math.min(100, Math.trunc(rawPetLv))) : 50;
   const budget = pgDoctrinePointBudget(level, maxLv);
 
   let doctrines;
@@ -638,8 +729,6 @@ function pgNormalizeHeroSlot(raw) {
   }
 
   const validItemId = (v) => (typeof v === 'string' && (!byId.item.size || byId.item.has(v))) ? v : '';
-  const validPetId = (v) => (typeof v === 'string' && (!byId.pet.size || byId.pet.has(v))) ? v : '';
-  const validPetTrait = (v) => (typeof v === 'string' && Object.prototype.hasOwnProperty.call(PG_PET_TRAITS, v)) ? v : '';
 
   const slot = {
     heroId: base.heroId,
@@ -653,11 +742,7 @@ function pgNormalizeHeroSlot(raw) {
     acc1Id: validItemId(rawObj.acc1Id),
     acc2Id: validItemId(rawObj.acc2Id),
     doctrines,
-    docOpen: Boolean(rawObj.docOpen),
-    petId: validPetId(rawObj.petId),
-    petLevel,
-    petTrait1: validPetTrait(rawObj.petTrait1),
-    petTrait2: validPetTrait(rawObj.petTrait2)
+    docOpen: Boolean(rawObj.docOpen)
   };
 
   // Backward-compatible Trait validation & Hidden Hero fixed traits
@@ -697,6 +782,10 @@ function pgInitState() {
     pgState = {
       heroes: saved.heroes,
       enemies: saved.enemies,
+      petId: saved.petId || '',
+      petLevel: saved.petLevel || 50,
+      petTrait1: saved.petTrait1 || '',
+      petTrait2: saved.petTrait2 || '',
       dungeonPreset: saved.dungeonPreset,
       darkness: saved.darkness,
       seed: saved.seed,
@@ -726,6 +815,10 @@ function pgInitState() {
       ...(defaultHero2 && defaultHero2.id !== defaultHero?.id ? [pgCreateHeroSlot(defaultHero2.id)] : [])
     ],
     enemies: initEnemies,
+    petId: '',
+    petLevel: 50,
+    petTrait1: '',
+    petTrait2: '',
     dungeonPreset: firstDungeon ? firstDungeon.id : '',
     darkness: firstDungeon ? Number(firstDungeon.darkness || 0) : 0,
     seed: 1337,
@@ -750,7 +843,7 @@ function pgDoctrineBonuses(slot, maxSlots) {
     criticalChance: 0, criticalDamage: 0, flatDodge: 0,
     lifesteal: 0, healingModifier: 0, immunityToStatus: 0,
     armorIgnore: 0,
-    doubleAccDef: false, ragebound: false, eyeForAnEye: false, beatTheOdds: false,
+    doubleAccCore: false, ragebound: false, eyeForAnEye: false, beatTheOdds: false,
     unscripted: []
   };
   const docs = slot?.doctrines || [];
@@ -767,7 +860,7 @@ function pgDoctrineBonuses(slot, maxSlots) {
         const val = Number(ab.increasePerLevel || 0) * rank * (map.scale || 1);
         out[map.stat] = (out[map.stat] || 0) + val;
       } else if (ab.id === 'LORE_MASTER') {
-        out.doubleAccDef = true;
+        out.doubleAccCore = true;
       } else if (ab.id === 'RAGEBOUND') {
         out.ragebound = true;
       } else if (ab.id === 'EYE_FOR_AN_EYE') {
@@ -782,7 +875,7 @@ function pgDoctrineBonuses(slot, maxSlots) {
   return out;
 }
 
-function pgComputeHeroStats(slot) {
+function pgComputeHeroStats(slot, partyPetSpec = null) {
   const hero = pgFindHero(slot.heroId);
   if (!hero) return null;
   const bs = hero.baseStats || {};
@@ -837,13 +930,15 @@ function pgComputeHeroStats(slot) {
   for (const it of gear) {
     const s = it.stats || {};
     const fx = pgItemFx(it.id);
-    const defMult = (doc.doubleAccDef && it.category === 'Accessory') ? 2 : 1;
-    gHp += Number(s.maxHp || 0);
-    gCon += Number(s.constitution || 0);
-    gDex += Number(s.dexterity || 0);
-    gInt += Number(s.intelligence || 0);
-    gDef += Number(s.defense || 0) * defMult;
-    gMDef += Number(s.magicDefense || 0) * defMult;
+    // Verified in classes6.dex (Adventurer$EquipmentView.stat pc 175-185):
+    // LORE_MASTER doubles Accessory HP, CON, DEX, INT (indices 0..3), NOT Def/MDef (4..5).
+    const accCoreMult = (doc.doubleAccCore && it.category === 'Accessory') ? 2 : 1;
+    gHp += Number(s.maxHp || 0) * accCoreMult;
+    gCon += Number(s.constitution || 0) * accCoreMult;
+    gDex += Number(s.dexterity || 0) * accCoreMult;
+    gInt += Number(s.intelligence || 0) * accCoreMult;
+    gDef += Number(s.defense || 0);
+    gMDef += Number(s.magicDefense || 0);
     gCrit += Number(s.criticalChance || 0);
     gCritDmg += Number(s.criticalDamage || 0);
     gDodge += Number(s.flatDodgeChance || 0);
@@ -958,18 +1053,11 @@ function pgComputeHeroStats(slot) {
     if (t2.loneWolf) loneWolf = true;
   }
 
-  // Pet bonuses
-  const pet = slot.petId ? byId.pet.get(slot.petId) : null;
-  const petLv = Math.max(1, Math.min(100, Number(slot.petLevel) || 50));
-  const petTraits = [];
-  if (pet) {
-    if (slot.petTrait1 && PG_PET_TRAITS[slot.petTrait1]) petTraits.push({ id: slot.petTrait1, lv: petLv });
-    if (slot.petTrait2 && PG_PET_TRAITS[slot.petTrait2]) petTraits.push({ id: slot.petTrait2, lv: Math.max(1, Math.round(petLv * 0.5)) });
-    for (const pt of petTraits) {
-      if (pt.id === 'SAVAGE') gCritDmg += 0.003 * pt.lv;
-      if (pt.id === 'LIFESTEAL') gLifesteal += 0.0015 * pt.lv;
-      if (pt.id === 'BRIGHT') gDarkRed += Math.round(1 + 0.5 * pt.lv);
-    }
+  // Single shared Party Pet passive bonuses (BRIGHT is applied once at party level in combat/hit calc)
+  const effectivePartyPet = partyPetSpec || (pgState ? pgBuildPartyPetSpec(pgState) : null);
+  if (effectivePartyPet) {
+    gCritDmg += effectivePartyPet.critDamage || 0;
+    gLifesteal += effectivePartyPet.lifesteal || 0;
   }
 
   // Extracted class flags & passive/active definitions (playground_skills.js)
@@ -1116,13 +1204,14 @@ function pgComputeHeroStats(slot) {
     activeSkill: hero.activeSkill || null,
     activeMeta,
     passiveMeta,
-    pet, petTraits,
+    massiveIncorporeal: Boolean(passiveMeta?.physicalDamageCap === 1 || hero.id === 'HiddenGhostKnight'),
+    incorporeal: false,
     fallbacks
   };
 }
 
 function pgComputeEnemyStats(enemyId) {
-  const e = byId.enemy.get(enemyId);
+  const e = pgGetEnemyEntry(enemyId);
   if (!e) return null;
   const s = e.stats || {};
   const isMagic = Boolean(s.isMagic);
@@ -1135,9 +1224,9 @@ function pgComputeEnemyStats(enemyId) {
   const minDamage = Math.max(1, Number(s.minDamage || 1));
   const maxDamage = Math.max(minDamage, Number(s.maxDamage || minDamage));
   const critStat = isMagic ? intel : dex;
-  const critChance = Math.min(0.40, critStat * 0.004);
+  const critChance = e.isDummy ? 0 : Math.min(0.40, critStat * 0.004);
   const critDamage = Number(s.criticalDamage || 2.0);
-  const manaPerTurn = Math.min(60, Math.floor(intel / 10) + 10);
+  const manaPerTurn = e.isDummy ? 0 : Math.min(60, Math.floor(intel / 10) + 10);
   const activeMeta = pgResolveActiveSkill(e.activeSkill);
   return {
     id: e.id,
@@ -1145,6 +1234,7 @@ function pgComputeEnemyStats(enemyId) {
     sprite: e.sprite,
     isHero: false,
     isBoss: Boolean(e.isBoss),
+    isDummy: Boolean(e.isDummy),
     maxHp, constitution: con, dexterity: dex, intelligence: intel,
     defense: def, magicDefense: mdef,
     minDamage, maxDamage, isMagic,
@@ -1154,9 +1244,10 @@ function pgComputeEnemyStats(enemyId) {
     regenFlat: Number(s.regeneration || 0),
     alwaysHits: false, initiative: false,
     immunityToStatus: Number(s.immunityToStatus || 0),
+    massiveIncorporeal: e.id === 'GhostKnightEnemy',
+    incorporeal: e.id === 'WillOWisp',
     activeSkill: e.activeSkill || null,
     activeMeta,
-    pet: null, petTraits: [],
     fallbacks: activeMeta.isFallback && e.activeSkill ? [`Enemy Active: ${e.activeSkill.name}`] : []
   };
 }
@@ -1569,11 +1660,11 @@ function pgDealHit(attacker, defender, mult, isMagic, opts, ctx, allowDeadAttack
   if (!defender || !defender.alive || (!attacker.alive && !allowDeadAttacker)) return 0;
   const { rng, log, recordLog, localDarkness } = ctx;
 
-  // Decoy pet check (when enemy attacks hero)
-  if (!attacker.isHero && defender.isHero && defender.petTraits) {
-    const decoy = defender.petTraits.find(t => t.id === 'DECOY');
+  // Decoy pet check (single shared party pet when enemy attacks hero)
+  if (!attacker.isHero && defender.isHero && ctx.partyPet?.traits?.length) {
+    const decoy = ctx.partyPet.traits.find(t => t.id === 'DECOY');
     if (decoy && rng() < Math.min(0.95, 0.01 * decoy.lv)) {
-      if (recordLog) log.push({ cls: 'pg-log-dodge', text: `  ↳ ${defender.label}'s Decoy pet intercepts ${attacker.label}'s attack!` });
+      if (recordLog) log.push({ cls: 'pg-log-dodge', text: `  ↳ Party Pet (${ctx.partyPet.name}) [Decoy] intercepts ${attacker.label}'s attack on ${defender.label}!` });
       return 0;
     }
   }
@@ -1685,7 +1776,12 @@ function pgDealHit(attacker, defender, mult, isMagic, opts, ctx, allowDeadAttack
 
   // Defense mitigation
   const totalIgnore = Math.min(1, (opts.ignoreDef || 0) + (attacker.armorIgnore || 0));
-  let dmg = pgMitigateDamage(raw, defender, isMagic, totalIgnore);
+  let dmg = opts.isTrueDamage ? Math.max(1, Math.round(raw)) : pgMitigateDamage(raw, defender, isMagic, totalIgnore);
+
+  // PASSIVE_INCORPOREAL (03 L922-924): physical damageAfterArmor = 1.0 before incoming multipliers (does not clamp magic/true/DoTs)
+  if (!isMagic && !opts.isTrueDamage && defender.incorporeal) {
+    dmg = 1;
+  }
 
   // Incoming damage modifiers
   if (defender.statuses?.EXALT) dmg = Math.round(dmg * 0.75);
@@ -1699,6 +1795,12 @@ function pgDealHit(attacker, defender, mult, isMagic, opts, ctx, allowDeadAttack
     dmg += defender.statuses.BLEED.stacks;
   }
   dmg = Math.max(1, dmg);
+
+  // PASSIVE_HIDDEN_MASSIVE_INCORPOREAL_BODY (03 L940-946): all incoming physical damage is unconditionally reduced to 1
+  // (never clamps magic hits, true damage, or DoTs/Thorns/Decay which bypass pgDealHit)
+  if (!isMagic && !opts.isTrueDamage && defender.massiveIncorporeal) {
+    dmg = 1;
+  }
 
   // Wake SLEEP on hit
   if (defender.statuses?.SLEEP) {
@@ -2195,7 +2297,9 @@ function pgSimulateFight(partySpecs, enemySpecs, opts = {}) {
   const maxTurns = opts.maxTurns || 200;
   const log = [];
 
-  const totalDarkRed = partySpecs.reduce((s, h) => s + (h.darknessReduction || 0), 0);
+  const partyPet = opts.partyPet || null;
+  const petDarkRed = Number(partyPet?.darknessReduction || 0);
+  const totalDarkRed = partySpecs.reduce((s, h) => s + (h.darknessReduction || 0), 0) + petDarkRed;
   const localDarkness = Math.max(0, Number(opts.darkness || 0) - totalDarkRed);
 
   const mkUnit = (spec, idx, side) => ({
@@ -2219,7 +2323,8 @@ function pgSimulateFight(partySpecs, enemySpecs, opts = {}) {
   const allUnits = [...heroes, ...enemies];
   allUnits.sort((a, b) => (Number(b.initiative) - Number(a.initiative)) || (b.dexterity - a.dexterity));
 
-  const ctx = { rng, log, recordLog, localDarkness, heroes, enemies, actedThisTurn: new Set() };
+  const petStats = { actions: 0, dmgDealt: 0, healingDone: 0 };
+  const ctx = { rng, log, recordLog, localDarkness, heroes, enemies, partyPet, petStats, actedThisTurn: new Set() };
   // Battle-start triggers: FORTIFIED (09a L1684) & HornOfTheCaller (LunaCombatItem.onCombatStart)
   for (const h of heroes) {
     if (h.startShieldPct > 0) {
@@ -2555,31 +2660,6 @@ function pgSimulateFight(partySpecs, enemySpecs, opts = {}) {
             }
           }
         }
-
-        // Pet end-of-turn triggers
-        if (unit.isHero && unit.petTraits && unit.petTraits.length) {
-          for (const pt of unit.petTraits) {
-            if (pt.id === 'HEALER') {
-              const low = allies.filter(x => x.alive).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
-              if (low) pgHealUnit(unit, low, Math.round(1 + 0.2 * pt.lv), ctx, 'Pet: Healer');
-            } else if (pt.id === 'REGENERATION') {
-              const amt = Math.round(1 + 0.3 * pt.lv);
-              for (const a of allies.filter(x => x.alive)) a.hp = Math.min(a.maxHp, a.hp + amt);
-            } else if (pt.id === 'BARRIER') {
-              const low = allies.filter(x => x.alive).sort((a, b) => a.hp - b.hp)[0];
-              if (low) low.shield += Math.round(1 + 0.1 * pt.lv);
-            } else if (pt.id === 'FIGHTER') {
-              const foe = pgPickSingleEnemy(unit, foes, 'random', rng);
-              if (foe) {
-                const pd = Math.max(1, Math.round(1 + 0.5 * pt.lv));
-                foe.hp = Math.max(0, foe.hp - pd);
-                unit.dmgDealt += pd;
-                foe.dmgTaken += pd;
-                if (foe.hp <= 0) { foe.alive = false; pgHandleUnitDeath(foe, unit, allies, foes, ctx); }
-              }
-            }
-          }
-        }
       }
 
       // End-of-turn FEEBLE_TETHER check
@@ -2613,6 +2693,67 @@ function pgSimulateFight(partySpecs, enemySpecs, opts = {}) {
         }
       }
     }
+
+    // Single shared Party Pet end-of-round actions (fires once per party per turn, not per hero)
+    if (partyPet && partyPet.traits.length && heroes.some(u => u.alive) && enemies.some(u => u.alive)) {
+      const petActor = { label: `Party Pet (${partyPet.name})`, healingModifier: 1, healingDone: 0 };
+      for (const pt of partyPet.traits) {
+        const livingHeroes = heroes.filter(x => x.alive);
+        const livingEnemies = enemies.filter(x => x.alive);
+        if (!livingHeroes.length || !livingEnemies.length) break;
+        if (pt.id === 'HEALER') {
+          const low = livingHeroes.slice().sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
+          if (low && low.hp < low.maxHp) {
+            const healed = pgHealUnit(petActor, low, Math.round(1 + 0.2 * pt.lv), ctx, 'Pet: Healer');
+            petStats.actions++;
+            petStats.healingDone += healed;
+          }
+        } else if (pt.id === 'REGENERATION') {
+          const amt = Math.round(1 + 0.3 * pt.lv);
+          let totalRegen = 0;
+          for (const a of livingHeroes) {
+            if (a.statuses?.BLOODFLAME) continue;
+            const actual = Math.min(a.maxHp - a.hp, amt);
+            a.hp += actual;
+            totalRegen += actual;
+          }
+          petStats.actions++;
+          petStats.healingDone += totalRegen;
+          if (recordLog && totalRegen > 0) log.push({ cls: 'pg-log-heal', text: `  • ${petActor.label} [Soothing] restores ${amt} HP to living allies.` });
+        } else if (pt.id === 'BARRIER') {
+          const low = livingHeroes.slice().sort((a, b) => a.hp - b.hp)[0];
+          if (low) {
+            const sh = Math.round(1 + 0.1 * pt.lv);
+            low.shield += sh;
+            petStats.actions++;
+            if (recordLog) log.push({ cls: 'pg-log-heal', text: `  • ${petActor.label} [Protective] grants +${sh} shield to ${low.label}.` });
+          }
+        } else if (pt.id === 'FIGHTER') {
+          const foe = pgPickSingleEnemy(livingHeroes[0], livingEnemies, 'random', rng);
+          if (foe) {
+            const rawPd = Math.max(1, Math.round(1 + 0.5 * pt.lv));
+            let pd = pgMitigateDamage(rawPd, foe, false, 0);
+            if (foe.incorporeal || foe.massiveIncorporeal) pd = 1;
+            let absorbed = 0;
+            if (foe.shield > 0) {
+              absorbed = Math.min(foe.shield, pd);
+              foe.shield -= absorbed;
+              pd -= absorbed;
+            }
+            const totalPd = pd + absorbed;
+            foe.hp = Math.max(0, foe.hp - pd);
+            foe.dmgTaken += pd;
+            petStats.actions++;
+            petStats.dmgDealt += totalPd;
+            if (recordLog) log.push({ cls: 'pg-log-passive', text: `  • ${petActor.label} [Fighter] hits ${foe.label} for ${pd}${absorbed ? ` (${absorbed} shielded)` : ''} (${foe.hp}/${foe.maxHp} HP)` });
+            if (foe.hp <= 0) {
+              foe.alive = false;
+              pgHandleUnitDeath(foe, livingHeroes[0], heroes, enemies, ctx);
+            }
+          }
+        }
+      }
+    }
   }
 
   const partyAlive = heroes.some(u => u.alive);
@@ -2630,6 +2771,7 @@ function pgSimulateFight(partySpecs, enemySpecs, opts = {}) {
     turns: turn,
     localDarkness,
     log,
+    petStats,
     heroes: heroes.map(pgSnapshotUnit),
     enemies: enemies.map(pgSnapshotUnit)
   };
@@ -2970,6 +3112,58 @@ function pgOpenGearPicker(heroIdx, field) {
   setTimeout(() => searchEl.focus(), 10);
 }
 
+function pgRenderPartyPetHtml() {
+  const pets = (db?.pets || []).slice().sort((a, b) => a.name.localeCompare(b.name));
+  const curPet = pgState.petId ? byId.pet.get(pgState.petId) : null;
+  const curPetLv = Math.max(1, Math.min(100, Number(pgState.petLevel) || 50));
+  const renderPetTraitOpts = (selectedId) =>
+    Object.entries(PG_PET_TRAITS)
+      .map(([id, t]) => `<option value="${esc(id)}" ${id === selectedId ? 'selected' : ''}>${esc(t.name)}</option>`)
+      .join('');
+  const petSpec = pgBuildPartyPetSpec(pgState);
+  const summaryParts = [];
+  if (petSpec) {
+    for (const pt of petSpec.traits) {
+      const meta = PG_PET_TRAITS[pt.id];
+      if (meta) summaryParts.push(`<b>${esc(meta.name)}</b> (Lv.${pt.lv}): ${esc(meta.desc)}`);
+    }
+  }
+  return `<div class="pg-pet-card" data-party-pet-card="1">
+    <div class="pg-slot-head">
+      <div class="pg-slot-title">
+        ${curPet ? imgTag(curPet.sprite, curPet.name, 'thumb-sm') : ''}
+        <span>Party Pet</span>
+        <span class="tag gold">Shared (1 per Party)</span>
+      </div>
+      ${pgState.petId ? `<button type="button" class="pg-btn danger" id="pg-clear-pet">Clear Pet</button>` : ''}
+    </div>
+    <div class="pg-row">
+      <div class="pg-field">
+        <label>Active Party Pet</label>
+        <select data-pfield="petId">
+          <option value="">— No Party Pet —</option>
+          ${pets.map(p => `<option value="${esc(p.id)}" ${p.id === pgState.petId ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="pg-field">
+        <label>Pet Level (1–100)</label>
+        <input type="number" min="1" max="100" value="${esc(curPetLv)}" data-pfield="petLevel" ${pgState.petId ? '' : 'disabled'}>
+      </div>
+    </div>
+    ${pgState.petId ? `<div class="pg-row">
+      <div class="pg-field">
+        <label>Pet Trait 1 (100% Lv)</label>
+        <select data-pfield="petTrait1"><option value="">— None —</option>${renderPetTraitOpts(pgState.petTrait1)}</select>
+      </div>
+      <div class="pg-field">
+        <label>Pet Trait 2 (50% Lv)</label>
+        <select data-pfield="petTrait2"><option value="">— None —</option>${renderPetTraitOpts(pgState.petTrait2)}</select>
+      </div>
+    </div>` : ''}
+    ${summaryParts.length ? `<div class="pg-pet-summary">${summaryParts.join(' &nbsp;•&nbsp; ')}</div>` : ''}
+  </div>`;
+}
+
 function pgRenderHeroSlotHtml(slot, idx, eligibleHeroes) {
   const hero = pgFindHero(slot.heroId);
   const gear = pgFilterGear(hero);
@@ -2979,13 +3173,7 @@ function pgRenderHeroSlotHtml(slot, idx, eligibleHeroes) {
   const ascEntry = safeAscRank > 0 ? ascList[safeAscRank - 1] : null;
   const maxLv = Number(ascEntry?.maxLevel || hero?.baseStats?.maxLevel || 45);
   const curLv = Math.max(1, Math.min(Number(slot.level) || maxLv, maxLv));
-  const curPetLv = Math.max(1, Math.min(100, Number(slot.petLevel) || 50));
-  const pets = (db?.pets || []).slice().sort((a, b) => a.name.localeCompare(b.name));
   const doctrines = (db?.doctrine?.trees || []).slice().sort((a, b) => a.name.localeCompare(b.name));
-  const renderPetTraitOpts = (selectedId) =>
-    Object.entries(PG_PET_TRAITS)
-      .map(([id, t]) => `<option value="${esc(id)}" ${id === selectedId ? 'selected' : ''}>${esc(t.name)}</option>`)
-      .join('');
   const maxDocSlots = pgHasSecondDoctrineSlot(maxLv) ? 2 : 1;
   const docBudget = pgDoctrinePointBudget(curLv, maxLv);
   const docSpent = pgDoctrineSpent(slot, maxDocSlots);
@@ -3069,34 +3257,15 @@ function pgRenderHeroSlotHtml(slot, idx, eligibleHeroes) {
         </select>` : `<select disabled><option>Requires Max Lv.50+</option></select>`}
       </div>
     </div>
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap">
       <button class="pg-btn" data-doc-toggle="${idx}">⚙ Allocate Doctrine Points (${docSpent}/${docBudget} pts)</button>
-      <div class="pg-field" style="flex:1;min-width:155px">
-        <div style="display:flex;gap:5px">
-          <select data-hfield="petId" data-idx="${idx}" style="flex:1">
-            <option value="">— Pet: None —</option>
-            ${pets.map(p => `<option value="${esc(p.id)}" ${p.id === slot.petId ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
-          </select>
-          <input type="number" min="1" max="100" value="${esc(curPetLv)}" data-hfield="petLevel" data-idx="${idx}" style="width:58px" title="Pet Level">
-        </div>
-      </div>
     </div>
     ${slot.docOpen ? pgRenderDoctrinePickerHtml(slot, idx, maxDocSlots, docBudget, docSpent) : ''}
-    ${slot.petId ? `<div class="pg-row">
-      <div class="pg-field">
-        <label>Pet Trait 1 (100% Lv)</label>
-        <select data-hfield="petTrait1" data-idx="${idx}"><option value="">— None —</option>${renderPetTraitOpts(slot.petTrait1)}</select>
-      </div>
-      <div class="pg-field">
-        <label>Pet Trait 2 (50% Lv)</label>
-        <select data-hfield="petTrait2" data-idx="${idx}"><option value="">— None —</option>${renderPetTraitOpts(slot.petTrait2)}</select>
-      </div>
-    </div>` : ''}
   </div>`;
 }
 
-function pgRenderStatCardHtml(st, avgEnemy) {
-  const hitVs = avgEnemy ? Math.round(pgHitChance(st, avgEnemy, st.isMagic, pgState.darkness) * 100) : 100;
+function pgRenderStatCardHtml(st, avgEnemy, effectiveDarkness) {
+  const hitVs = avgEnemy ? Math.round(pgHitChance(st, avgEnemy, st.isMagic, effectiveDarkness ?? pgState.darkness) * 100) : 100;
   return `<div class="pg-stat-card">
     <div style="display:flex;align-items:center;gap:9px">
       ${imgTag(st.sprite, st.name, 'thumb-sm')}
@@ -3188,19 +3357,22 @@ function pgRenderResultsHtml() {
       <div class="pg-summary">
         <div class="stat"><b>${b.wins} / ${b.losses} / ${b.draws}</b><span>WIN / LOSS / DRAW</span></div>
         <div class="stat"><b>${b.avgTurns.toFixed(1)}</b><span>AVG TURNS</span></div>
-        <div class="stat"><b>${b.dealt.avg.toLocaleString()}</b><span>AVG DMG DEALT (${b.dealt.min}–${b.dealt.max})</span></div>
+        <div class="stat"><b>${b.dealt.avg.toLocaleString()}</b><span>AVG DMG DEALT (${Math.round(b.dealt.avg / Math.max(1, b.avgTurns)).toLocaleString()}/t)</span></div>
         <div class="stat"><b>${b.taken.avg.toLocaleString()}</b><span>AVG DMG TAKEN (${b.taken.min}–${b.taken.max})</span></div>
       </div>
       <div class="tablewrap"><table>
-        <thead><tr><th>Hero</th><th>Survival %</th><th>Avg Dmg Dealt</th><th>Avg Dmg Taken</th><th>Avg Healing</th></tr></thead>
-        <tbody>${b.heroStats.map(h => `<tr><td><b>${esc(h.name)}</b></td><td>${h.survivalPct.toFixed(1)}%</td><td>${h.avgDealt.toLocaleString()}</td><td>${h.avgTaken.toLocaleString()}</td><td>${h.avgHeal.toLocaleString()}</td></tr>`).join('')}</tbody>
+        <thead><tr><th>Hero</th><th>Survival %</th><th>Avg Dmg Dealt</th><th>Avg Dmg / Turn</th><th>Avg Dmg Taken</th><th>Avg Healing</th></tr></thead>
+        <tbody>${b.heroStats.map(h => `<tr><td><b>${esc(h.name)}</b></td><td>${h.survivalPct.toFixed(1)}%</td><td>${h.avgDealt.toLocaleString()}</td><td>${Math.round(h.avgDealt / Math.max(1, b.avgTurns)).toLocaleString()}</td><td>${h.avgTaken.toLocaleString()}</td><td>${h.avgHeal.toLocaleString()}</td></tr>`).join('')}</tbody>
       </table></div>
     </div>`;
   }
   if (s) {
+    const singleDealt = s.heroes.reduce((acc, h) => acc + (h.dmgDealt || 0), 0) + (s.petStats?.dmgDealt || 0);
+    const singleDpt = Math.round(singleDealt / Math.max(1, s.turns));
     html += `<div class="pg-card" style="margin-top:14px">
       <h3>1x Turn-by-Turn Combat Log
-        <span style="display:flex;gap:7px;align-items:center">
+        <span style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">
+          <span class="tag soft">${singleDealt.toLocaleString()} dmg (${singleDpt.toLocaleString()}/t)</span>
           <span class="tag ${s.winner === 'party' ? '' : 'boss'}">${s.winner.toUpperCase()} (${s.turns} turns)</span>
           <button class="pg-btn danger" id="pg-clear-log">🧹 Clear Log</button>
         </span>
@@ -3244,12 +3416,15 @@ function renderPlayground(mountEl, storeArg) {
   }
 
   const eligibleHeroes = pgGetEligibleHeroes();
-  const allEnemies = (db?.enemies || []).slice().sort((a, b) => a.name.localeCompare(b.name));
+  const allEnemies = [PG_TESTING_DUMMY_DEF, ...(db?.enemies || []).slice().sort((a, b) => a.name.localeCompare(b.name))];
   const dungeons = (db?.dungeons || []).slice().sort((a, b) => (a.order || 99) - (b.order || 99));
 
-  const heroSpecs = pgState.heroes.map(pgComputeHeroStats).filter(Boolean);
+  const partyPetSpec = pgBuildPartyPetSpec(pgState);
+  const heroSpecs = pgState.heroes.map(slot => pgComputeHeroStats(slot, partyPetSpec)).filter(Boolean);
   const enemySpecs = pgState.enemies.map(e => pgComputeEnemyStats(e.enemyId)).filter(Boolean);
   const avgEnemy = enemySpecs[0] || null;
+  const totalDarkRed = heroSpecs.reduce((s, h) => s + (h.darknessReduction || 0), 0) + Number(partyPetSpec?.darknessReduction || 0);
+  const effectiveDarkness = Math.max(0, Number(pgState.darkness || 0) - totalDarkRed);
 
   const spoilerNote = isPlaygroundHiddenEnabled()
     ? '<span class="tag gold">Hidden Heroes Enabled</span>'
@@ -3264,7 +3439,7 @@ function renderPlayground(mountEl, storeArg) {
         <button class="pg-btn" id="pg-close-io">Close</button>
       </div>
     </div>
-    <textarea id="pg-json-text" class="pg-textarea" rows="5">${esc(JSON.stringify({ heroes: pgState.heroes, enemies: pgState.enemies, darkness: pgState.darkness, seed: pgState.seed }, null, 2))}</textarea>
+    <textarea id="pg-json-text" class="pg-textarea" rows="5">${esc(JSON.stringify({ heroes: pgState.heroes, enemies: pgState.enemies, petId: pgState.petId || '', petLevel: Number(pgState.petLevel || 50), petTrait1: pgState.petTrait1 || '', petTrait2: pgState.petTrait2 || '', darkness: pgState.darkness, seed: pgState.seed }, null, 2))}</textarea>
     ${pgState.ioMessage ? `<div style="margin-top:5px;font-size:12px;color:var(--accent-amber)">${esc(pgState.ioMessage)}</div>` : ''}
   </div>` : '';
 
@@ -3276,7 +3451,7 @@ function renderPlayground(mountEl, storeArg) {
       </div>
       <div class="pg-head-actions">
         ${pgState.saveMsg ? `<span class="pg-toast">${esc(pgState.saveMsg)}</span>` : ''}
-        <button type="button" class="pg-btn pg-btn-save pg-tip" id="pg-save-setup" data-tip="Saves your current party, gear, doctrines, enemies, darkness, and RNG seed to this browser's local storage.">Save Setup</button>
+        <button type="button" class="pg-btn pg-btn-save pg-tip" id="pg-save-setup" data-tip="Saves your current party, party pet, gear, doctrines, enemies, darkness, and RNG seed to this browser's local storage.">Save Setup</button>
         <button type="button" class="pg-btn pg-btn-reset pg-tip" id="pg-clear-saved" data-tip="Clears any saved browser setup and resets the Playground back to the default party and wave.">${pgHasSavedSetup() ? 'Clear Saved / Reset' : 'Reset'}</button>
         <button type="button" class="pg-btn pg-btn-io pg-tip" id="pg-toggle-io" data-tip="Opens the JSON panel to copy your build for sharing or paste and import a build JSON.">Import / Export Build</button>
         <button type="button" class="pg-btn pg-btn-manual pg-tip" id="pg-user-manual" data-tip="Open a quick guide to Playground-only controls, seeding, and simulation tools."><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3.5h5a2 2 0 0 1 2 2v11a1.5 1.5 0 0 0-1.5-1.5H4z"/><path d="M16 3.5h-5a2 2 0 0 0-2 2v11a1.5 1.5 0 0 1 1.5-1.5H16z"/></svg><span>User Manual</span></button>
@@ -3288,11 +3463,15 @@ function renderPlayground(mountEl, storeArg) {
         <h3>Party Builder (${pgState.heroes.length}/4)
           ${pgState.heroes.length < 4 ? '<button class="pg-btn" id="pg-add-hero">+ Add Hero</button>' : ''}
         </h3>
+        ${pgRenderPartyPetHtml()}
         ${pgState.heroes.map((slot, i) => pgRenderHeroSlotHtml(slot, i, eligibleHeroes)).join('')}
       </div>
       <div class="pg-card">
-        <h3>Enemy Wave (${pgState.enemies.length}/4)
-          ${pgState.enemies.length < 4 ? '<button class="pg-btn" id="pg-add-enemy">+ Add Enemy</button>' : ''}
+        <h3>Enemy Wave (${pgState.enemies.length}/${PG_MAX_ENEMIES})
+          <span class="pg-wave-actions">
+            ${pgState.enemies.length < PG_MAX_ENEMIES ? '<button type="button" class="pg-btn" id="pg-add-dummy">+ Testing Dummy</button>' : ''}
+            ${pgState.enemies.length < PG_MAX_ENEMIES ? '<button type="button" class="pg-btn" id="pg-add-enemy">+ Add Enemy</button>' : ''}
+          </span>
         </h3>
         <div class="pg-row" style="margin-bottom:10px">
           <div class="pg-field">
@@ -3303,33 +3482,35 @@ function renderPlayground(mountEl, storeArg) {
             </select>
           </div>
           <div class="pg-field">
-            <label>Area Darkness: <b style="color:var(--accent-amber)">${pgState.darkness}</b></label>
+            <label>Area Darkness: <b style="color:var(--accent-amber)">${pgState.darkness}</b>${totalDarkRed > 0 ? ` <span class="muted">(Eff. ${effectiveDarkness})</span>` : ''}</label>
             <input type="range" id="pg-darkness" min="0" max="100" value="${pgState.darkness}">
           </div>
         </div>
+        <div class="pg-enemy-grid${pgState.enemies.length >= 5 ? ' dense' : ''}">
         ${pgState.enemies.map((es, idx) => {
-          const en = byId.enemy.get(es.enemyId);
+          const en = pgGetEnemyEntry(es.enemyId);
           const est = pgComputeEnemyStats(es.enemyId);
-          return `<div class="pg-slot">
+          return `<div class="pg-slot" data-eslot="${idx}">
             <div class="pg-slot-head">
-              <div class="pg-slot-title">${en ? imgTag(en.sprite, en.name, 'thumb-sm') : ''}<span>Enemy #${idx + 1}</span>${en?.isBoss ? '<span class="tag boss">BOSS</span>' : ''}</div>
-              ${pgState.enemies.length > 1 ? `<button class="pg-btn danger" data-remove-enemy="${idx}">Remove</button>` : ''}
+              <div class="pg-slot-title">${en && en.sprite ? imgTag(en.sprite, en.name, 'thumb-sm') : ''}<span>Enemy #${idx + 1}</span>${en?.isBoss ? '<span class="tag boss">BOSS</span>' : ''}${en?.isDummy ? '<span class="tag gold">DUMMY</span>' : ''}</div>
+              ${pgState.enemies.length > 1 ? `<button type="button" class="pg-btn danger" data-remove-enemy="${idx}">Remove</button>` : ''}
             </div>
             <div class="pg-field">
               <select data-efield="${idx}">
-                ${allEnemies.map(e => `<option value="${esc(e.id)}" ${e.id === es.enemyId ? 'selected' : ''}>${esc(e.name)}${e.isBoss ? ' [Boss]' : ''} — HP ${e.stats?.maxHp || '?'}</option>`).join('')}
+                ${allEnemies.map(e => `<option value="${esc(e.id)}" ${e.id === es.enemyId ? 'selected' : ''}>${esc(e.name)}${e.isDummy ? ' [Playground Only]' : (e.isBoss ? ' [Boss]' : '')} — HP ${(e.stats?.maxHp || '?').toLocaleString()}</option>`).join('')}
               </select>
             </div>
-            ${est ? `<div class="muted" style="font-size:11px;margin-top:5px">HP ${est.maxHp} • DMG ${est.minDamage}–${est.maxDamage} (${est.isMagic ? 'Mag' : 'Phys'}) • PDef ${est.defense} / MDef ${est.magicDefense} • DEX ${est.dexterity}</div>` : ''}
+            ${est ? `<div class="muted" style="font-size:11px;margin-top:5px">HP ${est.maxHp.toLocaleString()} • DMG ${est.minDamage}–${est.maxDamage} (${est.isMagic ? 'Mag' : 'Phys'}) • PDef ${est.defense} / MDef ${est.magicDefense} • DEX ${est.dexterity}</div>` : ''}
           </div>`;
         }).join('')}
+        </div>
       </div>
     </div>
 
     <div class="pg-card" style="margin-top:14px">
       <h3>Calculated Party Stat Sheet <span class="muted" style="font-size:12px;font-weight:400">Exact LunaV2.1 formulas (EHP = HP × (50 + Def) / 50)</span></h3>
       <div class="pg-stats-grid">
-        ${heroSpecs.map(st => pgRenderStatCardHtml(st, avgEnemy)).join('')}
+        ${heroSpecs.map(st => pgRenderStatCardHtml(st, avgEnemy, effectiveDarkness)).join('')}
       </div>
     </div>
 
@@ -3346,14 +3527,14 @@ function renderPlayground(mountEl, storeArg) {
     ${footer}
   </div>`;
 
-  pgBindEvents(heroSpecs, enemySpecs);
+  pgBindEvents(heroSpecs, enemySpecs, partyPetSpec);
 }
 
 if (typeof window !== 'undefined') {
   window.renderPlayground = renderPlayground;
 }
 
-function pgBindEvents(heroSpecs, enemySpecs) {
+function pgBindEvents(heroSpecs, enemySpecs, partyPetSpec) {
   const addHeroBtn = $('pg-add-hero');
   if (addHeroBtn) addHeroBtn.addEventListener('click', () => {
     if (pgState.heroes.length < 4) { pgState.heroes.push(pgCreateHeroSlot()); renderPlayground(); }
@@ -3361,11 +3542,45 @@ function pgBindEvents(heroSpecs, enemySpecs) {
 
   const addEnemyBtn = $('pg-add-enemy');
   if (addEnemyBtn) addEnemyBtn.addEventListener('click', () => {
-    if (pgState.enemies.length < 4 && db?.enemies?.length) {
+    if (pgState.enemies.length < PG_MAX_ENEMIES && db?.enemies?.length) {
       const refId = pgState.enemies[0]?.enemyId || db.enemies[0].id;
       pgState.enemies.push({ enemyId: refId });
       renderPlayground();
     }
+  });
+
+  const addDummyBtn = $('pg-add-dummy');
+  if (addDummyBtn) addDummyBtn.addEventListener('click', () => {
+    if (pgState.enemies.length < PG_MAX_ENEMIES) {
+      pgState.enemies.push({ enemyId: PG_TESTING_DUMMY_ID });
+      renderPlayground();
+    }
+  });
+
+  const clearPetBtn = $('pg-clear-pet');
+  if (clearPetBtn) clearPetBtn.addEventListener('click', () => {
+    pgState.petId = '';
+    pgState.petTrait1 = '';
+    pgState.petTrait2 = '';
+    renderPlayground();
+  });
+
+  document.querySelectorAll('[data-pfield]').forEach(el => {
+    el.addEventListener('change', () => {
+      const field = el.dataset.pfield;
+      if (field === 'petId') {
+        pgState.petId = el.value;
+        const pet = byId.pet.get(el.value);
+        const firstTrait = pet?.guaranteedFirstAbilities?.[0]?.id || '';
+        pgState.petTrait1 = PG_PET_TRAITS[firstTrait] ? firstTrait : '';
+        pgState.petTrait2 = '';
+      } else if (field === 'petLevel') {
+        pgState.petLevel = Math.max(1, Math.min(100, Number(el.value) || 50));
+      } else if (field === 'petTrait1' || field === 'petTrait2') {
+        pgState[field] = el.value;
+      }
+      renderPlayground();
+    });
   });
 
   document.querySelectorAll('[data-remove-hero]').forEach(btn => {
@@ -3399,14 +3614,8 @@ function pgBindEvents(heroSpecs, enemySpecs) {
         slot.level = Number(asc?.maxLevel || h?.baseStats?.maxLevel || 45);
       } else if (el.type === 'checkbox') {
         slot[field] = Boolean(el.checked);
-      } else if (field === 'level' || field === 'petLevel') {
+      } else if (field === 'level') {
         slot[field] = Number(el.value);
-      } else if (field === 'petId') {
-        slot.petId = el.value;
-        const pet = byId.pet.get(el.value);
-        const firstTrait = pet?.guaranteedFirstAbilities?.[0]?.id || '';
-        slot.petTrait1 = PG_PET_TRAITS[firstTrait] ? firstTrait : '';
-        slot.petTrait2 = '';
       } else {
         slot[field] = el.value;
       }
@@ -3535,7 +3744,7 @@ function pgBindEvents(heroSpecs, enemySpecs) {
       pgState.darkness = Number(area.darkness || 0);
       const pool = [...(area.enemies || []).map(x => x.enemyId), ...(area.bosses || []).map(x => x.enemyId)].filter(id => byId.enemy.has(id));
       if (pool.length) {
-        pgState.enemies = pool.slice(0, Math.min(4, Math.max(1, area.partySize || 3))).map(id => ({ enemyId: id }));
+        pgState.enemies = pool.slice(0, Math.min(PG_MAX_ENEMIES, Math.max(1, area.partySize || 3))).map(id => ({ enemyId: id }));
       }
     }
     renderPlayground();
@@ -3555,14 +3764,14 @@ function pgBindEvents(heroSpecs, enemySpecs) {
   const run1 = $('pg-run-1x');
   if (run1) run1.addEventListener('click', () => {
     pgState.seed = Number($('pg-seed')?.value) || 1337;
-    pgState.lastSingle = pgSimulateFight(heroSpecs, enemySpecs, { seed: pgState.seed, darkness: pgState.darkness, recordLog: true });
+    pgState.lastSingle = pgSimulateFight(heroSpecs, enemySpecs, { seed: pgState.seed, darkness: pgState.darkness, partyPet: partyPetSpec, recordLog: true });
     renderPlayground();
   });
 
   const run100 = $('pg-run-100x');
   if (run100) run100.addEventListener('click', () => {
     pgState.seed = Number($('pg-seed')?.value) || 1337;
-    pgState.lastBatch = pgSimulateBatch(heroSpecs, enemySpecs, { seed: pgState.seed, darkness: pgState.darkness, runs: 100 });
+    pgState.lastBatch = pgSimulateBatch(heroSpecs, enemySpecs, { seed: pgState.seed, darkness: pgState.darkness, partyPet: partyPetSpec, runs: 100 });
     renderPlayground();
   });
 
@@ -3621,11 +3830,16 @@ function pgBindEvents(heroSpecs, enemySpecs) {
       const parsed = JSON.parse($('pg-json-text')?.value || '{}');
       if (!Array.isArray(parsed.heroes) || !parsed.heroes.length) throw new Error('Missing heroes array');
       if (!Array.isArray(parsed.enemies) || !parsed.enemies.length) throw new Error('Missing enemies array');
+      const pet = pgNormalizePartyPet(parsed, parsed.heroes);
       const validHeroes = parsed.heroes.slice(0, 4).filter(h => pgFindHero(h.heroId)).map(pgNormalizeHeroSlot);
       if (!validHeroes.length) throw new Error('No eligible/unlocked heroes found in JSON');
       pgState.heroes = validHeroes;
-      pgState.enemies = parsed.enemies.slice(0, 4).filter(e => byId.enemy.has(e.enemyId));
+      pgState.enemies = parsed.enemies.slice(0, PG_MAX_ENEMIES).filter(e => e && pgIsValidEnemyId(e.enemyId));
       if (!pgState.enemies.length) throw new Error('No valid enemies found in JSON');
+      pgState.petId = pet.petId;
+      pgState.petLevel = pet.petLevel;
+      pgState.petTrait1 = pet.petTrait1;
+      pgState.petTrait2 = pet.petTrait2;
       if (parsed.darkness !== undefined) pgState.darkness = Math.max(0, Math.min(100, Number(parsed.darkness) || 0));
       if (parsed.seed !== undefined) pgState.seed = Number(parsed.seed) || 1337;
       pgState.ioMessage = 'Build imported successfully!';
