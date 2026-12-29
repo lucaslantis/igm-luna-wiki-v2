@@ -151,7 +151,7 @@ const PG_PET_TRAITS = {
   BARRIER:      { name: 'Protective',   desc: 'Grants round(1 + 0.1 × Lv) shield to an ally once per turn' },
   LIFESTEAL:    { name: 'Bloodthirsty', desc: '+0.15% × Lv lifesteal for party' },
   REGENERATION: { name: 'Soothing',     desc: 'Restores round(1 + 0.3 × Lv) HP to party once per turn' },
-  SAVAGE:       { name: 'Savage',       desc: '+0.3% × Lv critical damage for party' },
+  SAVAGE:       { name: 'Savage',       desc: 'Critical hits: 0.3% × Lv chance for a Devastating Hit (squares crit multiplier)' },
   BRIGHT:       { name: 'Bright',       desc: 'Reduces area darkness by round(1 + 0.5 × Lv) once for party' },
   DECOY:        { name: 'Decoy',        desc: '1% × Lv chance to intercept an enemy attack on the party' }
 };
@@ -186,11 +186,11 @@ function pgBuildPartyPetSpec(petCfg) {
   const traits = [];
   if (petCfg.petTrait1 && PG_PET_TRAITS[petCfg.petTrait1]) traits.push({ id: petCfg.petTrait1, lv: level });
   if (petCfg.petTrait2 && PG_PET_TRAITS[petCfg.petTrait2]) traits.push({ id: petCfg.petTrait2, lv: Math.max(1, Math.round(level * 0.5)) });
-  let darknessReduction = 0, lifesteal = 0, critDamage = 0;
+  let darknessReduction = 0, lifesteal = 0, savageChance = 0;
   for (const pt of traits) {
     if (pt.id === 'BRIGHT') darknessReduction += Math.round(1 + 0.5 * pt.lv);
     if (pt.id === 'LIFESTEAL') lifesteal += 0.0015 * pt.lv;
-    if (pt.id === 'SAVAGE') critDamage += 0.003 * pt.lv;
+    if (pt.id === 'SAVAGE') savageChance = Math.min(1.0, Math.max(savageChance, 0.003 * pt.lv));
   }
   return {
     pet,
@@ -201,7 +201,7 @@ function pgBuildPartyPetSpec(petCfg) {
     traits,
     darknessReduction,
     lifesteal,
-    critDamage
+    savageChance
   };
 }
 
@@ -529,6 +529,7 @@ function pgEnsureStyles() {
     .pg-log-line{padding:2px 4px;border-bottom:1px solid rgba(38,48,66,.55)}
     .pg-log-turn{color:var(--accent-amber);font-weight:700;background:var(--bg-panel);margin-top:4px;padding:3px 6px;border-radius:5px}
     .pg-log-crit{color:#f0c665}
+    .pg-log-devastating{color:#ff8f5c;font-weight:700;background:rgba(217,84,48,.14);border-left:2px solid #ff7847;padding-left:6px}
     .pg-log-heal{color:#7ae0b6}
     .pg-log-dodge{color:#7db3ea}
     .pg-log-death{color:#eb9b64;font-weight:700}
@@ -1053,10 +1054,10 @@ function pgComputeHeroStats(slot, partyPetSpec = null) {
     if (t2.loneWolf) loneWolf = true;
   }
 
-  // Single shared Party Pet passive bonuses (BRIGHT is applied once at party level in combat/hit calc)
+  // Single shared Party Pet passive bonuses (BRIGHT is applied once at party level in combat/hit calc; SAVAGE triggers Devastating Hits on crit)
   const effectivePartyPet = partyPetSpec || (pgState ? pgBuildPartyPetSpec(pgState) : null);
+  const savageChance = effectivePartyPet?.savageChance || 0;
   if (effectivePartyPet) {
-    gCritDmg += effectivePartyPet.critDamage || 0;
     gLifesteal += effectivePartyPet.lifesteal || 0;
   }
 
@@ -1116,9 +1117,9 @@ function pgComputeHeroStats(slot, partyPetSpec = null) {
     maxDamage = raw;
   }
 
-  // Crit, Mana, Dodge, EHP
+  // Crit, Mana, Dodge, EHP (Adventurer.calculateCriticalChance 04a L7563: stat contribution capped at 40%, total uncapped)
   const critStat = isMagic ? intelligence : dexterity;
-  const critChance = Math.min(1.0, Math.min(0.40, critStat * 0.004) + (pot?.critChance || 0) + gCrit + doc.criticalChance);
+  const critChance = Math.min(0.40, critStat * 0.004) + (pot?.critChance || 0) + gCrit + doc.criticalChance;
   const critDamage = (2.0 + (pot?.critDamage || 0) + gCritDmg + doc.criticalDamage) * traitCritDmgMult;
   const manaPerTurn = Math.min(60, Math.floor(intelligence / 10) + 10 + gMana + doc.manaRegen);
   const flatDodge = Math.max(0, (pot?.flatDodge || 0) + gDodge + doc.flatDodge);
@@ -1150,7 +1151,7 @@ function pgComputeHeroStats(slot, partyPetSpec = null) {
     maxHp, constitution, dexterity, intelligence,
     defense, magicDefense, pMit, mMit, physEhp, magEhp,
     minDamage, maxDamage, isMagic,
-    critChance, critDamage, flatDodge, manaPerTurn, threat,
+    critChance, critDamage, savageChance, flatDodge, manaPerTurn, threat,
     hitChanceBonus: gHitChanceBonus,
     lifesteal: gLifesteal + doc.lifesteal,
     healingModifier: (1 + gHealMod + doc.healingModifier) * traitHealMult,
@@ -1769,10 +1770,16 @@ function pgDealHit(attacker, defender, mult, isMagic, opts, ctx, allowDeadAttack
   if (opts.isExtraAttack && attacker.extraAttackBonusDamage > 0) {
     raw += attacker.extraAttackBonusDamage;
   }
+  // Passive target-status damage multiplier (e.g., Meteoric Rain Burning Arrows: +50% vs STUN, 11 L737-765, L834)
+  if (attacker.passiveMeta?.damageMultIfStatus && defender.statuses?.[attacker.passiveMeta.damageMultIfStatus.status]) {
+    raw *= attacker.passiveMeta.damageMultIfStatus.mult;
+  }
 
-  // Crit roll
-  const isCrit = rng() < attacker.critChance;
-  if (isCrit) raw *= (attacker.critDamage * (opts.critMult || 1.0));
+  // Crit & Devastating Hit (Pet Savage) roll (10a L876-894, 11 L551-561, DEX Area.resolveDamage pc 059f-05d5)
+  const critRoll = pgRollCritMultiplier(attacker, opts.critMult || 1.0, ctx);
+  const isCrit = critRoll.isCrit;
+  const isDevastating = critRoll.isDevastating;
+  if (isCrit) raw *= critRoll.mult;
 
   // Defense mitigation
   const totalIgnore = Math.min(1, (opts.ignoreDef || 0) + (attacker.armorIgnore || 0));
@@ -1837,9 +1844,9 @@ function pgDealHit(attacker, defender, mult, isMagic, opts, ctx, allowDeadAttack
 
   if (recordLog) {
     const tag = opts.label ? `[${opts.label}] ` : '';
-    const critTxt = isCrit ? ' CRIT!' : '';
+    const critTxt = isDevastating ? ' DEVASTATING HIT!' : (isCrit ? ' CRIT!' : '');
     const shTxt = absorbed > 0 ? ` (${absorbed} shielded)` : '';
-    const lineCls = isCrit ? 'pg-log-crit' : (opts.isAoe ? 'pg-log-aoe' : '');
+    const lineCls = isDevastating ? 'pg-log-devastating' : (isCrit ? 'pg-log-crit' : (opts.isAoe ? 'pg-log-aoe' : ''));
     log.push({
       cls: lineCls,
       text: `  • ${attacker.label} ${tag}hits ${defender.label} for ${dmg}${shTxt}${critTxt} (${defender.hp}/${defender.maxHp} HP)`
@@ -2025,14 +2032,35 @@ function pgDealHit(attacker, defender, mult, isMagic, opts, ctx, allowDeadAttack
   return totalDmg;
 }
 
-function pgHealUnit(healer, target, amount, ctx, label) {
+function pgRollCritMultiplier(attacker, skillCritMult, ctx) {
+  const rng = ctx.rng;
+  if (!(rng() < attacker.critChance)) {
+    return { isCrit: false, isDevastating: false, mult: 1.0 };
+  }
+  let effCritMult = attacker.critDamage * (skillCritMult || 1.0);
+  let isDevastating = false;
+  // Verified LunaV2.1 (10a L657-666, 11 L551-561, DEX Area.resolveDamage pc 059f-05d5):
+  // Adventurer crits roll Party Pet Savage (pet.getSavage()/100 = 0.003 * traitLv) to square the crit multiplier.
+  const savageChance = attacker.side === 'hero'
+    ? (ctx.partyPet?.savageChance ?? attacker.savageChance ?? 0)
+    : 0;
+  if (effCritMult > 1.0 && savageChance > 0 && rng() < savageChance) {
+    isDevastating = true;
+    effCritMult *= effCritMult;
+  }
+  return { isCrit: true, isDevastating, mult: effCritMult };
+}
+
+function pgHealUnit(healer, target, amount, ctx, label, critTier = 0) {
   if (!target || !target.alive) return 0;
   const actual = Math.min(target.maxHp - target.hp, Math.max(0, Math.round(amount)));
   target.hp += actual;
   if (healer) healer.healingDone += actual;
   if (ctx.recordLog && actual > 0) {
     const tag = label ? `[${label}] ` : '';
-    ctx.log.push({ cls: 'pg-log-heal', text: `  + ${target.label} ${tag}healed for ${actual} (${target.hp}/${target.maxHp} HP).` });
+    const critTxt = critTier === 2 ? ' DEVASTATING HIT!' : (critTier === 1 ? ' CRIT!' : '');
+    const lineCls = critTier === 2 ? 'pg-log-devastating' : (critTier === 1 ? 'pg-log-crit' : 'pg-log-heal');
+    ctx.log.push({ cls: lineCls, text: `  + ${target.label} ${tag}healed for ${actual}${critTxt} (${target.hp}/${target.maxHp} HP).` });
   }
   if (healer?.yellowSilkRobes && target.alive && !target.statuses?.BLOODFLAME && actual > 0) {
     pgApplyStatus(target, { id: 'CLOAK_REGENERATION', turns: 1, chance: 1.0, regenPct: 0.05 }, healer, ctx, 'Yellow Silk Robes');
@@ -2064,7 +2092,9 @@ function pgExecuteActiveSkill(unit, allies, foes, ctx) {
     const targets = pgSelectTargets(unit, allies, foes, sk.target || 'all_allies', 1, rng);
     const baseAmt = (unit.minDamage + rng() * (unit.maxDamage - unit.minDamage)) * (sk.healMult || 1.5) * darkMult * unit.healingModifier;
     for (const a of targets) {
-      const healed = pgHealUnit(unit, a, baseAmt, ctx, sk.name);
+      const hCrit = pgRollCritMultiplier(unit, sk.critMult || 1.0, ctx);
+      const hTier = hCrit.isDevastating ? 2 : (hCrit.isCrit ? 1 : 0);
+      const healed = pgHealUnit(unit, a, baseAmt * hCrit.mult, ctx, sk.name, hTier);
       if (sk.shieldFromHealing && healed > 0) {
         const cap = sk.shieldMaxHpCap ? Math.round(a.maxHp * sk.shieldMaxHpCap) : Infinity;
         const addSh = Math.round(healed * sk.shieldFromHealing);
@@ -2502,7 +2532,9 @@ function pgSimulateFight(partySpecs, enemySpecs, opts = {}) {
             if (p.hook === 'hidden_healer_dryad') healFrac = (p.hookParams?.healBase || 0.5) + (unit.ascRank || 0) * (p.hookParams?.healPerRank || 0.25);
             else if (p.hook === 'hidden_healer_entropy') healFrac = (p.hookParams?.healBase || 0.5) + (unit.ascRank || 0) * (p.hookParams?.healPerRank || 0.1);
             const rawHeal = (unit.minDamage + rng() * (unit.maxDamage - unit.minDamage)) * healFrac * unit.healingModifier * (unit.darknessHealing ? (1 + localDarkness / 100) : 1);
-            pgHealUnit(unit, low, Math.max(1, rawHeal), ctx, 'Heal');
+            const hCrit = pgRollCritMultiplier(unit, 1.0, ctx);
+            const hTier = hCrit.isDevastating ? 2 : (hCrit.isCrit ? 1 : 0);
+            pgHealUnit(unit, low, Math.max(1, rawHeal * hCrit.mult), ctx, 'Heal', hTier);
             if (unit.cleanser) pgClearNegativeStatuses(low, ctx);
           }
           if (!unit.statuses.SILENCE) unit.mana = Math.min(100, unit.mana + unit.manaPerTurn);
@@ -3277,7 +3309,7 @@ function pgRenderStatCardHtml(st, avgEnemy, effectiveDarkness) {
     <div class="pg-stat-nums">
       <div class="pg-mini"><span>Max HP</span><b>${st.maxHp.toLocaleString()}</b></div>
       <div class="pg-mini"><span>Damage</span><b>${st.minDamage}–${st.maxDamage}</b></div>
-      <div class="pg-mini"><span>Crit</span><b>${(st.critChance * 100).toFixed(1)}% (${st.critDamage.toFixed(2)}x)</b></div>
+      <div class="pg-mini"><span>Crit</span><b>${(st.critChance * 100).toFixed(1)}% (${st.critDamage.toFixed(2)}x)</b>${st.savageChance > 0 ? `<small style="display:block;font-size:10px;color:#ff8f5c;font-weight:700">Dev ${(st.savageChance * 100).toFixed(1)}% (${(st.critDamage * st.critDamage).toFixed(2)}x)</small>` : ''}</div>
       <div class="pg-mini"><span>PDef</span><b>${st.defense} (${Math.round(st.pMit * 100)}%)</b></div>
       <div class="pg-mini"><span>MDef</span><b>${st.magicDefense} (${Math.round(st.mMit * 100)}%)</b></div>
       <div class="pg-mini"><span>Dodge / Hit</span><b>${Math.round(st.flatDodge * 100)}% / ${hitVs}%</b></div>
@@ -3287,6 +3319,7 @@ function pgRenderStatCardHtml(st, avgEnemy, effectiveDarkness) {
     </div>
     <div style="margin-top:7px">
       ${st.fullPotions ? `<span class="pg-badge-ok">✓ Full Potions</span>` : ''}
+      ${st.savageChance > 0 ? `<span class="pg-badge-ok">✓ Savage: ${(st.savageChance * 100).toFixed(1)}% Devastating (${(st.critDamage * st.critDamage).toFixed(2)}x)</span>` : ''}
       ${st.attackSpeed > 100 ? `<span class="pg-badge-ok">✓ +${st.attackSpeed - 100}% ASPD</span>` : ''}
       ${st.trait1 ? `<span class="pg-badge-ok">✓ ${esc(st.trait1.name)}</span>` : ''}
       ${st.trait2 ? `<span class="pg-badge-ok">✓ ${esc(st.trait2.name)}</span>` : ''}

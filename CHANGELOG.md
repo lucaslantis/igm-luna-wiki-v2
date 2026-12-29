@@ -1,5 +1,14 @@
 # Changelog — Idle Guild Master LunaV2.1 Wiki
 
+## v1.9 — Playground Combat Accuracy: Meteoric Rain & Devastating Hits
+
+### Build & Combat Playground
+- **Meteoric Rain Stun Bonus:** Fixed **Burning Arrows** so **Meteoric Rain** properly deals **+50% damage** on basic attacks and **Comet Barrage** hits against already-**STUNNED** targets (pre-defense, matching in-game behavior).
+- **Devastating Hits (Pet Savage):** Fixed the **Savage** party pet trait so it accurately gives a `0.3% × Trait Level` chance on Adventurer critical hits (and critical heals) to trigger a **Devastating Hit**, squaring the full critical multiplier (including skill critical bonuses such as Comet Barrage's `2×`) instead of adding flat critical damage.
+- **Hero Stat Cards & Combat Log:** Updated Hero stat cards to show uncapped Critical Chance plus active Savage Devastating Hit chance and squared multiplier, and highlighted Devastating Hits in the combat log with a distinct **DEVASTATING HIT!** callout.
+
+---
+
 ## v1.8 — Scarlet Gear Restored & Playground Combat Upgrades
 
 ### Items & Recipes

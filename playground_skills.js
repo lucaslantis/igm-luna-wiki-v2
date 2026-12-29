@@ -1224,7 +1224,11 @@ window.PG_SKILLS_DATA = {
             "chance": 0.25,
             "turns": 1
           }
-        ]
+        ],
+        "damageMultIfStatus": {
+          "status": "STUN",
+          "mult": 1.5
+        }
       }
     },
     "WyrmSlayer": {

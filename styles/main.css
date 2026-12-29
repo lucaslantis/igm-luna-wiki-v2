@@ -4155,6 +4155,15 @@ iframe.skiptranslate,
   }
 }
 
+/* Playground combat log: Devastating Hit (Pet Savage) highlight */
+.pg-log-devastating {
+  color: #ff8f5c;
+  font-weight: 700;
+  background: rgba(217, 84, 48, 0.14);
+  border-left: 2px solid #ff7847;
+  padding-left: 6px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
