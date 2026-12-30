@@ -1,6 +1,6 @@
 # Code Map
 
-> 2026-12-30 | main@3acccf0 (dirty:6) | 24 files, 7.8 KB (~1996 tok) | truncated:19 fallback:0
+> 2026-12-30 | main@3f719f8 (dirty:1) | 24 files, 7.8 KB (~1996 tok) | truncated:19 fallback:0
 
 - `js/router.js` (621L): readCookieLang:73-84, getSavedLang:86-96, setGoogTransCookie:98-122, updateLangButtons:124-131, triggerGoogleCombo:133-143, ensureGoogleTranslateScript:145-172, applyLanguage:174-198, initLanguageSwitcher:200-213, parseHash:219-237, setMoreSheetOpen:239-243, updateNavActive:245-254, updateBreadcrumb:256-304, renderRoute:306-429, syncSelectedCard:431-435, hideSearchResults:439-443, renderSearchDropdown:445-488, updateSearchSelection:490-497, wireGlobalUI:499-580, init:584-619
 - `js/store.js` (743L): isSpoilerUnlocked:24-30, tryUnlockSpoilers:32-52, lockSpoilers:54-60, isHiddenDefaultItem:67-70, formatChance:72-78, formatQty:80-84, humanizeKey:86-96, formatStatValue:98-123, loadStore:125-143, getStore:145-147, buildStore:149-743

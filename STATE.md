@@ -23,11 +23,11 @@ Full Playground combat audit complete (`2026-12-30`): 33 verified mismatches aut
 
 ## Dead Ends & Gotchas (Do Not Repeat)
 - **Large files:** Never raw-read `data/wiki_data.json`, `sw.js`, or `assets/`; inspect via Python only.
-- **JADX branch caveats:** `04a_adventurer_base.md` L6706 inverted `EquipmentView.stat` (`classes6.dex` confirms `LORE_MASTER` doubles Accessory HP/CON/DEX/INT `0..3`); `11_area_resolveDamage.md` L562 inverted `!z2` (`classes6.dex` `pc 05d6` confirms `annihilationCritDamageBonus` checks `entity instanceof Adventurer` after Savage squaring).
+- **JADX branch caveats:** `classes6.dex` disproved 4 JADX inversions: `04a` L6706 (`LORE_MASTER` doubles Accessory HP/CON/DEX/INT `0..3`), `11` L562 (`annihilationCritDamageBonus` checks `Adventurer`), `11` L1150 (`Rhawrog` enemy-only `PETRIFY`), and `11` L1286 (`HiddenSnakeLord` `POISON` `turns = rank + 1`, `0.5` chance).
 - **Audit allowlist:** `scripts/audit_clean.py` enforces strict forbidden-term checks, allowlists genuine in-game prose only, and excludes `PROVENANCE_LOG.md`.
 - **Local-only files:** Keep `DEV_CHANGELOG.md`, `STATE_ARCHIVE.md`, `PLAYGROUND_FORMULAS.md`, `LUNA_UPDATE_RUNBOOK.md`, `DEPLOY_RUNBOOK.md`, `PROVENANCE_LOG.md`, and `scripts/*` (except `map_repo.py`) in `.git/info/exclude`.
 
 ## Exact Next Steps
-1. Re-enable Hidden Hero lock UI / Playground gate anytime by setting `SPOILER_UNLOCK_UI_HIDDEN = false` and/or `PLAYGROUND_HIDDEN_HEROES_OPEN = false` in `js/store.js`.
-2. Optionally clean Dove's raw `%s` string during next data regeneration.
-3. Future deploys: bump `CACHE_NAME` in `scripts/build_sw.py`, run `build_sw.py` + `stage_public.py`, deploy `dist/` (`igm-luna-wiki`, `main`, no `--force`).
+1. Before next APK re-extraction, fold the 13 skill/passive fixes + `VERSATILE` 6-stat fix into `scripts/extract_playground_skills.py` & `scripts/extract_playground_gear_traits.py` (see `reports/COMBAT_AUDIT_REPORT.md` & `LUNA_UPDATE_RUNBOOK.md`).
+2. Optionally review the 10 `NEEDS MANUAL REVIEW` scope items in `reports/COMBAT_AUDIT_REPORT.md` (e.g., Pet cadence, `ANNIHILATION`, enemy actives/passives) and clean Dove's `%s` string on next data regen.
+3. Re-enable Hidden Hero lock UI / Playground gate anytime via `SPOILER_UNLOCK_UI_HIDDEN = false` / `PLAYGROUND_HIDDEN_HEROES_OPEN = false` in `js/store.js`.
