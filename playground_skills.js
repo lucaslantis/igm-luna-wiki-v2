@@ -99,7 +99,14 @@ window.PG_SKILLS_DATA = {
         "mode": "structured",
         "target": "single",
         "hits": 1,
-        "mult": 2.0
+        "mult": 2.0,
+        "selfBuffs": [
+          {
+            "id": "DEFENSIVE_STANCE",
+            "chance": 1.0,
+            "turns": 999
+          }
+        ]
       },
       "passive": {
         "id": "PASSIVE_SWORD_EXPERTISE_II",
@@ -477,7 +484,7 @@ window.PG_SKILLS_DATA = {
         "followUp": [
           {
             "target": "random_except_self",
-            "mult": 1.0,
+            "mult": 30.0,
             "forceRange": true,
             "label": "Whip and Tear (lash)"
           }
@@ -549,7 +556,8 @@ window.PG_SKILLS_DATA = {
             "chance": 1.0,
             "turns": 1
           }
-        ]
+        ],
+        "basicPokeCount": 2
       }
     },
     "AbyssalIdol": {
@@ -775,7 +783,15 @@ window.PG_SKILLS_DATA = {
             "label": "Monstrous Destruction (follow-up)"
           }
         ],
-        "forceRange": false
+        "forceRange": false,
+        "statuses": [
+          {
+            "id": "PETRIFY",
+            "turns": 1,
+            "chance": 1.0,
+            "enemiesOnly": true
+          }
+        ]
       },
       "passive": {
         "id": "PASSIVE_T10_RHAWROG",
@@ -896,7 +912,38 @@ window.PG_SKILLS_DATA = {
             "chance": 0.4,
             "turns": 1
           }
-        ]
+        ],
+        "onDeathStatuses": {
+          "enemies": [
+            {
+              "id": "POISON",
+              "turns": 5,
+              "chance": 1.0
+            },
+            {
+              "id": "ABLAZE",
+              "turns": 5,
+              "chance": 1.0
+            },
+            {
+              "id": "FROZEN",
+              "turns": 5,
+              "chance": 1.0
+            },
+            {
+              "id": "STUN",
+              "turns": 1,
+              "chance": 1.0
+            }
+          ],
+          "allies": [
+            {
+              "id": "ANOINTED",
+              "turns": 10,
+              "chance": 1.0
+            }
+          ]
+        }
       }
     },
     "WyrmRider": {
@@ -945,7 +992,7 @@ window.PG_SKILLS_DATA = {
           "name": "Wyrm Attack",
           "kind": "damage",
           "flatDamage": 100,
-          "isMagic": true,
+          "isMagic": false,
           "target": "random_enemy"
         }
       }
@@ -1059,7 +1106,8 @@ window.PG_SKILLS_DATA = {
             "chance": 1.0,
             "turns": 5
           }
-        ]
+        ],
+        "corrosivePoisonPerStatus": 0.05
       }
     },
     "DragonRider": {
@@ -1108,7 +1156,7 @@ window.PG_SKILLS_DATA = {
           "name": "Drake Attack",
           "kind": "damage",
           "flatDamage": 550,
-          "isMagic": true,
+          "isMagic": false,
           "target": "random_enemy"
         }
       }
@@ -1183,7 +1231,8 @@ window.PG_SKILLS_DATA = {
           "name": "Extra Attack",
           "kind": "extra_attack",
           "mult": 1.0
-        }
+        },
+        "damageBonusPerTargetStatus": 0.05
       }
     },
     "MeteoricRain": {
@@ -1371,14 +1420,8 @@ window.PG_SKILLS_DATA = {
         "target": "single",
         "hits": 1,
         "mult": 1.0,
-        "statuses": [
-          {
-            "id": "BLEED",
-            "chance": 1.0,
-            "stacks": 0
-          }
-        ],
-        "critMult": 3.0
+        "critMult": 3.0,
+        "bleedDamageDivisor": 2.0
       },
       "passive": {
         "id": "PASSIVE_DEADLY_FINESSE_III",
@@ -1881,7 +1924,7 @@ window.PG_SKILLS_DATA = {
         "hook": "avatar_of_victory_strike",
         "hookParams": {
           "baseMult": 5.0,
-          "maxBonusNote": "Scales with Avatar of Victory kill bonus"
+          "allyHealPct": 0.5
         },
         "critMult": 2.0,
         "recastOnKill": true
@@ -2120,7 +2163,9 @@ window.PG_SKILLS_DATA = {
         "mode": "structured",
         "rageHealthThreshold": 0.9,
         "rageExtraAttackChance": 1.0,
-        "gainsRageBeforeAttack": true
+        "gainsRageBeforeAttack": true,
+        "damageBonusPerSelfStatus": 0.1,
+        "damageBonusPerSelfStatusCap": 2.0
       }
     },
     "HierophantGreen": {
@@ -2534,14 +2579,15 @@ window.PG_SKILLS_DATA = {
         "mode": "hook",
         "hook": "hidden_snake_poisoning_fang",
         "hookParams": {
-          "poisonTurns": 1,
           "poisonChanceBase": 0.5,
-          "poisonChancePerRank": 0.1,
+          "poisonChancePerRank": 0.0,
           "bleedBase": 1,
           "bleedPerRank": 25,
           "bleedRandMax": 130,
           "bleedChanceBase": 0.175,
-          "bleedChancePerRank": 0.025
+          "bleedChancePerRank": 0.025,
+          "poisonTurnsBase": 1,
+          "poisonTurnsPerRank": 1
         }
       }
     },
@@ -2654,7 +2700,14 @@ window.PG_SKILLS_DATA = {
       "mode": "structured",
       "target": "single",
       "hits": 1,
-      "mult": 2.0
+      "mult": 2.0,
+      "selfBuffs": [
+        {
+          "id": "DEFENSIVE_STANCE",
+          "chance": 1.0,
+          "turns": 999
+        }
+      ]
     },
     "ACTIVE_TAUNT_IV": {
       "id": "ACTIVE_TAUNT_IV",
@@ -2864,7 +2917,7 @@ window.PG_SKILLS_DATA = {
       "followUp": [
         {
           "target": "random_except_self",
-          "mult": 1.0,
+          "mult": 30.0,
           "forceRange": true,
           "label": "Whip and Tear (lash)"
         }
@@ -3018,7 +3071,15 @@ window.PG_SKILLS_DATA = {
           "label": "Monstrous Destruction (follow-up)"
         }
       ],
-      "forceRange": false
+      "forceRange": false,
+      "statuses": [
+        {
+          "id": "PETRIFY",
+          "turns": 1,
+          "chance": 1.0,
+          "enemiesOnly": true
+        }
+      ]
     },
     "ACTIVE_T10_TRUE_ANGEL": {
       "id": "ACTIVE_T10_TRUE_ANGEL",
@@ -3292,14 +3353,8 @@ window.PG_SKILLS_DATA = {
       "target": "single",
       "hits": 1,
       "mult": 1.0,
-      "statuses": [
-        {
-          "id": "BLEED",
-          "chance": 1.0,
-          "stacks": 0
-        }
-      ],
-      "critMult": 3.0
+      "critMult": 3.0,
+      "bleedDamageDivisor": 2.0
     },
     "ACTIVE_ECLIPSE_IV": {
       "id": "ACTIVE_ECLIPSE_IV",
@@ -3541,7 +3596,7 @@ window.PG_SKILLS_DATA = {
       "hook": "avatar_of_victory_strike",
       "hookParams": {
         "baseMult": 5.0,
-        "maxBonusNote": "Scales with Avatar of Victory kill bonus"
+        "allyHealPct": 0.5
       },
       "critMult": 2.0,
       "recastOnKill": true

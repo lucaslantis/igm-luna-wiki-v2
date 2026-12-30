@@ -148,12 +148,12 @@ function pgGetEnemyEntry(id) {
 const PG_PET_TRAITS = {
   HEALER:       { name: 'Healer',       desc: 'Heals lowest-HP ally for 1 + 0.2 × Lv once per turn' },
   FIGHTER:      { name: 'Fighter',      desc: 'Strikes a random enemy for 1 + 0.5 × Lv phys dmg once per turn' },
-  BARRIER:      { name: 'Protective',   desc: 'Grants round(1 + 0.1 × Lv) shield to an ally once per turn' },
+  BARRIER:      { name: 'Protective',   desc: 'Reduces incoming damage to party by round(1 + 0.1 × Lv) flat DR' },
   LIFESTEAL:    { name: 'Bloodthirsty', desc: '+0.15% × Lv lifesteal for party' },
   REGENERATION: { name: 'Soothing',     desc: 'Restores round(1 + 0.3 × Lv) HP to party once per turn' },
   SAVAGE:       { name: 'Savage',       desc: 'Critical hits: 0.3% × Lv chance for a Devastating Hit (squares crit multiplier)' },
   BRIGHT:       { name: 'Bright',       desc: 'Reduces area darkness by round(1 + 0.5 × Lv) once for party' },
-  DECOY:        { name: 'Decoy',        desc: '1% × Lv chance to intercept an enemy attack on the party' }
+  DECOY:        { name: 'Decoy',        desc: 'Threat-weighted (0.01 × Lv) chance to intercept an enemy attack on the party' }
 };
 
 function pgNormalizePartyPet(rawState, rawHeroes) {
@@ -185,12 +185,14 @@ function pgBuildPartyPetSpec(petCfg) {
   const level = Math.max(1, Math.min(100, Number(petCfg.petLevel) || 50));
   const traits = [];
   if (petCfg.petTrait1 && PG_PET_TRAITS[petCfg.petTrait1]) traits.push({ id: petCfg.petTrait1, lv: level });
-  if (petCfg.petTrait2 && PG_PET_TRAITS[petCfg.petTrait2]) traits.push({ id: petCfg.petTrait2, lv: Math.max(1, Math.round(level * 0.5)) });
-  let darknessReduction = 0, lifesteal = 0, savageChance = 0;
+  const trait2Lv = level - 20;
+  if (trait2Lv > 0 && petCfg.petTrait2 && PG_PET_TRAITS[petCfg.petTrait2]) traits.push({ id: petCfg.petTrait2, lv: trait2Lv });
+  let darknessReduction = 0, lifesteal = 0, savageChance = 0, barrier = 0;
   for (const pt of traits) {
     if (pt.id === 'BRIGHT') darknessReduction += Math.round(1 + 0.5 * pt.lv);
     if (pt.id === 'LIFESTEAL') lifesteal += 0.0015 * pt.lv;
     if (pt.id === 'SAVAGE') savageChance = Math.min(1.0, Math.max(savageChance, 0.003 * pt.lv));
+    if (pt.id === 'BARRIER') barrier += Math.round(1 + 0.1 * pt.lv);
   }
   return {
     pet,
@@ -201,7 +203,8 @@ function pgBuildPartyPetSpec(petCfg) {
     traits,
     darknessReduction,
     lifesteal,
-    savageChance
+    savageChance,
+    barrier
   };
 }
 
@@ -426,7 +429,7 @@ function pgStatusInfo(statusId) {
     id: statusId,
     name: statusId.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
     negative: negGuess,
-    stackable: statusId === 'BLEED' || statusId === 'THORNS' || statusId === 'LEECH',
+    stackable: statusId === 'BLEED' || statusId === 'THORNS' || statusId === 'SANGUINE_FERVOR',
     sprite: ''
   };
 }
@@ -440,7 +443,7 @@ function pgIsStatusNegative(statusId) {
 }
 
 function pgIsStatusStackable(statusId) {
-  return Boolean(pgStatusInfo(statusId).stackable);
+  return statusId === 'BLEED' || statusId === 'THORNS' || statusId === 'SANGUINE_FERVOR';
 }
 
 function pgEnsureStyles() {
@@ -1084,13 +1087,13 @@ function pgComputeHeroStats(slot, partyPetSpec = null) {
   const constitution = Math.round((Math.floor(baseCon * ascMult) + (pot?.constitution || 0) + doc.constitution + gCon) * (t1?.conMult || 1));
   const intelligence = Math.round((Math.floor(baseInt * ascMult) + (pot?.intelligence || 0) + doc.intelligence + gInt) * (t1?.intMult || 1));
   const dexterity = Math.round((Math.floor(baseDex * ascMult) + (pot?.dexterity || 0) + doc.dexterity + gDex) * (t1?.dexMult || 1));
-  const maxHp = Math.floor((baseMaxHp + level - 1) * ascMult) + (pot?.maxHp || 0) + doc.maxHp + gHp;
+  const maxHp = Math.max(1, Math.round((Math.floor((baseMaxHp + level - 1) * ascMult) + (pot?.maxHp || 0) + doc.maxHp + gHp) * (t1?.hpMult || 1)));
   if (t2?.trollBlood) {
     gRegen += Math.floor((maxHp * heroRankTier + 100) / 200);
   }
   const threat = Math.max(1, baseThreat + gThreat + doc.threat);
-  const defense = baseDef + (pot?.defense || 0) + doc.defense + gDef + (gDefPerThreat * threat);
-  const magicDefense = baseMDef + (pot?.magicDefense || 0) + doc.magicDefense + gMDef + (gDefPerThreat * threat);
+  const defense = Math.round((baseDef + (pot?.defense || 0) + doc.defense + gDef) * (t1?.defMult || 1)) + (gDefPerThreat * threat);
+  const magicDefense = Math.round((baseMDef + (pot?.magicDefense || 0) + doc.magicDefense + gMDef) * (t1?.mdefMult || 1)) + (gDefPerThreat * threat);
 
   // Weapon scaling & damage range (Adventurer.calculateMin/MaxAttackDamage)
   const wRule = weapon ? (PG_WEAPON_RULES[weapon.slot] || PG_WEAPON_RULES.Sword) : null;
@@ -1206,6 +1209,7 @@ function pgComputeHeroStats(slot, partyPetSpec = null) {
     activeMeta,
     passiveMeta,
     massiveIncorporeal: Boolean(passiveMeta?.physicalDamageCap === 1 || hero.id === 'HiddenGhostKnight'),
+    bizarreGenealogy: Boolean(passiveMeta?.id === 'PASSIVE_HIDDEN_BIZARRE_GENEALOGY' || hero.id === 'HiddenLesserPhoenix'),
     incorporeal: false,
     fallbacks
   };
@@ -1268,10 +1272,10 @@ function pgHitChance(attacker, defender, isMagic, localDarkness) {
   const stat1 = isMagic ? attacker.intelligence : attacker.dexterity;
   const stat2 = isMagic ? defender.intelligence : defender.dexterity;
   let hit = stat1 / ((stat2 / 5.0) + Math.max(1, stat1));
-  if (localDarkness > 0 && !attacker.nightVision) {
+  if (localDarkness > 0) {
     const dPct = Math.min(100, localDarkness) * 0.01;
-    if (attacker.isHero && !defender.isHero) hit -= dPct * hit;
-    else if (!attacker.isHero && defender.isHero) hit -= dPct * (hit - 1.0);
+    const isNV = (!attacker.isHero) ? (defender.nightVision ? 0 : 1) : (attacker.nightVision ? 1 : 0);
+    hit -= dPct * (hit - isNV);
   }
   if (attacker.hitChanceBonus) hit += attacker.hitChanceBonus;
   let dodgeBonus = defender.flatDodge || 0;
@@ -1284,7 +1288,7 @@ function pgHitChance(attacker, defender, isMagic, localDarkness) {
 // SECTION 3: DATA-DRIVEN SKILL RESOLVER (playground_skills.js + ENEMY FALLBACK)
 // ----------------------------------------------------------------------------
 
-const PG_UNIMPLEMENTED_ACTIVE_HOOKS = new Set(['avatar_of_victory_strike']);
+const PG_UNIMPLEMENTED_ACTIVE_HOOKS = new Set([]);
 
 function pgResolveActiveSkill(skill, heroId) {
   const data = typeof window !== 'undefined' ? window.PG_SKILLS_DATA : null;
@@ -1350,7 +1354,7 @@ function pgHasNegativeStatus(unit) {
 }
 
 function pgClearNegativeStatuses(unit, ctx) {
-  const negs = Object.keys(unit.statuses || {}).filter(k => pgIsStatusNegative(k) && k !== 'STUN_NOT_CLEANSABLE');
+  const negs = Object.keys(unit.statuses || {}).filter(k => pgIsStatusNegative(k) && k !== 'STUN_NOT_CLEANSABLE' && k !== 'SLEEP');
   if (!negs.length) return 0;
   for (const k of negs) delete unit.statuses[k];
   if (ctx.recordLog) {
@@ -1378,9 +1382,14 @@ function pgApplyStatus(target, spec, causeUnit, ctx, reasonTag) {
   if (chance < 1.0 && rng() > chance) return false;
 
   const isNeg = pgIsStatusNegative(id);
+  const bleedBlocked = id === 'BLEED' && (target.id === 'HorselessCarriage' || target.id === 'ManMadeDragon' || target.id === 'LargeMetalMonstrosity');
+  if (bleedBlocked) {
+    if (recordLog) log.push({ cls: 'pg-log-dodge', text: `  ↳ ${target.label} is immune to ${pgStatusLabel(id)}.` });
+    return false;
+  }
   const ignImm = causeUnit ? (Number(causeUnit.ignoreImmunityToStatus || 0) * 0.01) : 0;
   const effImm = Math.max(0, (target.immunityToStatus || 0) - ignImm);
-  if (isNeg && effImm > 0 && rng() < effImm) {
+  if (isNeg && id !== 'BLEED' && effImm > 0 && rng() < effImm) {
     if (recordLog) log.push({ cls: 'pg-log-dodge', text: `  ↳ ${target.label} resists ${pgStatusLabel(id)}.` });
     return false;
   }
@@ -1564,12 +1573,26 @@ function pgHandleUnitDeath(victim, killer, allies, foes, ctx) {
     }
   }
 
-  // Own death burst (e.g., AncientAlchemist)
+  // Own death burst (e.g., AncientAlchemist) & on-death status burst (e.g., EldritchAlchemist)
   const killerAllies = killer ? (killer.side === 'hero' ? ctx.heroes : ctx.enemies) : [];
   if (victim.passiveMeta?.ownDeathBurst && victim.passiveMeta?.deathBurstMultiplier) {
     if (recordLog) log.push({ cls: 'pg-log-passive', text: `  ✦ ${victim.label}'s death burst triggers!` });
     for (const f of victimFoes.filter(u => u.alive)) {
       pgDealHit(victim, f, victim.passiveMeta.deathBurstMultiplier, true, { label: 'Death Burst', guaranteedHit: true, skipPassiveOnHit: true, skipCounter: true }, ctx, true);
+    }
+  }
+  if (victim.passiveMeta?.onDeathStatuses) {
+    const ods = victim.passiveMeta.onDeathStatuses;
+    const victimAllies = victim.side === 'hero' ? ctx.heroes : ctx.enemies;
+    if (ods.enemies?.length) {
+      for (const f of victimFoes.filter(u => u.alive)) {
+        for (const st of ods.enemies) pgApplyStatus(f, st, victim, ctx, victim.passiveMeta.name);
+      }
+    }
+    if (ods.allies?.length) {
+      for (const a of victimAllies.filter(u => u.alive && u !== victim)) {
+        for (const st of ods.allies) pgApplyStatus(a, st, victim, ctx, victim.passiveMeta.name);
+      }
     }
   }
 
@@ -1637,10 +1660,11 @@ function pgApplyOnHitPassives(attacker, defender, dmgDealt, opts, ctx) {
     pgApplyStatus(defender, { id: 'STUN', turns: p.hookParams?.turns || 1, chance: ch }, attacker, ctx, p.name);
   } else if (p?.hook === 'hidden_snake_poisoning_fang' && defender.alive) {
     const hp = p.hookParams || {};
-    const pCh = Math.min(1.0, (hp.poisonChanceBase || 0.5) + rank * (hp.poisonChancePerRank || 0.1));
+    const pCh = Math.min(1.0, (hp.poisonChanceBase || 0.5) + rank * (hp.poisonChancePerRank || 0));
+    const pTurns = (hp.poisonTurnsBase || 1) + rank * (hp.poisonTurnsPerRank || 1);
     const bCh = (hp.bleedChanceBase || 0.175) + rank * (hp.bleedChancePerRank || 0.025);
     const bStacks = (hp.bleedBase || 1) + rank * (hp.bleedPerRank || 25) + Math.floor(ctx.rng() * (hp.bleedRandMax || 130));
-    pgApplyStatus(defender, { id: 'POISON', turns: hp.poisonTurns || 1, chance: pCh }, attacker, ctx, p.name);
+    pgApplyStatus(defender, { id: 'POISON', turns: pTurns, chance: pCh }, attacker, ctx, p.name);
     pgApplyStatus(defender, { id: 'BLEED', stacks: bStacks, chance: bCh }, attacker, ctx, p.name);
   }
 
@@ -1657,16 +1681,65 @@ function pgApplyOnHitPassives(attacker, defender, dmgDealt, opts, ctx) {
   }
 }
 
+function pgResolveIncomingDamage(rawDmg, defender, isMagic, armorIgnore, isTrueDamage, ctx) {
+  let dmg = isTrueDamage ? Math.max(1, Math.round(rawDmg)) : pgMitigateDamage(rawDmg, defender, isMagic, armorIgnore);
+
+  // Physical passives pre-incoming-multipliers (03 L922-930)
+  if (!isMagic && !isTrueDamage) {
+    if (defender.incorporeal) dmg = 1;
+    else if (defender.bizarreGenealogy) dmg *= 0.25;
+  }
+
+  // Incoming damage modifiers (additive status/doctrine + multiplicative trait, rounded once: 03 L503-531, L931-938)
+  let inAdd = 1.0;
+  if (defender.statuses?.RAGE) inAdd += 0.30;
+  if (defender.statuses?.PETRIFY) inAdd += 0.10;
+  if (defender.statuses?.SINISTER_CURSE) inAdd += 0.50;
+  if (defender.ragebound) inAdd += 0.35;
+  const inMult = inAdd * (defender.damageTakenMult || 1.0);
+  dmg = Math.round(dmg * inMult);
+
+  // Flat DR (03 L939-949, L986-997; 11 L666-671; DEX pc 0772-077e): floor(CON/8) + EXALT(5) + Party Pet BARRIER
+  const flatDr = Math.floor((defender.constitution || 0) / 8)
+    + (defender.statuses?.EXALT ? 5 : 0)
+    + (defender.isHero ? (ctx?.partyPet?.barrier || 0) : 0);
+  dmg = Math.max(1, dmg - flatDr);
+
+  // PASSIVE_HIDDEN_MASSIVE_INCORPOREAL_BODY (03 L940-946): unconditionally clamps physical hits to 1
+  if (!isMagic && !isTrueDamage && defender.massiveIncorporeal) {
+    dmg = 1;
+  }
+  return dmg;
+}
+
+function pgApplyDirectDamage(defender, rawDmg, isMagic, armorIgnore, isTrueDamage, ctx) {
+  let dmg = pgResolveIncomingDamage(rawDmg, defender, isMagic, armorIgnore, isTrueDamage, ctx);
+  let absorbed = 0;
+  if (defender.shield > 0) {
+    absorbed = Math.min(defender.shield, dmg);
+    defender.shield -= absorbed;
+    dmg -= absorbed;
+  }
+  const totalDmg = dmg + absorbed;
+  defender.hp = Math.max(0, defender.hp - dmg);
+  defender.dmgTaken += dmg;
+  return { hpDmg: dmg, absorbed, totalDmg };
+}
+
 function pgDealHit(attacker, defender, mult, isMagic, opts, ctx, allowDeadAttacker = false) {
   if (!defender || !defender.alive || (!attacker.alive && !allowDeadAttacker)) return 0;
   const { rng, log, recordLog, localDarkness } = ctx;
 
-  // Decoy pet check (single shared party pet when enemy attacks hero)
+  // Decoy pet check (18 L281, 12 L2820-2825: threat-weighted decoy / (partyThreat + decoy))
   if (!attacker.isHero && defender.isHero && ctx.partyPet?.traits?.length) {
     const decoy = ctx.partyPet.traits.find(t => t.id === 'DECOY');
-    if (decoy && rng() < Math.min(0.95, 0.01 * decoy.lv)) {
-      if (recordLog) log.push({ cls: 'pg-log-dodge', text: `  ↳ Party Pet (${ctx.partyPet.name}) [Decoy] intercepts ${attacker.label}'s attack on ${defender.label}!` });
-      return 0;
+    if (decoy) {
+      const decoyWeight = 0.01 * decoy.lv;
+      const partyThreat = (ctx.heroes || []).filter(h => h.alive).reduce((s, h) => s + Math.max(1, h.threat || 1), 0);
+      if (rng() < decoyWeight / (partyThreat + decoyWeight)) {
+        if (recordLog) log.push({ cls: 'pg-log-dodge', text: `  ↳ Party Pet (${ctx.partyPet.name}) [Decoy] intercepts ${attacker.label}'s attack on ${defender.label}!` });
+        return 0;
+      }
     }
   }
 
@@ -1723,16 +1796,45 @@ function pgDealHit(attacker, defender, mult, isMagic, opts, ctx, allowDeadAttack
   }
   let raw = baseRoll * mult;
 
-  // Outgoing damage modifiers (all verified Toxicology + Doctrine + class passives)
-  if (attacker.statuses?.POISON) raw *= 0.80;
-  if (attacker.statuses?.ENTANGLE) raw *= 0.80;
-  if (attacker.statuses?.TIRED) raw *= 0.50;
-  if (attacker.statuses?.FRENZY || attacker.statuses?.RAGE) raw *= 1.30;
-  if (attacker.statuses?.ANOINTED || attacker.statuses?.INSPIRE || attacker.statuses?.EXALT) raw *= 1.25;
+  // Outgoing damage modifiers (03 L349-482, L886-898; 04a L7932-8095)
+  if (attacker.statuses?.POISON) {
+    const pCause = attacker.statuses.POISON.cause;
+    let pRed = 0.20 + (pCause?.poisonBonus || 0) * 0.01;
+    if (pCause?.passiveMeta?.corrosivePoisonPerStatus) {
+      pRed += Object.keys(attacker.statuses || {}).length * pCause.passiveMeta.corrosivePoisonPerStatus;
+    }
+    raw *= (1 - Math.min(0.95, pRed));
+  }
+  if (attacker.statuses?.ENTANGLE && !attacker.isHero) raw *= 0.80;
+  let outAdd = 1.0;
+  if (attacker.statuses?.FRENZY) outAdd += 0.30;
+  if (attacker.statuses?.RAGE) outAdd += 0.30;
+  if (attacker.statuses?.ANOINTED) outAdd += 0.25;
+  if (attacker.statuses?.INSPIRE) outAdd += 0.25;
+  if (attacker.statuses?.EXALT) outAdd += 0.25;
+  if (attacker.statuses?.DELIRIUM) outAdd += 1.00;
+  if (attacker.statuses?.SKELETON_KEY) outAdd += 1.00;
+  if (attacker.ragebound) outAdd += 0.35;
+  if (attacker.eyeForAnEye && attacker.hp <= attacker.maxHp * 0.5) outAdd += 0.50;
+  if (attacker.passiveMeta?.damageBonusPerSelfStatus) {
+    const selfStCount = Object.keys(attacker.statuses || {}).length;
+    outAdd += Math.min(attacker.passiveMeta.damageBonusPerSelfStatusCap || 2.0, selfStCount * attacker.passiveMeta.damageBonusPerSelfStatus);
+  }
+  raw *= outAdd;
   if (attacker.statuses?.BLOODLUST) raw *= 1.70;
-  if (attacker.statuses?.DELIRIUM || attacker.statuses?.SKELETON_KEY) raw *= 2.00;
-  if (attacker.ragebound) raw *= 1.35;
-  if (attacker.eyeForAnEye && attacker.hp <= attacker.maxHp * 0.5) raw *= 1.50;
+  if (attacker.statuses?.TIRED) raw *= 0.50;
+
+  // Crit & Devastating Hit (Pet Savage) roll (10a L876-894, 11 L551-561, DEX Area.resolveDamage pc 059f-05d5)
+  const critRoll = pgRollCritMultiplier(attacker, opts.critMult || 1.0, ctx);
+  const isCrit = critRoll.isCrit;
+  const isDevastating = critRoll.isDevastating;
+  if (isCrit) raw *= critRoll.mult;
+
+  // Extra attack flat bonus (WarCloak: 11 L705-712, added after crit & outgoing status mults, pre-armor)
+  if (opts.isExtraAttack && attacker.extraAttackBonusDamage > 0) {
+    raw += attacker.extraAttackBonusDamage;
+  }
+
   // Verified Java fix (11 L592): darknessDamageAmplification is already fractional per 1 darkness
   if (attacker.darknessDamageAmp > 0 && localDarkness > 0) {
     raw *= (1 + localDarkness * attacker.darknessDamageAmp);
@@ -1740,10 +1842,7 @@ function pgDealHit(attacker, defender, mult, isMagic, opts, ctx, allowDeadAttack
   if (attacker.passiveMeta?.darknessDamageScaleMax && localDarkness > 0) {
     raw *= (1 + Math.min(attacker.passiveMeta.darknessDamageScaleMax, localDarkness) * 0.01);
   }
-  if (attacker.poisonBonus > 0 && defender.statuses?.POISON) {
-    raw *= (1 + attacker.poisonBonus);
-  }
-  // LONE_WOLF (11 L544): +5% dmg per unoccupied or fallen ally slot out of 4
+  // LONE_WOLF (11 L544, DEX pc 0528): +5% dmg per unoccupied or fallen ally slot out of 4
   if (attacker.loneWolf && attacker.side === 'hero') {
     const livingOtherAllies = (ctx.heroes || []).filter(h => h !== attacker && h.alive).length;
     const emptyOrFallen = Math.max(0, 3 - livingOtherAllies);
@@ -1766,48 +1865,22 @@ function pgDealHit(attacker, defender, mult, isMagic, opts, ctx, allowDeadAttack
       }
     }
   }
-  // Extra attack flat bonus (WarCloak)
-  if (opts.isExtraAttack && attacker.extraAttackBonusDamage > 0) {
-    raw += attacker.extraAttackBonusDamage;
-  }
-  // Passive target-status damage multiplier (e.g., Meteoric Rain Burning Arrows: +50% vs STUN, 11 L737-765, L834)
+  // Passive target-status damage multipliers (Meteoric Rain +50% vs STUN 11 L737-765; Frozen Wrath +5%/status 11 L767-769)
   if (attacker.passiveMeta?.damageMultIfStatus && defender.statuses?.[attacker.passiveMeta.damageMultIfStatus.status]) {
     raw *= attacker.passiveMeta.damageMultIfStatus.mult;
   }
-
-  // Crit & Devastating Hit (Pet Savage) roll (10a L876-894, 11 L551-561, DEX Area.resolveDamage pc 059f-05d5)
-  const critRoll = pgRollCritMultiplier(attacker, opts.critMult || 1.0, ctx);
-  const isCrit = critRoll.isCrit;
-  const isDevastating = critRoll.isDevastating;
-  if (isCrit) raw *= critRoll.mult;
-
-  // Defense mitigation
-  const totalIgnore = Math.min(1, (opts.ignoreDef || 0) + (attacker.armorIgnore || 0));
-  let dmg = opts.isTrueDamage ? Math.max(1, Math.round(raw)) : pgMitigateDamage(raw, defender, isMagic, totalIgnore);
-
-  // PASSIVE_INCORPOREAL (03 L922-924): physical damageAfterArmor = 1.0 before incoming multipliers (does not clamp magic/true/DoTs)
-  if (!isMagic && !opts.isTrueDamage && defender.incorporeal) {
-    dmg = 1;
+  if (attacker.passiveMeta?.damageBonusPerTargetStatus) {
+    const defStCount = Object.keys(defender.statuses || {}).length;
+    if (defStCount > 0) raw *= (1 + defStCount * attacker.passiveMeta.damageBonusPerTargetStatus);
   }
-
-  // Incoming damage modifiers
-  if (defender.statuses?.EXALT) dmg = Math.round(dmg * 0.75);
-  if (defender.statuses?.RAGE) dmg = Math.round(dmg * 1.30);
-  if (defender.statuses?.PETRIFY) dmg = Math.round(dmg * 1.15);
-  if (defender.statuses?.SINISTER_CURSE) dmg = Math.round(dmg * 1.50);
-  if (defender.ragebound) dmg = Math.round(dmg * 1.35);
-  if (defender.damageTakenMult && defender.damageTakenMult !== 1.0) dmg = Math.round(dmg * defender.damageTakenMult);
-  // CarrionCleaver flat bonus damage = target bleed stacks (11 L829)
+  // CarrionCleaver flat bonus damage = target bleed stacks (11 L829-834, pre-armor)
   if (attacker.carrionCleaver && defender.statuses?.BLEED?.stacks > 0) {
-    dmg += defender.statuses.BLEED.stacks;
+    raw += defender.statuses.BLEED.stacks;
   }
-  dmg = Math.max(1, dmg);
 
-  // PASSIVE_HIDDEN_MASSIVE_INCORPOREAL_BODY (03 L940-946): all incoming physical damage is unconditionally reduced to 1
-  // (never clamps magic hits, true damage, or DoTs/Thorns/Decay which bypass pgDealHit)
-  if (!isMagic && !opts.isTrueDamage && defender.massiveIncorporeal) {
-    dmg = 1;
-  }
+  // Defense mitigation, physical passives, incoming multipliers, flat DR & massiveIncorporeal
+  const totalIgnore = Math.min(1, (opts.ignoreDef || 0) + (attacker.armorIgnore || 0));
+  let dmg = pgResolveIncomingDamage(raw, defender, isMagic, totalIgnore, Boolean(opts.isTrueDamage), ctx);
 
   // Wake SLEEP on hit
   if (defender.statuses?.SLEEP) {
@@ -1827,11 +1900,11 @@ function pgDealHit(attacker, defender, mult, isMagic, opts, ctx, allowDeadAttack
   attacker.dmgDealt += totalDmg;
   defender.dmgTaken += dmg;
 
-  // Lifesteal
-  if (attacker.lifesteal > 0 && dmg > 0 && attacker.alive && !attacker.statuses?.BLOODFLAME) {
-    const ls = Math.round(dmg * attacker.lifesteal);
+  // Lifesteal (03 L959-961, 11 L1244, DEX pc 116a-1187: based on pre-shield resolved damage totalDmg)
+  if (attacker.lifesteal > 0 && totalDmg > 0 && attacker.alive && !attacker.statuses?.BLOODFLAME) {
+    const ls = Math.round(totalDmg * attacker.lifesteal);
     if (ls > 0) {
-      const actual = Math.min(attacker.maxHp - attacker.hp, ls);
+      const actual = Math.max(0, Math.min(attacker.maxHp - attacker.hp, ls));
       attacker.hp += actual;
       attacker.healingDone += actual;
     }
@@ -1993,19 +2066,15 @@ function pgDealHit(attacker, defender, mult, isMagic, opts, ctx, allowDeadAttack
       }
       if (!opts.skipCounter && attacker.alive) {
         if (defender.retaliationPhys > 0) {
-          const rd = pgMitigateDamage(defender.retaliationPhys, attacker, false, defender.armorIgnore || 0);
-          attacker.hp = Math.max(0, attacker.hp - rd);
-          defender.dmgDealt += rd;
-          attacker.dmgTaken += rd;
-          if (recordLog) log.push({ cls: 'pg-log-passive', text: `  ↳ ${defender.label} retaliates for ${rd} phys (${attacker.hp}/${attacker.maxHp} HP).` });
+          const rRes = pgApplyDirectDamage(attacker, defender.retaliationPhys, false, defender.armorIgnore || 0, false, ctx);
+          defender.dmgDealt += rRes.totalDmg;
+          if (recordLog) log.push({ cls: 'pg-log-passive', text: `  ↳ ${defender.label} retaliates for ${rRes.hpDmg}${rRes.absorbed ? ` (${rRes.absorbed} shielded)` : ''} phys (${attacker.hp}/${attacker.maxHp} HP).` });
           if (attacker.hp <= 0) { attacker.alive = false; pgHandleUnitDeath(attacker, defender, ctx.heroes, ctx.enemies, ctx); }
         }
         if (defender.retaliationMag > 0 && attacker.alive) {
-          const rd = pgMitigateDamage(defender.retaliationMag, attacker, true, defender.armorIgnore || 0);
-          attacker.hp = Math.max(0, attacker.hp - rd);
-          defender.dmgDealt += rd;
-          attacker.dmgTaken += rd;
-          if (recordLog) log.push({ cls: 'pg-log-passive', text: `  ↳ ${defender.label} retaliates for ${rd} mag (${attacker.hp}/${attacker.maxHp} HP).` });
+          const rRes = pgApplyDirectDamage(attacker, defender.retaliationMag, true, defender.armorIgnore || 0, false, ctx);
+          defender.dmgDealt += rRes.totalDmg;
+          if (recordLog) log.push({ cls: 'pg-log-passive', text: `  ↳ ${defender.label} retaliates for ${rRes.hpDmg}${rRes.absorbed ? ` (${rRes.absorbed} shielded)` : ''} mag (${attacker.hp}/${attacker.maxHp} HP).` });
           if (attacker.hp <= 0) { attacker.alive = false; pgHandleUnitDeath(attacker, defender, ctx.heroes, ctx.enemies, ctx); }
         }
       }
@@ -2053,7 +2122,8 @@ function pgRollCritMultiplier(attacker, skillCritMult, ctx) {
 
 function pgHealUnit(healer, target, amount, ctx, label, critTier = 0) {
   if (!target || !target.alive) return 0;
-  const actual = Math.min(target.maxHp - target.hp, Math.max(0, Math.round(amount)));
+  if (target.statuses?.BLOODFLAME) return 0;
+  const actual = Math.max(0, Math.min(target.maxHp - target.hp, Math.max(0, Math.round(amount))));
   target.hp += actual;
   if (healer) healer.healingDone += actual;
   if (ctx.recordLog && actual > 0) {
@@ -2086,18 +2156,19 @@ function pgExecuteActiveSkill(unit, allies, foes, ctx) {
     }
   }
 
-  // Heal / Restore skills (Archangel, TrueAngel, Archbomination)
+  // Heal / Restore skills (Archangel, TrueAngel, Archbomination: 10a L669-708 base healFraction = 0.5)
   if (sk.isHeal || (sk.target === 'all_allies' && sk.healMult)) {
     const darkMult = unit.darknessHealing ? (1 + localDarkness / 100) : 1;
     const targets = pgSelectTargets(unit, allies, foes, sk.target || 'all_allies', 1, rng);
-    const baseAmt = (unit.minDamage + rng() * (unit.maxDamage - unit.minDamage)) * (sk.healMult || 1.5) * darkMult * unit.healingModifier;
+    const baseAmt = (unit.minDamage + rng() * (unit.maxDamage - unit.minDamage)) * 0.5 * (sk.healMult || 1.5) * darkMult * unit.healingModifier;
     for (const a of targets) {
       const hCrit = pgRollCritMultiplier(unit, sk.critMult || 1.0, ctx);
       const hTier = hCrit.isDevastating ? 2 : (hCrit.isCrit ? 1 : 0);
-      const healed = pgHealUnit(unit, a, baseAmt * hCrit.mult, ctx, sk.name, hTier);
-      if (sk.shieldFromHealing && healed > 0) {
+      const rawHealAmt = Math.max(0, Math.round(baseAmt * hCrit.mult));
+      pgHealUnit(unit, a, rawHealAmt, ctx, sk.name, hTier);
+      if (sk.shieldFromHealing && rawHealAmt > 0 && !a.statuses?.BLOODFLAME) {
         const cap = sk.shieldMaxHpCap ? Math.round(a.maxHp * sk.shieldMaxHpCap) : Infinity;
-        const addSh = Math.round(healed * sk.shieldFromHealing);
+        const addSh = Math.round(rawHealAmt * sk.shieldFromHealing);
         a.shield = Math.min(cap, a.shield + addSh);
         if (recordLog && addSh > 0) log.push({ cls: 'pg-log-heal', text: `  + ${a.label} gains +${addSh} shield (total ${a.shield}).` });
       }
@@ -2123,13 +2194,17 @@ function pgExecuteActiveSkill(unit, allies, foes, ctx) {
     for (const t of targets) {
       if (!t.alive) continue;
       if (statusesToApply) {
-        for (const st of statusesToApply) if (st.beforeHit) pgApplyStatus(t, st, unit, ctx, sk.name);
+        for (const st of statusesToApply) {
+          if (st.beforeHit && !(st.enemiesOnly && t.side === unit.side)) pgApplyStatus(t, st, unit, ctx, sk.name);
+        }
       }
       const dealt = pgDealHit(unit, t, mult, hitOpts.forceMagic !== undefined ? hitOpts.forceMagic : unit.isMagic, { ...hitOpts, isAoe, applyEffectOnDodge: sk.applyEffectOnDodge, dodgeStatuses: statusesToApply }, ctx);
       total += dealt;
       if (!t.alive) killedAny = true;
       if (statusesToApply && t.alive) {
-        for (const st of statusesToApply) if (!st.beforeHit) pgApplyStatus(t, st, unit, ctx, sk.name);
+        for (const st of statusesToApply) {
+          if (!st.beforeHit && !(st.enemiesOnly && t.side === unit.side)) pgApplyStatus(t, st, unit, ctx, sk.name);
+        }
       }
     }
     return total;
@@ -2210,7 +2285,12 @@ function pgExecuteActiveSkill(unit, allies, foes, ctx) {
   }
 
   // Post-hit hook effects
-  if (sk.hook === 'hidden_daze' && hp.stripPositiveBuffs) {
+  if (sk.hook === 'avatar_of_victory_strike' && totalDealt > 0) {
+    const healAmt = totalDealt * (hp.allyHealPct || 0.5);
+    for (const a of allies.filter(x => x.alive && !x.statuses?.BLOODFLAME)) {
+      pgHealUnit(unit, a, healAmt, ctx, sk.name);
+    }
+  } else if (sk.hook === 'hidden_daze' && hp.stripPositiveBuffs) {
     for (const t of primaryTargets.filter(x => x.alive)) pgClearPositiveStatuses(t, ctx);
   } else if (sk.hook === 'hidden_soul_tear' && unit.alive && totalDealt > 0) {
     const hPct = (hp.healPctBase || 0.1) + rank * (hp.healPctPerRank || 0.05);
@@ -2351,7 +2431,8 @@ function pgSimulateFight(partySpecs, enemySpecs, opts = {}) {
   const heroes = partySpecs.map((s, i) => mkUnit(s, i, 'hero'));
   const enemies = enemySpecs.map((s, i) => mkUnit(s, i, 'enemy'));
   const allUnits = [...heroes, ...enemies];
-  allUnits.sort((a, b) => (Number(b.initiative) - Number(a.initiative)) || (b.dexterity - a.dexterity));
+  const pgOrderBucket = (u) => u.aerodynamicGarb ? 0 : (u.hourglassOfRuin ? 2 : 1);
+  allUnits.sort((a, b) => (pgOrderBucket(a) - pgOrderBucket(b)) || (Number(b.initiative) - Number(a.initiative)) || (b.dexterity - a.dexterity));
 
   const petStats = { actions: 0, dmgDealt: 0, healingDone: 0 };
   const ctx = { rng, log, recordLog, localDarkness, heroes, enemies, partyPet, petStats, actedThisTurn: new Set() };
@@ -2445,20 +2526,35 @@ function pgSimulateFight(partySpecs, enemySpecs, opts = {}) {
         if (recordLog) log.push({ cls: 'pg-log-status', text: `  • ${unit.label} ticks Bleed for ${bd} (${unit.statuses.BLEED?.stacks || 0} left) (${unit.hp}/${unit.maxHp} HP).` });
         if (unit.hp <= 0) { unit.alive = false; pgHandleUnitDeath(unit, null, allies, foes, ctx); continue; }
       }
+      // Turn-start EVASION / GREATER_EVASION decrement (10a L77-79, L333-335) & FEEBLE_TETHER lethal check (10a L309-325)
+      for (const ek of ['EVASION', 'GREATER_EVASION']) {
+        if (unit.statuses[ek]) {
+          unit.statuses[ek].turns -= 1;
+          if (unit.statuses[ek].turns <= 0) {
+            delete unit.statuses[ek];
+            if (recordLog) log.push({ cls: 'pg-log-status', text: `  • ${unit.label}'s ${pgStatusLabel(ek)} expired.` });
+          }
+        }
+      }
+      if (unit.statuses.FEEBLE_TETHER && unit.mana < 100) {
+        unit.hp = 0;
+        unit.shield = 0;
+        unit.alive = false;
+        if (recordLog) log.push({ cls: 'pg-log-death', text: `  ☠ ${unit.label} succumbs to Feeble Tether (<100 mana)!` });
+        pgHandleUnitDeath(unit, unit.statuses.FEEBLE_TETHER.cause || null, allies, foes, ctx);
+        continue;
+      }
+
       if (unit.statuses.ABLAZE) {
         const fireBonus = (unit.statuses.ABLAZE.cause?.onFireBonusDamage || 0) * 0.01;
-        const ad = pgMitigateDamage(Math.max(1, Math.round(unit.maxHp * (0.05 + fireBonus))), unit, true, 0);
-        unit.hp = Math.max(0, unit.hp - ad);
-        unit.dmgTaken += ad;
-        if (recordLog) log.push({ cls: 'pg-log-status', text: `  • ${unit.label} ticks Ablaze for ${ad} (${unit.hp}/${unit.maxHp} HP).` });
+        const aRes = pgApplyDirectDamage(unit, Math.max(1, Math.round(unit.maxHp * (0.05 + fireBonus))), true, 0, false, ctx);
+        if (recordLog) log.push({ cls: 'pg-log-status', text: `  • ${unit.label} ticks Ablaze for ${aRes.hpDmg}${aRes.absorbed ? ` (${aRes.absorbed} shielded)` : ''} (${unit.hp}/${unit.maxHp} HP).` });
         if (unit.hp <= 0) { unit.alive = false; pgHandleUnitDeath(unit, null, allies, foes, ctx); continue; }
       }
       if (unit.statuses.BLOODFLAME) {
         const bfBonus = (unit.statuses.BLOODFLAME.cause?.bloodflameDamageBonus || 0) * 0.01;
-        const bfd = pgMitigateDamage(Math.max(1, Math.round(unit.maxHp * 0.05 * (1 + bfBonus))), unit, true, 0);
-        unit.hp = Math.max(0, unit.hp - bfd);
-        unit.dmgTaken += bfd;
-        if (recordLog) log.push({ cls: 'pg-log-status', text: `  • ${unit.label} ticks Bloodflame for ${bfd} (${unit.hp}/${unit.maxHp} HP).` });
+        const bfRes = pgApplyDirectDamage(unit, Math.max(1, Math.round(unit.maxHp * 0.05 * (1 + bfBonus))), true, 0, false, ctx);
+        if (recordLog) log.push({ cls: 'pg-log-status', text: `  • ${unit.label} ticks Bloodflame for ${bfRes.hpDmg}${bfRes.absorbed ? ` (${bfRes.absorbed} shielded)` : ''} (${unit.hp}/${unit.maxHp} HP).` });
         if (unit.hp <= 0) { unit.alive = false; pgHandleUnitDeath(unit, unit.statuses.BLOODFLAME.cause, allies, foes, ctx); continue; }
       }
       if (unit.statuses.ENTANGLE) {
@@ -2470,31 +2566,27 @@ function pgSimulateFight(partySpecs, enemySpecs, opts = {}) {
       }
       if (unit.statuses.FROZEN) {
         const frzBonus = unit.statuses.FROZEN.cause?.freezeBonusDamage || 0;
-        const fd = pgMitigateDamage(10 + frzBonus, unit, false, 0);
-        unit.hp = Math.max(0, unit.hp - fd);
-        unit.dmgTaken += fd;
-        if (recordLog) log.push({ cls: 'pg-log-status', text: `  • ${unit.label} ticks Frozen for ${fd} (${unit.hp}/${unit.maxHp} HP).` });
+        const fRes = pgApplyDirectDamage(unit, 10 + frzBonus, false, 0, false, ctx);
+        if (recordLog) log.push({ cls: 'pg-log-status', text: `  • ${unit.label} ticks Frozen for ${fRes.hpDmg}${fRes.absorbed ? ` (${fRes.absorbed} shielded)` : ''} (${unit.hp}/${unit.maxHp} HP).` });
         if (unit.hp <= 0) { unit.alive = false; pgHandleUnitDeath(unit, null, allies, foes, ctx); continue; }
       }
-      if (unit.statuses.LEECH && unit.statuses.LEECH.stacks > 0) {
-        const lStacks = unit.statuses.LEECH.stacks;
+      if (unit.statuses.LEECH && (unit.statuses.LEECH.turns || 0) > 0) {
+        const lStacks = unit.statuses.LEECH.turns;
         const ld = Math.min(unit.hp, Math.max(1, Math.round(unit.maxHp * lStacks * 0.01)));
         unit.hp = Math.max(0, unit.hp - ld);
         unit.dmgTaken += ld;
         const cause = unit.statuses.LEECH.cause;
         if (cause && cause.alive && ld > 0) pgHealUnit(cause, cause, ld, ctx, 'Leech');
         if (rng() < Math.min(1, lStacks * 0.07)) {
-          unit.statuses.LEECH.stacks -= 1;
-          if (unit.statuses.LEECH.stacks <= 0) delete unit.statuses.LEECH;
+          unit.statuses.LEECH.turns -= 1;
+          if (unit.statuses.LEECH.turns <= 0) delete unit.statuses.LEECH;
         }
         if (recordLog) log.push({ cls: 'pg-log-status', text: `  • ${unit.label} ticks Leech for ${ld} (${unit.hp}/${unit.maxHp} HP).` });
         if (unit.hp <= 0) { unit.alive = false; pgHandleUnitDeath(unit, cause, allies, foes, ctx); continue; }
       }
       if (unit.statuses.TERRIFY) {
-        const td = pgMitigateDamage(Math.max(1, Math.round(unit.maxHp * 0.20)), unit, true, 0);
-        unit.hp = Math.max(0, unit.hp - td);
-        unit.dmgTaken += td;
-        if (recordLog) log.push({ cls: 'pg-log-status', text: `  • ${unit.label} is Terrified, takes ${td} magic dmg, and skips its turn (${unit.hp}/${unit.maxHp} HP).` });
+        const tRes = pgApplyDirectDamage(unit, Math.max(1, Math.round(unit.maxHp * 0.20)), true, 0, false, ctx);
+        if (recordLog) log.push({ cls: 'pg-log-status', text: `  • ${unit.label} is Terrified, takes ${tRes.hpDmg}${tRes.absorbed ? ` (${tRes.absorbed} shielded)` : ''} magic dmg, and skips its turn (${unit.hp}/${unit.maxHp} HP).` });
         if (unit.hp <= 0) { unit.alive = false; pgHandleUnitDeath(unit, null, allies, foes, ctx); continue; }
       }
       if (unit.statuses.SLEEP) {
@@ -2528,7 +2620,7 @@ function pgSimulateFight(partySpecs, enemySpecs, opts = {}) {
         } else if (unit.healer) {
           const low = allies.filter(a => a.alive).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
           if (low) {
-            let healFrac = 1.0;
+            let healFrac = 0.5;
             if (p.hook === 'hidden_healer_dryad') healFrac = (p.hookParams?.healBase || 0.5) + (unit.ascRank || 0) * (p.hookParams?.healPerRank || 0.25);
             else if (p.hook === 'hidden_healer_entropy') healFrac = (p.hookParams?.healBase || 0.5) + (unit.ascRank || 0) * (p.hookParams?.healPerRank || 0.1);
             const rawHeal = (unit.minDamage + rng() * (unit.maxDamage - unit.minDamage)) * healFrac * unit.healingModifier * (unit.darknessHealing ? (1 + localDarkness / 100) : 1);
@@ -2537,7 +2629,7 @@ function pgSimulateFight(partySpecs, enemySpecs, opts = {}) {
             pgHealUnit(unit, low, Math.max(1, rawHeal * hCrit.mult), ctx, 'Heal', hTier);
             if (unit.cleanser) pgClearNegativeStatuses(low, ctx);
           }
-          if (!unit.statuses.SILENCE) unit.mana = Math.min(100, unit.mana + unit.manaPerTurn);
+          if (!unit.statuses.SILENCE) unit.mana = Math.max(0, Math.min(100, unit.mana + unit.manaPerTurn));
         } else {
           // Basic attack (with M1918, basicAoeMultiplier, basicPokeCount, followups, LunaCombatItem, EyeOfTheKeeper)
           let firstTarget = null;
@@ -2607,7 +2699,7 @@ function pgSimulateFight(partySpecs, enemySpecs, opts = {}) {
             if (ft) pgDealHit(unit, ft, 1.0, unit.isMagic, { label: 'Rage Strike' }, ctx);
           }
           if (!unit.statuses.SILENCE) {
-            unit.mana = Math.min(100, unit.mana + unit.manaPerTurn);
+            unit.mana = Math.max(0, Math.min(100, unit.mana + unit.manaPerTurn));
           }
         }
 
@@ -2694,18 +2786,10 @@ function pgSimulateFight(partySpecs, enemySpecs, opts = {}) {
         }
       }
 
-      // End-of-turn FEEBLE_TETHER check
-      if (unit.alive && unit.statuses.FEEBLE_TETHER && unit.mana < 100) {
-        const loss = Math.max(1, Math.round(unit.maxHp * 0.1));
-        unit.hp = Math.max(1, unit.hp - loss);
-        unit.mana = Math.min(100, unit.mana + 10);
-        if (recordLog) log.push({ cls: 'pg-log-status', text: `  • ${unit.label}'s Feeble Tether trades ${loss} HP for +10 mana.` });
-      }
-
       ctx.actedThisTurn.add(unit);
-      // Decrement turn-based statuses + THORNS (-1 stack/turn)
+      // Decrement turn-based statuses + THORNS (-1 stack/turn); EVASION/GREATER_EVASION decrement at turn start
       for (const k of Object.keys(unit.statuses)) {
-        if (k === 'BLEED' || k === 'LEECH' || k === 'SLEEP' || k === 'DEFENSIVE_STANCE' || k === 'FALSE_LIFE' || k === 'FEEBLE_TETHER') continue;
+        if (k === 'BLEED' || k === 'LEECH' || k === 'SLEEP' || k === 'DEFENSIVE_STANCE' || k === 'FALSE_LIFE' || k === 'FEEBLE_TETHER' || k === 'EVASION' || k === 'GREATER_EVASION') continue;
         if (k === 'THORNS') {
           unit.statuses.THORNS.stacks -= 1;
           if (unit.statuses.THORNS.stacks <= 0) {
@@ -2752,14 +2836,6 @@ function pgSimulateFight(partySpecs, enemySpecs, opts = {}) {
           petStats.actions++;
           petStats.healingDone += totalRegen;
           if (recordLog && totalRegen > 0) log.push({ cls: 'pg-log-heal', text: `  • ${petActor.label} [Soothing] restores ${amt} HP to living allies.` });
-        } else if (pt.id === 'BARRIER') {
-          const low = livingHeroes.slice().sort((a, b) => a.hp - b.hp)[0];
-          if (low) {
-            const sh = Math.round(1 + 0.1 * pt.lv);
-            low.shield += sh;
-            petStats.actions++;
-            if (recordLog) log.push({ cls: 'pg-log-heal', text: `  • ${petActor.label} [Protective] grants +${sh} shield to ${low.label}.` });
-          }
         } else if (pt.id === 'FIGHTER') {
           const foe = pgPickSingleEnemy(livingHeroes[0], livingEnemies, 'random', rng);
           if (foe) {

@@ -1,5 +1,14 @@
 # Changelog — Idle Guild Master LunaV2.1 Wiki
 
+## v1.10 — Full Playground Combat Accuracy Audit
+
+### Build & Combat Playground
+- **Hero Active & Passive Skill Fixes:** Corrected 13 hero skills and passives to match in-game LunaV2.1 behavior, including **Divine Champion** (*En Garde* Defensive Stance), **Balrog** (*Whip and Tear* follow-up multiplier), **Spirit Engraver** (*Thousand Cuts II* Bleed scaling), **Rhawrog** (enemy-only Petrify), **Avatar of Victory** (5× strike + 50% ally heal), **Dragon Rider / Wyrm Rider** (physical end-of-turn strikes), **Snake Lord** (Poison duration scaling), **Inferno** (extra pokes), **Frozen Wrath**, **God of Wrath**, **Corrosive Embodiment**, and **Eldritch Alchemist** (on-death status burst).
+- **Combat Formulas, Defenses & Healing:** Fixed flat damage reduction (`CON / 8`, **Exalt** `+5` flat DR, and **Protective** Party Pet flat DR), additive buff/debuff stacking, **Petrify** `+10%` damage taken, **Lesser Phoenix** physical damage reduction, **Versatile / Versatile+** applying to all 6 core stats, pre-shield Lifesteal, **Bloodflame** heal blocking, base `0.5×` healing scaling, pre-clamp healing shields, Night Vision hit chance in Darkness, and routing damage-over-time & retaliation through full defense and shields.
+- **Statuses, Turn Order & Party Pet:** Fixed **Poison** bonus attack reduction, **Sleep** cleanse immunity, **Bleed** status-immunity bypass, **Leech** non-stacking overwrite, **Feeble Tether** start-of-turn lethal check, **Evasion** turn-start expiry, **Aerodynamic Garb** / **Hourglass of Ruin** turn priority, **Party Pet** Trait 2 level (`Level - 20`), and threat-weighted **Decoy** intercepts.
+
+---
+
 ## v1.9 — Playground Combat Accuracy: Meteoric Rain & Devastating Hits
 
 ### Build & Combat Playground

@@ -7,19 +7,19 @@
 - **APK / Pack (RO):** `D:\antigrav\luna\IdleGuildMaster_LunaV2.1.apk`, `D:\antigrav\luna\notebooklm_pack_v2.1\` (26 MD files).
 - **Assets:** `1,345` PNG sprites (`res/drawable/*.png` SHA-256 matched; `0` non-APK, `0` `site_icon.png`).
 - **Data Output:** `data/wiki_data.json` (2,371,250 B) — `182` classes, `12` Hidden Heroes, `740` items (`725` browsable), `392` recipes, `28` areas, `175` enemies, `24` pets, `8` Doctrine trees, `68` achievements, `37` statuses, `10` HQ upgrades.
-- **PWA Shell:** `index.html`, `manifest.webmanifest`, `sw.js` (`igm-luna-wiki-v1.0.27` shell `13` + `igm-luna-wiki-assets-v1` runtime sprites), `dist/` (`1,359` files), `styles/main.css`, `js/{store,router,views_core,views_systems}.js`, `playground*.js`.
+- **PWA Shell:** `index.html`, `manifest.webmanifest`, `sw.js` (`igm-luna-wiki-v1.0.28` shell `13` + `igm-luna-wiki-assets-v1` runtime sprites), `dist/` (`1,359` files), `styles/main.css`, `js/{store,router,views_core,views_systems}.js`, `playground*.js`.
 - **Scripts:** `6` `extract_*.py`, `build_data.py`, `verify_data.py`, `extract_assets.py`, `build_sw.py`, `stage_public.py`, `audit_clean.py`, `audit_unobtainable_items.py`, `apply_luna_item_cleanup.py`, `peek.py`, `map_repo.py`.
 - **Docs:** `GEMINI.md`, `STATE.md`, `CODE_MAP.md`, `README.md`, `CHANGELOG.md`, plus 6 local-only docs (`STATE_ARCHIVE`, `DEV_CHANGELOG`, `PLAYGROUND_FORMULAS`, `LUNA_UPDATE_RUNBOOK`, `DEPLOY_RUNBOOK`, `PROVENANCE_LOG`).
 
 ## Current Focus
-Playground combat accuracy pass (`2026-12-30`): verified and fixed `MeteoricRain` Burning Arrows `+50%` vs `STUN` (pre-armor/pre-on-hit, strictly `STUN`) and DEX-verified Devastating Hits via Party Pet `SAVAGE` (`0.3% × Lv` on Adventurer crit/heal -> squares full crit multiplier, no >100% overcrit), added hero stat card Devastating readout + `.pg-log-devastating` (`DEVASTATING HIT!`) styling, and deployed `v1.0.27`.
+Full Playground combat audit complete (`2026-12-30`): 33 verified mismatches auto-fixed across `playground.js`, `playground_skills.js`, and `playground_gear_traits.js` (10 DEX cross-checks, 36/36 assertions + `node --check` pass; 10 scope items logged in `reports/COMBAT_AUDIT_REPORT.md`), synced docs, deployed `v1.0.28`.
 
 ## Recent Milestones
+- **Full Playground Combat Audit & 33 Verified Fixes (2026-12-30):** Fixed 13 hero skills/passives, `VERSATILE` 6-stat scope, flat DR/EXALT/PETRIFY/lifesteal/healing/Night Vision/DoTs/statuses/pets/turn order; SW `v1.0.28`.
 - **Meteoric Rain Stun Bonus & Devastating Hits (2026-12-30):** Fixed Burning Arrows `1.5x` vs `STUN` and Pet `SAVAGE` Devastating Hits (`critMult²`, log/UI badge, no overcrit); SW `v1.0.27`.
 - **Scarlet Items, Lore Master, Ghost Knight DR & Playground Upgrades (2026-12-28):** Restored 3 Scarlet items (+2 recipes), fixed `LORE_MASTER` via DEX bytecode & Ghost Knight phys DR, raised enemy cap to 8, added Testing Dummy & 1 shared Party Pet; SW `v1.0.26`.
 - **Tier Matrix Skill Pills & Endgame Default Scroll (2026-12-26):** Restored compact Active/Passive pills on 170px desktop cards & mobile Archetype Cards, auto-scrolled matrix right to T9/T10 + T1/T10 jump buttons; SW `v1.0.24`.
 - **Classes Tier Matrix & SVG Lineage (2026-12-26):** Replaced nested vertical class tree dropdown in `js/views_core.js` with horizontal T1–T10 Tier Matrix, hover/focus/click curved SVG lineage connectors, and `T9–T10 Only` toggle; deployed `v1.0.22`.
-- **Warm Guild Ledger Shell Redesign (2026-12-26):** Replaced left sidebar with 2-row top header + horizontal tabs, pixel-art sprite nav icons, warm obsidian/brass palette, sharp radii, deployed `v1.0.21`.
 
 ## Dead Ends & Gotchas (Do Not Repeat)
 - **Large files:** Never raw-read `data/wiki_data.json`, `sw.js`, or `assets/`; inspect via Python only.
