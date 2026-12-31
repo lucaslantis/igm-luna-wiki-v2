@@ -227,7 +227,8 @@ const PG_DOCTRINE_STAT_MAP = {
   SERVUS_SANGUINIS:        { stat: 'lifesteal', scale: 0.01 },
   SELFLESS_SPIRIT:         { stat: 'healingModifier', scale: 0.01 },
   IMPENETRABLE_WILLPOWER:  { stat: 'immunityToStatus', scale: 0.01 },
-  TACTICAL_KNOWLEDGE:      { stat: 'armorIgnore', scale: 0.01 }
+  TACTICAL_KNOWLEDGE:      { stat: 'armorIgnore', scale: 0.01 },
+  LIGHTNING_SPEED:         { stat: 'attackSpeed' }
 };
 
 const PG_DOCTRINE_SPECIAL_SCRIPTED = new Set([
@@ -846,7 +847,7 @@ function pgDoctrineBonuses(slot, maxSlots) {
     defense: 0, magicDefense: 0, manaRegen: 0, threat: 0,
     criticalChance: 0, criticalDamage: 0, flatDodge: 0,
     lifesteal: 0, healingModifier: 0, immunityToStatus: 0,
-    armorIgnore: 0,
+    armorIgnore: 0, attackSpeed: 0,
     doubleAccCore: false, ragebound: false, eyeForAnEye: false, beatTheOdds: false,
     unscripted: []
   };
@@ -924,7 +925,7 @@ function pgComputeHeroStats(slot, partyPetSpec = null) {
   let goneWithTheWind = false, selfPoisonStartTurn = false, shieldFromDmgPct = 0;
   let aerodynamicGarb = false, carrionCleaver = false, deadlyThrowingKnife = false;
   let eyeOfTheKeeper = false, handGrenade = false, hourglassOfRuin = false;
-  let kingInYellow = false, m1918 = false, robesOfReversal = false;
+  let kingInYellow = false, m1918 = false, robesOfReversal = false, keepersSkell = false;
   let spellbreaker = false, springfieldBayonet = false, yellowSilkRobes = false;
   let resurrectChances = [], itemOnTargetHit = [], itemOnSelfHit = [];
   let itemEndOfTurn = [], itemLunaHooks = [], itemBasicFollowups = [];
@@ -960,6 +961,7 @@ function pgComputeHeroStats(slot, partyPetSpec = null) {
     if (s.alwaysHits) alwaysHits = true;
     if (s.initiative) initiative = true;
     if (s.forcesMagic) forcesMagic = true;
+    if (it.id === 'KeepersSkell') keepersSkell = true;
     gAttackSpeed += Number((fx && fx.attackSpeed !== undefined) ? fx.attackSpeed : (s.attackSpeed || 0));
 
     if (fx) {
@@ -1182,7 +1184,11 @@ function pgComputeHeroStats(slot, partyPetSpec = null) {
     bleedDamageDivisor: Number(cf.bleedDamageDivisor || 0),
     stunChanceOnLowerHp: Number(cf.stunChanceOnLowerHp || 0),
     gainsVictoryDamage: Boolean(cf.gainsVictoryDamage),
-    attackSpeed: 100 + gAttackSpeed,
+    attackSpeed: 100 + gAttackSpeed + (doc.attackSpeed || 0) + (
+      passiveMeta?.endOfTurnAction?.id === 'EXTRA_ATTACK'
+        ? Math.round(100 * Math.max(1, Number(passiveMeta.endOfTurnAction.repeats || 1)) * (passiveMeta.endOfTurnAction.probability !== undefined ? Number(passiveMeta.endOfTurnAction.probability) : 1.0))
+        : 0
+    ),
     fullPotions: Boolean(slot.fullPotions),
     potionBonuses: pot,
     retaliationPhys: gRetalPhys,
@@ -1199,7 +1205,7 @@ function pgComputeHeroStats(slot, partyPetSpec = null) {
     fireAndIce, orderlyArmor, oceansPressure, goneWithTheWind,
     selfPoisonStartTurn, shieldFromDmgPct,
     aerodynamicGarb, carrionCleaver, deadlyThrowingKnife, eyeOfTheKeeper,
-    handGrenade, hourglassOfRuin, kingInYellow, m1918, robesOfReversal,
+    handGrenade, hourglassOfRuin, kingInYellow, m1918, robesOfReversal, keepersSkell,
     spellbreaker, springfieldBayonet, yellowSilkRobes,
     resurrectChances, itemOnTargetHit, itemOnSelfHit,
     itemEndOfTurn, itemLunaHooks, itemBasicFollowups,
@@ -2608,6 +2614,100 @@ function pgSimulateFight(partySpecs, enemySpecs, opts = {}) {
       if (!skipReason) {
         const p = unit.passiveMeta || {};
 
+        // Luna V2.1 expansionBasic helper (10b L1706-1825):
+        // Shared by basic attacks, attackSpeed extra attacks, and EXTRA_ATTACK / EXTRA_ATTACK_MELEE endOfTurnActions.
+        const expansionBasic = (opts = {}) => {
+          if (!unit.alive) return;
+          const isExtra = Boolean(opts.isExtraAttack);
+          const hitLabel = opts.label || null;
+          const hitMagic = opts.forceMagic !== undefined ? opts.forceMagic : unit.isMagic;
+          let firstTarget = null;
+
+          if (unit.m1918) {
+            // 10b L1767-1794: focus primary target while alive (random only on death), KeepersSkell at 0.33x per direct minion, return early
+            const primary = pgPickSingleEnemy(unit, foes, 'threat', rng);
+            for (let m = 0; m < 6 && unit.alive; m++) {
+              const mt = (primary && primary.alive) ? primary : pgSelectTargets(unit, allies, foes, 'random', 1, rng)[0];
+              if (!mt) break;
+              if (!firstTarget) firstTarget = mt;
+              pgDealHit(unit, mt, 0.33, hitMagic, {
+                label: hitLabel ? `${hitLabel} (M1918)` : 'M1918',
+                isFollowup: m > 0,
+                isExtraAttack: isExtra || m > 0
+              }, ctx);
+            }
+            if (unit.keepersSkell && unit.alive) {
+              const directMinions = Number(unit.directMinions || 0);
+              for (let km = 0; km < directMinions && unit.alive; km++) {
+                const kt = pgSelectTargets(unit, allies, foes, 'random', 1, rng)[0];
+                if (kt) pgDealHit(unit, kt, 0.33, hitMagic, { label: "Keeper's Skell", isFollowup: true, isExtraAttack: true }, ctx);
+              }
+            }
+            return;
+          }
+
+          const bMult = (opts.mult !== undefined && opts.mult !== 1.0) ? opts.mult : (p.basicAttackMultiplier || 1.0);
+          const bPokes = Math.max(1, Number(p.basicPokeCount || 1));
+          const bTargets = p.basicAoeMultiplier
+            ? pgSelectTargets(unit, allies, foes, 'aoe_enemies', 1, rng)
+            : pgSelectTargets(unit, allies, foes, 'threat', bPokes, rng);
+          firstTarget = bTargets[0] || null;
+          for (const bt of bTargets) {
+            if (!unit.alive || !bt.alive) continue;
+            pgDealHit(unit, bt, p.basicAoeMultiplier ? p.basicAoeMultiplier : bMult, hitMagic, {
+              label: hitLabel,
+              isAoe: bTargets.length > 1,
+              isExtraAttack: isExtra
+            }, ctx);
+          }
+          if (p.basicAoeMultiplier) return;
+
+          // KeepersSkell (1.0x per direct minion) + EyeOfTheKeeper (0-2 random strikes) (10b L1796-1804)
+          if (unit.keepersSkell && unit.alive) {
+            const directMinions = Number(unit.directMinions || 0);
+            for (let km = 0; km < directMinions && unit.alive; km++) {
+              const kt = pgSelectTargets(unit, allies, foes, 'random', 1, rng)[0];
+              if (kt) pgDealHit(unit, kt, 1.0, hitMagic, { label: "Keeper's Skell", isFollowup: true, isExtraAttack: true }, ctx);
+            }
+          }
+          if (unit.eyeOfTheKeeper && unit.alive) {
+            const extraHits = Math.min(2, Math.floor(rng() * 3));
+            for (let eh = 0; eh < extraHits && unit.alive; eh++) {
+              const ft = pgSelectTargets(unit, allies, foes, 'random', 1, rng)[0];
+              if (ft) pgDealHit(unit, ft, 1.0, hitMagic, { label: 'Eye of the Keeper', isFollowup: true, isExtraAttack: true }, ctx);
+            }
+          }
+
+          // LunaCombatItem.onBasicAttack (AbyssalBow, AbyssalSlayer, BowOfOrder, TotemOfCthulhu) (10b L1805-1814)
+          if (unit.itemLunaHooks && unit.alive) {
+            for (const lh of unit.itemLunaHooks) {
+              if (!lh.onBasicAttack) continue;
+              for (const act of lh.onBasicAttack) {
+                if (act.kind !== 'extra_strikes') continue;
+                for (let sIdx = 0; sIdx < (act.count || 1) && unit.alive; sIdx++) {
+                  if (act.chance < 1.0 && rng() >= act.chance) continue;
+                  const bt = (act.sameFirst && firstTarget?.alive)
+                    ? firstTarget
+                    : pgSelectTargets(unit, allies, foes, act.randomFoe ? 'random' : 'threat', 1, rng)[0];
+                  if (bt) pgDealHit(unit, bt, 1.0, hitMagic, { label: lh.name, isFollowup: true, isExtraAttack: true }, ctx);
+                }
+              }
+            }
+          }
+
+          const followups = [...(Array.isArray(p.basicFollowupMultipliers) ? p.basicFollowupMultipliers : []), ...(unit.itemBasicFollowups || [])];
+          if (followups.length && unit.alive) {
+            for (const fm of followups) {
+              const ft = pgSelectTargets(unit, allies, foes, 'threat', 1, rng)[0];
+              if (ft) pgDealHit(unit, ft, fm, hitMagic, { label: 'Follow-up', isFollowup: true, isExtraAttack: true }, ctx);
+            }
+          }
+          if (p.basicExtraStrikeChance && unit.alive && rng() < p.basicExtraStrikeChance) {
+            const ft = pgSelectTargets(unit, allies, foes, 'threat', 1, rng)[0];
+            if (ft) pgDealHit(unit, ft, 1.0, hitMagic, { label: 'Extra Strike', isExtraAttack: true }, ctx);
+          }
+        };
+
         // On-turn-start passive (e.g., AvatarOfWrath / GodOfWrath gains Rage before attack)
         if (p.gainsRageBeforeAttack && unit.hp <= unit.maxHp * (p.rageHealthThreshold || 0.75)) {
           pgApplyStatus(unit, { id: 'RAGE', turns: 2, chance: 1.0 }, unit, ctx, p.name);
@@ -2631,62 +2731,8 @@ function pgSimulateFight(partySpecs, enemySpecs, opts = {}) {
           }
           if (!unit.statuses.SILENCE) unit.mana = Math.max(0, Math.min(100, unit.mana + unit.manaPerTurn));
         } else {
-          // Basic attack (with M1918, basicAoeMultiplier, basicPokeCount, followups, LunaCombatItem, EyeOfTheKeeper)
-          let firstTarget = null;
-          if (unit.m1918) {
-            for (let m = 0; m < 6 && unit.alive; m++) {
-              const mt = pgSelectTargets(unit, allies, foes, 'random', 1, rng)[0];
-              if (!mt) break;
-              if (!firstTarget) firstTarget = mt;
-              pgDealHit(unit, mt, 0.33, unit.isMagic, { label: 'M1918', isFollowup: m > 0, isExtraAttack: m > 0 }, ctx);
-            }
-          } else {
-            const bMult = p.basicAttackMultiplier || 1.0;
-            const bPokes = Math.max(1, Number(p.basicPokeCount || 1));
-            const bTargets = p.basicAoeMultiplier
-              ? pgSelectTargets(unit, allies, foes, 'aoe_enemies', 1, rng)
-              : pgSelectTargets(unit, allies, foes, 'threat', bPokes, rng);
-            firstTarget = bTargets[0] || null;
-            for (const bt of bTargets) {
-              if (!unit.alive || !bt.alive) continue;
-              pgDealHit(unit, bt, p.basicAoeMultiplier ? p.basicAoeMultiplier : bMult, unit.isMagic, { isAoe: bTargets.length > 1 }, ctx);
-            }
-          }
-          const followups = [...(Array.isArray(p.basicFollowupMultipliers) ? p.basicFollowupMultipliers : []), ...(unit.itemBasicFollowups || [])];
-          if (followups.length && unit.alive) {
-            for (const fm of followups) {
-              const ft = pgSelectTargets(unit, allies, foes, 'threat', 1, rng)[0];
-              if (ft) pgDealHit(unit, ft, fm, unit.isMagic, { label: 'Follow-up', isFollowup: true, isExtraAttack: true }, ctx);
-            }
-          }
-          // EyeOfTheKeeper: 0–2 bonus random strikes on basic attack (10b L1797)
-          if (unit.eyeOfTheKeeper && unit.alive) {
-            const extraHits = Math.min(2, Math.floor(rng() * 3));
-            for (let eh = 0; eh < extraHits && unit.alive; eh++) {
-              const ft = pgSelectTargets(unit, allies, foes, 'random', 1, rng)[0];
-              if (ft) pgDealHit(unit, ft, 1.0, unit.isMagic, { label: 'Eye of the Keeper', isFollowup: true, isExtraAttack: true }, ctx);
-            }
-          }
-          // LunaCombatItem.onBasicAttack (AbyssalBow, AbyssalSlayer, BowOfOrder, TotemOfCthulhu)
-          if (unit.itemLunaHooks && unit.alive) {
-            for (const lh of unit.itemLunaHooks) {
-              if (!lh.onBasicAttack) continue;
-              for (const act of lh.onBasicAttack) {
-                if (act.kind !== 'extra_strikes') continue;
-                for (let sIdx = 0; sIdx < (act.count || 1) && unit.alive; sIdx++) {
-                  if (act.chance < 1.0 && rng() >= act.chance) continue;
-                  const bt = (act.sameFirst && firstTarget?.alive)
-                    ? firstTarget
-                    : pgSelectTargets(unit, allies, foes, act.randomFoe ? 'random' : 'threat', 1, rng)[0];
-                  if (bt) pgDealHit(unit, bt, 1.0, unit.isMagic, { label: lh.name, isFollowup: true, isExtraAttack: true }, ctx);
-                }
-              }
-            }
-          }
-          if (p.basicExtraStrikeChance && unit.alive && rng() < p.basicExtraStrikeChance) {
-            const ft = pgSelectTargets(unit, allies, foes, 'threat', 1, rng)[0];
-            if (ft) pgDealHit(unit, ft, 1.0, unit.isMagic, { label: 'Extra Strike' }, ctx);
-          }
+          // Basic attack via Luna V2.1 expansionBasic helper
+          expansionBasic();
           if (p.extraStrikeChance && unit.alive && rng() < p.extraStrikeChance) {
             const ft = pgSelectTargets(unit, allies, foes, 'threat', 1, rng)[0];
             if (ft) pgDealHit(unit, ft, 1.0, unit.isMagic, { label: 'Bonus Strike' }, ctx);
@@ -2703,7 +2749,7 @@ function pgSimulateFight(partySpecs, enemySpecs, opts = {}) {
           }
         }
 
-        // EndOfTurnAction (RIDER_VII, RIDER_T10, SHIELD_EXALT_*, EXTRA_ATTACK)
+        // EndOfTurnAction (RIDER_VII, RIDER_T10, SHIELD_EXALT_*; class EXTRA_ATTACK is folded into unit.attackSpeed)
         if (unit.alive && p.endOfTurnAction) {
           const ea = p.endOfTurnAction;
           if (ea.kind === 'damage') {
@@ -2716,9 +2762,8 @@ function pgSimulateFight(partySpecs, enemySpecs, opts = {}) {
               if (recordLog) log.push({ cls: 'pg-log-passive', text: `  ✦ ${unit.label} [${ea.name}] strikes ${foe.label} for ${fd} (${foe.hp}/${foe.maxHp} HP).` });
               if (foe.hp <= 0) { foe.alive = false; pgHandleUnitDeath(foe, unit, allies, foes, ctx); }
             }
-          } else if (ea.kind === 'extra_attack') {
-            const foe = pgPickSingleEnemy(unit, foes, 'threat', rng);
-            if (foe) pgDealHit(unit, foe, ea.mult || 1.0, unit.isMagic, { label: ea.name }, ctx);
+          } else if (ea.kind === 'extra_attack' && ea.id !== 'EXTRA_ATTACK') {
+            expansionBasic({ isExtraAttack: true, label: ea.name, mult: ea.mult });
           } else if (ea.kind === 'heal_shield_buff') {
             const ally = allies.filter(a => a.alive).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0] || unit;
             if (ea.healFlat) pgHealUnit(unit, ally, ea.healFlat, ctx, ea.name);
@@ -2739,8 +2784,12 @@ function pgSimulateFight(partySpecs, enemySpecs, opts = {}) {
             for (let r = 0; r < reps && unit.alive; r++) {
               if (prob < 1.0 && rng() >= prob) continue;
               if (ea.kind === 'extra_attack') {
-                const foe = pgPickSingleEnemy(unit, foes, 'threat', rng);
-                if (foe) pgDealHit(unit, foe, ea.mult || 1.0, ea.forceMagic !== undefined ? ea.forceMagic : unit.isMagic, { label: `${ea._src}: ${ea.name}`, isExtraAttack: true }, ctx);
+                if (ea.id === 'EXTRA_ATTACK' || ea.id === 'EXTRA_ATTACK_MELEE') {
+                  expansionBasic({ isExtraAttack: true, label: `${ea._src}: ${ea.name}`, forceMagic: ea.forceMagic, mult: ea.mult });
+                } else {
+                  const foe = pgPickSingleEnemy(unit, foes, 'threat', rng);
+                  if (foe) pgDealHit(unit, foe, ea.mult || 1.0, ea.forceMagic !== undefined ? ea.forceMagic : unit.isMagic, { label: `${ea._src}: ${ea.name}`, isExtraAttack: true }, ctx);
+                }
               } else if (ea.kind === 'flat_damage_status') {
                 const foe = pgPickSingleEnemy(unit, foes, 'threat', rng);
                 if (foe) {
@@ -2773,8 +2822,7 @@ function pgSimulateFight(partySpecs, enemySpecs, opts = {}) {
           const extraChance = (unit.attackSpeed - 100) % 100;
           const totalExtra = extraAttacks + (extraChance > 0 && rng() < extraChance * 0.01 ? 1 : 0);
           for (let ex = 0; ex < totalExtra && unit.alive; ex++) {
-            const foe = pgPickSingleEnemy(unit, foes, 'threat', rng);
-            if (foe) pgDealHit(unit, foe, 1.0, unit.isMagic, { label: 'Extra Attack', isExtraAttack: true }, ctx);
+            expansionBasic({ isExtraAttack: true, label: 'Extra Attack' });
           }
         }
         if (unit.alive && unit.itemLunaHooks) {

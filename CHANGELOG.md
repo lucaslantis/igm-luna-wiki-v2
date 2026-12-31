@@ -1,5 +1,14 @@
 # Changelog — Idle Guild Master LunaV2.1 Wiki
 
+## v1.11 — Playground Multi-Hit & Lightning Speed Accuracy
+
+### Build & Combat Playground
+- **Multi-Hit Replication (`M1918` & `Bow of Order`):** Extra attacks from Attack Speed, **S.P.I.D.E.R**, and class extra-attack effects now replicate basic-attack modifiers so **M1918** (`6× 0.33×`) and **Bow of Order** (`3× 1.0×`) trigger on every extra attack, matching LunaV2.1.
+- **`M1918` Target Retention & Early Return:** **M1918** now focuses its primary target while alive (switching to a random enemy only on kill), applies **Keeper's Skell** at `0.33×` per direct minion if equipped, and returns early without stacking **Eye of the Keeper** or extra basic-attack follow-ups.
+- **Ruin `Lightning Speed` & Class Extra Attacks:** Added **Lightning Speed** (`+15%` Attack Speed per rank, up to `+45%` at Lv.3) to the Ruin Doctrine, folded class **Extra Attack** passives (such as **Frozen Wraith**) into total Attack Speed without duplicate triggers, and ensured speed-generated extra attacks apply **War Cloak** bonuses.
+
+---
+
 ## v1.10 — Full Playground Combat Accuracy Audit
 
 ### Build & Combat Playground
