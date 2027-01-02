@@ -238,6 +238,9 @@ const PG_DOCTRINE_SPECIAL_SCRIPTED = new Set([
 // Verified LunaV2.1 PotionDrinkerType.java (04b L1779-1916) & Adventurer.calculateMaxPotions (04a L6321-6327)
 // Order: [CON, DEX, INT, HP, PDef, MDef, Precision(Crit), Viciousness(CritDmg), Darkness, Immunity, Agility(Dodge)]
 const PG_POTION_STEP = 1 / 35;
+function pgUtilsRound(x) {
+  return Math.floor(Number(x) + 1e-4);
+}
 const PG_POTION_DRINKER_TYPES = {
   NONE:    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   WARRIOR: [9, 3, 1, 10, 5, 5, 2, 2, 3, 15, 3],
@@ -646,6 +649,15 @@ function pgFilterGear(hero) {
   return { wType, aType, accSlots, weapons, armors, accessories };
 }
 
+function pgIsAlwaysAscended(hero) {
+  return Boolean(hero && !hero._isHidden && Number(hero.tier) >= 10);
+}
+
+function pgEffectiveAscended(hero, slot) {
+  if (pgIsAlwaysAscended(hero)) return true;
+  return Boolean(slot?.ascended);
+}
+
 function pgCreateHeroSlot(heroId) {
   const eligible = pgGetEligibleHeroes();
   const h = (heroId && pgFindHero(heroId)) || eligible[0] || null;
@@ -655,6 +667,7 @@ function pgCreateHeroSlot(heroId) {
     heroId: h ? h.id : '',
     level: maxLv,
     ascRank: 0,
+    ascended: true,
     fullPotions: false,
     trait1: fixed ? fixed.common : '',
     trait2: fixed ? fixed.rare : '',
@@ -707,10 +720,16 @@ function pgNormalizeHeroSlot(raw) {
   const ascList = hero?.statGrowth?.ascensions || [];
   const rawAsc = Number(rawObj.ascRank);
   const ascRank = Number.isFinite(rawAsc) ? Math.max(0, Math.min(Math.trunc(rawAsc), ascList.length)) : 0;
+  const alwaysAsc = pgIsAlwaysAscended(hero);
+  const ascended = alwaysAsc
+    ? true
+    : (rawObj.ascended !== undefined
+      ? Boolean(rawObj.ascended)
+      : (hero?._isHidden ? (ascRank > 0) : true));
   const maxLv = Number((ascRank > 0 ? ascList[ascRank - 1]?.maxLevel : null) || hero?.baseStats?.maxLevel || 45);
   const rawLv = Number(rawObj.level);
   const level = Number.isFinite(rawLv) ? Math.max(1, Math.min(Math.trunc(rawLv), maxLv)) : maxLv;
-  const budget = pgDoctrinePointBudget(level, maxLv);
+  const budget = ascended ? pgDoctrinePointBudget(level, maxLv) : 0;
 
   let doctrines;
   if (!Array.isArray(rawObj.doctrines)) {
@@ -739,6 +758,7 @@ function pgNormalizeHeroSlot(raw) {
     heroId: base.heroId,
     level,
     ascRank,
+    ascended,
     fullPotions: Boolean(rawObj.fullPotions),
     trait1: '',
     trait2: '',
@@ -891,7 +911,8 @@ function pgComputeHeroStats(slot, partyPetSpec = null) {
   const ascDeltas = ascEntry?.statDeltas || {};
   const maxLevel = Number(ascEntry?.maxLevel || bs.maxLevel || 45);
   const level = Math.max(1, Math.min(Number(slot.level) || maxLevel, maxLevel));
-  const ascMult = ascRank > 0 ? Number(sg.ascendedStatMultiplier || 1.5) : 1.0;
+  const ascended = pgEffectiveAscended(hero, slot);
+  const ascMult = ascended ? Number(sg.ascendedStatMultiplier || 1.5) : 1.0;
 
   const baseMaxHp = Number(bs.maxHp || 100) + Number(ascDeltas.maxHp || 0);
   const baseCon = Number(bs.constitution || 10) + Number(ascDeltas.constitution || 0);
@@ -908,7 +929,7 @@ function pgComputeHeroStats(slot, partyPetSpec = null) {
   const gear = [weapon, armor, acc1, acc2].filter(Boolean);
 
   const maxDocSlots = pgHasSecondDoctrineSlot(maxLevel) ? 2 : 1;
-  const doc = pgDoctrineBonuses(slot, maxDocSlots);
+  const doc = ascended ? pgDoctrineBonuses(slot, maxDocSlots) : pgDoctrineBonuses(null, 0);
   const fallbacks = [];
 
   let gHp = 0, gCon = 0, gDex = 0, gInt = 0, gDef = 0, gMDef = 0;
@@ -1083,21 +1104,21 @@ function pgComputeHeroStats(slot, partyPetSpec = null) {
   if (cf.initiative) initiative = true;
 
   // Per-hero Full Potions (PotionDrinkerType.getMaxAmount + Adventurer.calculateMaxPotions)
-  const pot = slot.fullPotions ? pgComputeFullPotions(sg.potionDrinkerType, maxLevel, ascRank > 0) : null;
+  const pot = slot.fullPotions ? pgComputeFullPotions(sg.potionDrinkerType, maxLevel, ascended) : null;
 
-  // Verified LunaV2.1 stat formulas (Adventurer.calculateTotalStat + Primary Trait multipliers)
-  const constitution = Math.round((Math.floor(baseCon * ascMult) + (pot?.constitution || 0) + doc.constitution + gCon) * (t1?.conMult || 1));
-  const intelligence = Math.round((Math.floor(baseInt * ascMult) + (pot?.intelligence || 0) + doc.intelligence + gInt) * (t1?.intMult || 1));
-  const dexterity = Math.round((Math.floor(baseDex * ascMult) + (pot?.dexterity || 0) + doc.dexterity + gDex) * (t1?.dexMult || 1));
-  const maxHp = Math.max(1, Math.round((Math.floor((baseMaxHp + level - 1) * ascMult) + (pot?.maxHp || 0) + doc.maxHp + gHp) * (t1?.hpMult || 1)));
+  // Verified LunaV2.1 stat formulas (Adventurer.calculateTotalStat + Utils.round = floor(x + 1e-4))
+  const constitution = pgUtilsRound((Math.floor(baseCon * ascMult) + (pot?.constitution || 0) + doc.constitution + gCon) * (t1?.conMult || 1));
+  const intelligence = pgUtilsRound((Math.floor(baseInt * ascMult) + (pot?.intelligence || 0) + doc.intelligence + gInt) * (t1?.intMult || 1));
+  const dexterity = pgUtilsRound((Math.floor(baseDex * ascMult) + (pot?.dexterity || 0) + doc.dexterity + gDex) * (t1?.dexMult || 1));
+  const maxHp = Math.max(1, pgUtilsRound((Math.floor((baseMaxHp + level - 1) * ascMult) + (pot?.maxHp || 0) + doc.maxHp + gHp) * (t1?.hpMult || 1)));
   if (t2?.trollBlood) {
     gRegen += Math.floor((maxHp * heroRankTier + 100) / 200);
   }
   const threat = Math.max(1, baseThreat + gThreat + doc.threat);
-  const defense = Math.round((baseDef + (pot?.defense || 0) + doc.defense + gDef) * (t1?.defMult || 1)) + (gDefPerThreat * threat);
-  const magicDefense = Math.round((baseMDef + (pot?.magicDefense || 0) + doc.magicDefense + gMDef) * (t1?.mdefMult || 1)) + (gDefPerThreat * threat);
+  const defense = pgUtilsRound((baseDef + (pot?.defense || 0) + doc.defense + gDef) * (t1?.defMult || 1)) + (gDefPerThreat * threat);
+  const magicDefense = pgUtilsRound((baseMDef + (pot?.magicDefense || 0) + doc.magicDefense + gMDef) * (t1?.mdefMult || 1)) + (gDefPerThreat * threat);
 
-  // Weapon scaling & damage range (Adventurer.calculateMin/MaxAttackDamage)
+  // Weapon scaling & damage range (Adventurer.calculateMin/MaxAttackDamage + Utils.round)
   const wRule = weapon ? (PG_WEAPON_RULES[weapon.slot] || PG_WEAPON_RULES.Sword) : null;
   const effDelta = weaponDeltaOverride !== null ? weaponDeltaOverride : (wRule ? wRule.delta : 0);
   const conScale = bs.attackConScaling ?? (wRule ? wRule.con : 0);
@@ -1107,17 +1128,17 @@ function pgComputeHeroStats(slot, partyPetSpec = null) {
 
   let minDamage = 1, maxDamage = 1;
   if (weapon && wRule) {
-    const cPart = Math.round(constitution * conScale);
-    const iPart = Math.round(intelligence * intScale);
-    const dPart = Math.round(dexterity * dexScale);
+    const cPart = pgUtilsRound(constitution * conScale);
+    const iPart = pgUtilsRound(intelligence * intScale);
+    const dPart = pgUtilsRound(dexterity * dexScale);
     let mod = weapon.slot === 'Axe' ? (cPart + iPart) : (cPart + iPart + dPart);
     if (serpentBite) mod *= threat;
     if (traitAttackDmgMult !== 1.0) mod *= traitAttackDmgMult;
-    minDamage = Math.max(1, Math.round(mod * (1 - effDelta)));
-    maxDamage = Math.max(minDamage, Math.round(mod * (1 + effDelta)));
+    minDamage = Math.max(1, pgUtilsRound(mod * (1 - effDelta)));
+    maxDamage = Math.max(minDamage, pgUtilsRound(mod * (1 + effDelta)));
   } else if (hero._isHidden) {
-    let raw = Math.max(1, Math.round(constitution * conScale + dexterity * dexScale + intelligence * intScale));
-    if (traitAttackDmgMult !== 1.0) raw = Math.max(1, Math.round(raw * traitAttackDmgMult));
+    let raw = Math.max(1, pgUtilsRound(constitution * conScale + dexterity * dexScale + intelligence * intScale));
+    if (traitAttackDmgMult !== 1.0) raw = Math.max(1, pgUtilsRound(raw * traitAttackDmgMult));
     minDamage = raw;
     maxDamage = raw;
   }
@@ -1151,7 +1172,7 @@ function pgComputeHeroStats(slot, partyPetSpec = null) {
     sprite: hero.sprite,
     isHero: true,
     isHidden: Boolean(hero._isHidden),
-    level, maxLevel, ascRank,
+    level, maxLevel, ascRank, ascended,
     trait1: t1, trait2: t2,
     maxHp, constitution, dexterity, intelligence,
     defense, magicDefense, pMit, mMit, physEhp, magEhp,
@@ -1239,6 +1260,7 @@ function pgComputeEnemyStats(enemyId) {
   const critDamage = Number(s.criticalDamage || 2.0);
   const manaPerTurn = e.isDummy ? 0 : Math.min(60, Math.floor(intel / 10) + 10);
   const activeMeta = pgResolveActiveSkill(e.activeSkill);
+  const passiveIds = (e.passiveSkills || []).map(p => p.id).filter(Boolean);
   return {
     id: e.id,
     name: e.name,
@@ -1249,14 +1271,30 @@ function pgComputeEnemyStats(enemyId) {
     maxHp, constitution: con, dexterity: dex, intelligence: intel,
     defense: def, magicDefense: mdef,
     minDamage, maxDamage, isMagic,
-    critChance, critDamage, flatDodge: 0,
+    critChance, critDamage,
+    flatDodge: Number(s.flatDodgeChance || 0),
     manaPerTurn, threat: Math.max(1, Number(s.threat ?? 1)),
-    lifesteal: 0, healingModifier: 1, darknessReduction: 0,
+    startMana: Number(s.startMana || 0),
+    lifesteal: Number(s.baseLifesteal || 0) * 0.01 + Number(s.lifesteal || 0),
+    healingModifier: Number(s.healingModifier || 1),
+    healer: Boolean(s.healer),
+    cleanser: Boolean(s.cleanser),
+    increaseHealingAgainst: s.increaseHealingAgainst || null,
+    darknessReduction: 0,
+    darknessDamageAmp: Number(s.darknessDamageAmplification || 0),
     regenFlat: Number(s.regeneration || 0),
-    alwaysHits: false, initiative: false,
+    alwaysHits: Boolean(s.alwaysHits),
+    initiative: Boolean(s.initiative),
+    counterattack: Number(s.counterattack || 0),
+    poisonBonus: Number(s.poisonBonus || 0),
+    aimsAtLowestHp: Boolean(s.aimsAtLowestHp),
+    ignoresThreat: Boolean(s.ignoresThreat),
+    chaoticTargets: Boolean(s.chaoticTargets),
+    itemOnTargetHit: s.onTargetHit ? [{ ...s.onTargetHit, _src: e.name }] : [],
     immunityToStatus: Number(s.immunityToStatus || 0),
     massiveIncorporeal: e.id === 'GhostKnightEnemy',
     incorporeal: e.id === 'WillOWisp',
+    passiveIds,
     activeSkill: e.activeSkill || null,
     activeMeta,
     fallbacks: activeMeta.isFallback && e.activeSkill ? [`Enemy Active: ${e.activeSkill.name}`] : []
@@ -1296,6 +1334,130 @@ function pgHitChance(attacker, defender, isMagic, localDarkness) {
 
 const PG_UNIMPLEMENTED_ACTIVE_HOOKS = new Set([]);
 
+// Verified non-hero / enemy active skills (10b Area.cast & 09c seaHeal)
+const PG_ENEMY_ACTIVE_OVERRIDES = {
+  ACTIVE_FIRE_DANCE: {
+    id: 'ACTIVE_FIRE_DANCE',
+    name: 'Fire Dance',
+    mode: 'structured',
+    selfOnly: true,
+    target: 'self',
+    hits: 0,
+    mult: 0,
+    healMult: 0,
+    isHeal: false,
+    statuses: [],
+    selfBuffs: [{ id: 'ABLAZE', turns: 3, chance: 1.0 }],
+    allyBuffs: [],
+    followUp: []
+  },
+  ACTIVE_MASS_HEAL_I: {
+    id: 'ACTIVE_MASS_HEAL_I',
+    name: 'Mass Heal',
+    mode: 'structured',
+    target: 'all_allies',
+    hits: 1,
+    mult: 0,
+    healMult: 1.0,
+    isHeal: true,
+    statuses: [],
+    selfBuffs: [],
+    allyBuffs: [],
+    followUp: []
+  },
+  ACTIVE_LUNA_PRIESTOFDAGON: {
+    id: 'ACTIVE_LUNA_PRIESTOFDAGON',
+    name: 'Ode to Dagon',
+    mode: 'structured',
+    hook: 'priest_of_dagon_ode',
+    target: 'all_allies',
+    hits: 7,
+    mult: 0,
+    healMult: 0.5,
+    critMult: 2.0,
+    isHeal: true,
+    statuses: [],
+    selfBuffs: [],
+    allyBuffs: [],
+    followUp: []
+  },
+  ACTIVE_DAZE: {
+    id: 'ACTIVE_DAZE',
+    name: 'Daze',
+    mode: 'structured',
+    target: 'aoe_enemies',
+    hits: 1,
+    mult: 0.10,
+    forceMagic: true,
+    healMult: 0,
+    isHeal: false,
+    statuses: [{ id: 'STUN', turns: 2, chance: 1.0 }],
+    selfBuffs: [],
+    allyBuffs: [],
+    followUp: []
+  },
+  ACTIVE_HIDDEN_DAZE_VI: {
+    id: 'ACTIVE_HIDDEN_DAZE_VI',
+    name: 'Dazing Nature VI',
+    mode: 'structured',
+    target: 'aoe_enemies',
+    hits: 1,
+    mult: 0.85,
+    forceMagic: true,
+    stripPositiveBuffs: true,
+    healMult: 0,
+    isHeal: false,
+    statuses: [{ id: 'STUN', turns: 2, chance: 1.0 }],
+    selfBuffs: [],
+    allyBuffs: [],
+    followUp: []
+  },
+  ACTIVE_LIVE_TEST: {
+    id: 'ACTIVE_LIVE_TEST',
+    name: 'Live Test',
+    mode: 'structured',
+    target: 'aoe_enemies',
+    hits: 1,
+    mult: 0.05,
+    healMult: 0,
+    isHeal: false,
+    statuses: [{ id: 'POISON', turns: 3, chance: 1.0, beforeHit: true }],
+    selfBuffs: [],
+    allyBuffs: [],
+    followUp: []
+  },
+  ACTIVE_OVERDRIVE: {
+    id: 'ACTIVE_OVERDRIVE',
+    name: 'Overdrive',
+    mode: 'structured',
+    target: 'aoe_enemies',
+    hits: 1,
+    mult: 0.70,
+    forceMagic: true,
+    healMult: 0,
+    isHeal: false,
+    statuses: [{ id: 'STUN', turns: 1, chance: 1.0 }],
+    selfBuffs: [],
+    allyBuffs: [],
+    followUp: []
+  },
+  ACTIVE_HIDDEN_OVERDRIVE_VI: {
+    id: 'ACTIVE_HIDDEN_OVERDRIVE_VI',
+    name: 'Overdrive VI',
+    mode: 'structured',
+    target: 'aoe_enemies',
+    hits: 1,
+    mult: 3.20,
+    forceMagic: true,
+    healMult: 0,
+    isHeal: false,
+    statuses: [{ id: 'STUN', turns: 1, chance: 1.0 }],
+    selfBuffs: [],
+    allyBuffs: [],
+    followUp: []
+  }
+};
+
 function pgResolveActiveSkill(skill, heroId) {
   const data = typeof window !== 'undefined' ? window.PG_SKILLS_DATA : null;
   const normalizeActive = (a) => {
@@ -1317,6 +1479,9 @@ function pgResolveActiveSkill(skill, heroId) {
   }
   if (data?.activesById?.[skill.id]) {
     return normalizeActive(data.activesById[skill.id]);
+  }
+  if (PG_ENEMY_ACTIVE_OVERRIDES[skill.id]) {
+    return normalizeActive(PG_ENEMY_ACTIVE_OVERRIDES[skill.id]);
   }
   const desc = String(skill.description || '');
   const mPct = desc.match(/(\d+(?:\.\d+)?)%/);
@@ -1367,6 +1532,27 @@ function pgClearNegativeStatuses(unit, ctx) {
     ctx.log.push({ cls: 'pg-log-heal', text: `  ✦ Cleansed ${negs.map(pgStatusLabel).join(', ')} from ${unit.label}.` });
   }
   return negs.length;
+}
+
+// Area.cleanseOneNegative (10a): removes the single cleansable negative status with the highest turns/stacks
+function pgCleanseOneNegative(unit, ctx) {
+  const negs = Object.keys(unit.statuses || {}).filter(k => pgIsStatusNegative(k) && k !== 'STUN_NOT_CLEANSABLE' && k !== 'SLEEP');
+  if (!negs.length) return 0;
+  let pick = negs[0];
+  let bestVal = Number(unit.statuses[pick]?.turns ?? unit.statuses[pick]?.stacks ?? 0);
+  for (let i = 1; i < negs.length; i++) {
+    const k = negs[i];
+    const v = Number(unit.statuses[k]?.turns ?? unit.statuses[k]?.stacks ?? 0);
+    if (v > bestVal) {
+      bestVal = v;
+      pick = k;
+    }
+  }
+  delete unit.statuses[pick];
+  if (ctx.recordLog) {
+    ctx.log.push({ cls: 'pg-log-heal', text: `  ✦ Cleansed ${pgStatusLabel(pick)} from ${unit.label}.` });
+  }
+  return 1;
 }
 
 function pgClearPositiveStatuses(unit, ctx) {
@@ -2162,7 +2348,24 @@ function pgExecuteActiveSkill(unit, allies, foes, ctx) {
     }
   }
 
-  // Heal / Restore skills (Archangel, TrueAngel, Archbomination: 10a L669-708 base healFraction = 0.5)
+  // PriestOfDagon Ode to Dagon (09c seaHeal: 7 random allies healed for maxDamage/2, 25% Bloodlust 1..5t)
+  if (sk.hook === 'priest_of_dagon_ode') {
+    const livingAllies = allies.filter(x => x.alive);
+    if (livingAllies.length) {
+      const healAmt = Math.max(1, Math.floor(unit.maxDamage / 2));
+      for (let k = 0; k < (sk.hits || 7); k++) {
+        const a = livingAllies[Math.floor(rng() * livingAllies.length)];
+        pgHealUnit(unit, a, healAmt, ctx, sk.name, 0);
+        if (rng() < 0.25) {
+          const blTurns = 1 + Math.floor(rng() * 5);
+          pgApplyStatus(a, { id: 'BLOODLUST', turns: blTurns, chance: 1.0 }, unit, ctx, sk.name);
+        }
+      }
+    }
+    return;
+  }
+
+  // Heal / Restore skills (Archangel, TrueAngel, Archbomination, BleakDeacon: 10a L669-740 base healFraction = 0.5)
   if (sk.isHeal || (sk.target === 'all_allies' && sk.healMult)) {
     const darkMult = unit.darknessHealing ? (1 + localDarkness / 100) : 1;
     const targets = pgSelectTargets(unit, allies, foes, sk.target || 'all_allies', 1, rng);
@@ -2178,7 +2381,13 @@ function pgExecuteActiveSkill(unit, allies, foes, ctx) {
         a.shield = Math.min(cap, a.shield + addSh);
         if (recordLog && addSh > 0) log.push({ cls: 'pg-log-heal', text: `  + ${a.label} gains +${addSh} shield (total ${a.shield}).` });
       }
-      if (unit.cleanser) pgClearNegativeStatuses(a, ctx);
+      if (unit.cleanser) {
+        if (unit.id === 'ChiefScientistAva') pgClearNegativeStatuses(a, ctx);
+        else pgCleanseOneNegative(a, ctx);
+      }
+      if (unit.itemOnTargetHit && unit.itemOnTargetHit.length && a.alive) {
+        for (const st of unit.itemOnTargetHit) pgApplyStatus(a, st, unit, ctx, st._src || sk.name);
+      }
     }
     if (sk.reviveProb) {
       for (const dead of allies.filter(x => !x.alive)) {
@@ -2189,6 +2398,11 @@ function pgExecuteActiveSkill(unit, allies, foes, ctx) {
         }
       }
     }
+    return;
+  }
+
+  // Pure self/ally buff actives with no damage component (e.g., StoneShaman ACTIVE_FIRE_DANCE)
+  if (sk.selfOnly || (sk.target === 'self' && !(Number(sk.mult) > 0))) {
     return;
   }
 
@@ -2296,7 +2510,7 @@ function pgExecuteActiveSkill(unit, allies, foes, ctx) {
     for (const a of allies.filter(x => x.alive && !x.statuses?.BLOODFLAME)) {
       pgHealUnit(unit, a, healAmt, ctx, sk.name);
     }
-  } else if (sk.hook === 'hidden_daze' && hp.stripPositiveBuffs) {
+  } else if ((sk.hook === 'hidden_daze' && hp.stripPositiveBuffs) || sk.stripPositiveBuffs) {
     for (const t of primaryTargets.filter(x => x.alive)) pgClearPositiveStatuses(t, ctx);
   } else if (sk.hook === 'hidden_soul_tear' && unit.alive && totalDealt > 0) {
     const hPct = (hp.healPctBase || 0.1) + rank * (hp.healPctPerRank || 0.05);
@@ -2425,7 +2639,7 @@ function pgSimulateFight(partySpecs, enemySpecs, opts = {}) {
     label: `${spec.name}${side === 'enemy' ? ` #${idx + 1}` : ''}`,
     hp: spec.maxHp,
     shield: 0,
-    mana: 0,
+    mana: Math.max(0, Math.min(100, Number(spec.startMana || 0))),
     alive: true,
     statuses: {},
     appliedStatuses: {},
@@ -2723,11 +2937,24 @@ function pgSimulateFight(partySpecs, enemySpecs, opts = {}) {
             let healFrac = 0.5;
             if (p.hook === 'hidden_healer_dryad') healFrac = (p.hookParams?.healBase || 0.5) + (unit.ascRank || 0) * (p.hookParams?.healPerRank || 0.25);
             else if (p.hook === 'hidden_healer_entropy') healFrac = (p.hookParams?.healBase || 0.5) + (unit.ascRank || 0) * (p.hookParams?.healPerRank || 0.1);
-            const rawHeal = (unit.minDamage + rng() * (unit.maxDamage - unit.minDamage)) * healFrac * unit.healingModifier * (unit.darknessHealing ? (1 + localDarkness / 100) : 1);
+            else if (unit.passiveIds?.includes('PASSIVE_HIDDEN_HEALER_VI')) healFrac = 1.75;
+            else if (unit.passiveIds?.includes('PASSIVE_HIDDEN_TECHNICAL_ENTROPY_VI')) {
+              healFrac = (low.id === 'MagicArmor' || low.id === 'HiddenMagicArmor') ? 2.0 : 1.0;
+            }
+            const targetHealMult = (unit.increaseHealingAgainst && low.id === unit.increaseHealingAgainst.targetClass)
+              ? Number(unit.increaseHealingAgainst.mult || 1)
+              : 1;
+            const rawHeal = (unit.minDamage + rng() * (unit.maxDamage - unit.minDamage)) * healFrac * (unit.healingModifier || 1) * targetHealMult * (unit.darknessHealing ? (1 + localDarkness / 100) : 1);
             const hCrit = pgRollCritMultiplier(unit, 1.0, ctx);
             const hTier = hCrit.isDevastating ? 2 : (hCrit.isCrit ? 1 : 0);
             pgHealUnit(unit, low, Math.max(1, rawHeal * hCrit.mult), ctx, 'Heal', hTier);
-            if (unit.cleanser) pgClearNegativeStatuses(low, ctx);
+            if (unit.cleanser) {
+              if (unit.id === 'ChiefScientistAva') pgClearNegativeStatuses(low, ctx);
+              else pgCleanseOneNegative(low, ctx);
+            }
+            if (unit.itemOnTargetHit && unit.itemOnTargetHit.length && low.alive) {
+              for (const st of unit.itemOnTargetHit) pgApplyStatus(low, st, unit, ctx, st._src || 'Heal');
+            }
           }
           if (!unit.statuses.SILENCE) unit.mana = Math.max(0, Math.min(100, unit.mana + unit.manaPerTurn));
         } else {
@@ -3171,7 +3398,7 @@ function pgOpenUserManual() {
               ? '<b>Hidden Heroes Enabled:</b> All Hidden Heroes are available directly in the class selector and can be loaded via JSON import.'
               : '<b>Hidden Heroes Locked (unlock):</b> Spoiler-gate badge in the header. Click <b>unlock</b> to jump to Hidden Heroes; once unlocked for your session, Hidden Heroes appear in the class selector and can be loaded via JSON import.'
           }</li>
-          <li><b>Full Potions:</b> Per-hero shortcut checkbox that applies the maximum allowed potion bonuses for that class&rsquo;s drinker type, max level, and ascension rank. Hover the bar for exact counts.</li>
+          <li><b>Ascended &amp; Full Potions:</b> Tier 10 classes are always <b>Ascended</b> (+50% base HP/CON/DEX/INT, higher post-ascension potion caps, and Doctrine access). Tier 9 and Hidden Heroes include an <b>Ascended</b> toggle independent of <b>Promotion Rank</b> (Plus1&ndash;Plus5). <b>Full Potions</b> applies max drinkable potion bonuses for the hero&rsquo;s drinker type, max level, and ascended state.</li>
           <li><b>Load Dungeon / Raid Wave &amp; Area Darkness:</b> Preset picker fills the enemy wave (up to 4) and matching darkness value. Drag the <b>Area Darkness</b> slider to override darkness for testing.</li>
           <li><b>Allocate Doctrine Points:</b> Opens the shared-budget point allocator. <b>Max Preset</b> auto-fills selected trees up to your remaining points; <b>Reset</b> clears all allocated ranks.</li>
           <li><b>Stat Card Badges &amp; Battle Pills:</b> Green <code>&check;</code> badges mark formulas/effects modeled directly; amber <code>MVP fallback</code> badges flag simplified effects (e.g., persistent summons). In battle logs, <b>solid</b> pills are still active at fight end and <b>dashed</b> pills were applied earlier then expired or cleansed.</li>
@@ -3329,10 +3556,12 @@ function pgRenderHeroSlotHtml(slot, idx, eligibleHeroes) {
   const ascEntry = safeAscRank > 0 ? ascList[safeAscRank - 1] : null;
   const maxLv = Number(ascEntry?.maxLevel || hero?.baseStats?.maxLevel || 45);
   const curLv = Math.max(1, Math.min(Number(slot.level) || maxLv, maxLv));
+  const alwaysAsc = pgIsAlwaysAscended(hero);
+  const ascended = pgEffectiveAscended(hero, slot);
   const doctrines = (db?.doctrine?.trees || []).slice().sort((a, b) => a.name.localeCompare(b.name));
   const maxDocSlots = pgHasSecondDoctrineSlot(maxLv) ? 2 : 1;
-  const docBudget = pgDoctrinePointBudget(curLv, maxLv);
-  const docSpent = pgDoctrineSpent(slot, maxDocSlots);
+  const docBudget = ascended ? pgDoctrinePointBudget(curLv, maxLv) : 0;
+  const docSpent = ascended ? pgDoctrineSpent(slot, maxDocSlots) : 0;
   const d1 = slot.doctrines?.[0]?.id || '';
   const d2 = slot.doctrines?.[1]?.id || '';
   const fixedTraits = pgHiddenFixedTraits(hero);
@@ -3341,11 +3570,11 @@ function pgRenderHeroSlotHtml(slot, idx, eligibleHeroes) {
   const traitSummaryParts = [];
   if (ht1) traitSummaryParts.push(`<b>${esc(ht1.name)}:</b> ${esc(ht1.summary)}`);
   if (ht2) traitSummaryParts.push(`<b>${esc(ht2.name)}:</b> ${esc(ht2.summary)}`);
-  const potPreview = pgComputeFullPotions(sg.potionDrinkerType, maxLv, safeAscRank > 0);
+  const potPreview = pgComputeFullPotions(sg.potionDrinkerType, maxLv, ascended);
 
   return `<div class="pg-slot" data-hslot="${idx}">
     <div class="pg-slot-head">
-      <div class="pg-slot-title">${hero ? imgTag(hero.sprite, hero.name, 'thumb-sm') : ''}<span>Hero #${idx + 1}</span>${hero ? `<span class="tag soft">${hero._isHidden ? 'Hidden' : 'T' + hero.tier}</span>` : ''}<span class="tag ${maxDocSlots === 2 ? 'gold' : 'soft'}">${maxDocSlots} Doctrine${maxDocSlots === 2 ? 's' : ''}</span></div>
+      <div class="pg-slot-title">${hero ? imgTag(hero.sprite, hero.name, 'thumb-sm') : ''}<span>Hero #${idx + 1}</span>${hero ? `<span class="tag soft">${hero._isHidden ? 'Hidden' : 'T' + hero.tier}</span>` : ''}<span class="tag ${ascended ? (maxDocSlots === 2 ? 'gold' : 'soft') : 'soft'}">${ascended ? `${maxDocSlots} Doctrine${maxDocSlots === 2 ? 's' : ''}` : 'Unascended'}</span></div>
       ${pgState.heroes.length > 1 ? `<button class="pg-btn danger" data-remove-hero="${idx}">Remove</button>` : ''}
     </div>
     <div class="pg-row">
@@ -3356,7 +3585,7 @@ function pgRenderHeroSlotHtml(slot, idx, eligibleHeroes) {
         </select>
       </div>
       <div class="pg-field">
-        <label>Ascension (${ascList.length ? 'Plus1–Plus' + ascList.length : 'None'})</label>
+        <label>Promotion Rank (${ascList.length ? 'Plus1–Plus' + ascList.length : 'None'})</label>
         <select data-hfield="ascRank" data-idx="${idx}" ${ascList.length ? '' : 'disabled'}>
           <option value="0" ${safeAscRank === 0 ? 'selected' : ''}>Base (Max Lv.${hero?.baseStats?.maxLevel || 45})</option>
           ${ascList.map((a, i) => `<option value="${i + 1}" ${safeAscRank === i + 1 ? 'selected' : ''}>Plus${a.rank || (i + 1)} (Max Lv.${a.maxLevel})</option>`).join('')}
@@ -3366,6 +3595,13 @@ function pgRenderHeroSlotHtml(slot, idx, eligibleHeroes) {
     <div class="pg-field" style="margin-top:6px">
       <label>Level: <b style="color:var(--accent-amber)">${curLv}</b> / ${maxLv}</label>
       <input type="range" min="1" max="${maxLv}" value="${curLv}" data-hfield="level" data-idx="${idx}">
+    </div>
+    <div class="pg-potion-row" title="${alwaysAsc ? 'Tier 10 classes are always Ascended (+50% base HP/CON/DEX/INT, post-ascension potion caps, Doctrines).' : 'Ascended grants +50% base HP/CON/DEX/INT, post-ascension potion caps, and Doctrine access.'}">
+      <label class="pg-potion-toggle">
+        <input type="checkbox" data-hfield="ascended" data-idx="${idx}" ${ascended ? 'checked' : ''} ${alwaysAsc ? 'disabled' : ''}>
+        <span>${alwaysAsc ? 'Ascended (T10 Always)' : 'Ascended'}</span>
+      </label>
+      <span class="pg-potion-note">${ascended ? '+50% base HP/CON/DEX/INT, post-ascension potion caps & Doctrines' : 'Unascended (1.0× base stats, pre-ascension potion caps, no Doctrines)'}</span>
     </div>
     <div class="pg-potion-row" title="${esc(pgFormatPotionTooltip(potPreview))}">
       <label class="pg-potion-toggle">
@@ -3399,24 +3635,24 @@ function pgRenderHeroSlotHtml(slot, idx, eligibleHeroes) {
     </div>
     <div class="pg-row">
       <div class="pg-field">
-        <label>Doctrine Slot 1</label>
-        <select data-doc-tree="${idx}:0">
+        <label>Doctrine Slot 1${ascended ? '' : ' (Requires Ascended)'}</label>
+        <select data-doc-tree="${idx}:0" ${ascended ? '' : 'disabled'}>
           <option value="">— None —</option>
           ${doctrines.filter(d => d.id !== d2 || !d2).map(d => `<option value="${esc(d.id)}" ${d.id === d1 ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}
         </select>
       </div>
       <div class="pg-field">
-        <label>Doctrine Slot 2 ${maxDocSlots < 2 ? '(Unlocks at Max Lv.50)' : ''}</label>
-        ${maxDocSlots >= 2 ? `<select data-doc-tree="${idx}:1">
+        <label>Doctrine Slot 2 ${!ascended ? '(Requires Ascended)' : (maxDocSlots < 2 ? '(Unlocks at Max Lv.50)' : '')}</label>
+        ${(ascended && maxDocSlots >= 2) ? `<select data-doc-tree="${idx}:1">
           <option value="">— None —</option>
           ${doctrines.filter(d => d.id !== d1 || !d1).map(d => `<option value="${esc(d.id)}" ${d.id === d2 ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}
-        </select>` : `<select disabled><option>Requires Max Lv.50+</option></select>`}
+        </select>` : `<select disabled><option>${!ascended ? 'Requires Ascended' : 'Requires Max Lv.50+'}</option></select>`}
       </div>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap">
-      <button class="pg-btn" data-doc-toggle="${idx}">⚙ Allocate Doctrine Points (${docSpent}/${docBudget} pts)</button>
+      <button class="pg-btn" data-doc-toggle="${idx}" ${ascended ? '' : 'disabled'}>⚙ Allocate Doctrine Points (${docSpent}/${docBudget} pts)</button>
     </div>
-    ${slot.docOpen ? pgRenderDoctrinePickerHtml(slot, idx, maxDocSlots, docBudget, docSpent) : ''}
+    ${(ascended && slot.docOpen) ? pgRenderDoctrinePickerHtml(slot, idx, maxDocSlots, docBudget, docSpent) : ''}
   </div>`;
 }
 
@@ -3442,6 +3678,7 @@ function pgRenderStatCardHtml(st, avgEnemy, effectiveDarkness) {
       <div class="pg-mini"><span>Phys / Mag EHP</span><b>${st.physEhp.toLocaleString()} / ${st.magEhp.toLocaleString()}</b></div>
     </div>
     <div style="margin-top:7px">
+      ${st.ascended ? `<span class="pg-badge-ok">★ Ascended</span>` : `<span class="pg-badge-fb" style="background:rgba(148,163,184,.12);color:var(--text-muted);border-color:var(--border-slate)">Unascended</span>`}
       ${st.fullPotions ? `<span class="pg-badge-ok">✓ Full Potions</span>` : ''}
       ${st.savageChance > 0 ? `<span class="pg-badge-ok">✓ Savage: ${(st.savageChance * 100).toFixed(1)}% Devastating (${(st.critDamage * st.critDamage).toFixed(2)}x)</span>` : ''}
       ${st.attackSpeed > 100 ? `<span class="pg-badge-ok">✓ +${st.attackSpeed - 100}% ASPD</span>` : ''}
@@ -3649,7 +3886,7 @@ function renderPlayground(mountEl, storeArg) {
           const est = pgComputeEnemyStats(es.enemyId);
           return `<div class="pg-slot" data-eslot="${idx}">
             <div class="pg-slot-head">
-              <div class="pg-slot-title">${en && en.sprite ? imgTag(en.sprite, en.name, 'thumb-sm') : ''}<span>Enemy #${idx + 1}</span>${en?.isBoss ? '<span class="tag boss">BOSS</span>' : ''}${en?.isDummy ? '<span class="tag gold">DUMMY</span>' : ''}</div>
+              <div class="pg-slot-title">${en && en.sprite ? imgTag(en.sprite, en.name, 'thumb-sm') : ''}<span>Enemy #${idx + 1}</span>${en?.isBoss ? '<span class="tag boss">BOSS</span>' : ''}${en?.isDummy ? '<span class="tag gold">DUMMY</span>' : ''}${est?.healer ? `<span class="tag soft">${est.cleanser ? 'HEALER / CLEANSER' : 'HEALER'}</span>` : ''}</div>
               ${pgState.enemies.length > 1 ? `<button type="button" class="pg-btn danger" data-remove-enemy="${idx}">Remove</button>` : ''}
             </div>
             <div class="pg-field">
@@ -3657,7 +3894,7 @@ function renderPlayground(mountEl, storeArg) {
                 ${allEnemies.map(e => `<option value="${esc(e.id)}" ${e.id === es.enemyId ? 'selected' : ''}>${esc(e.name)}${e.isDummy ? ' [Playground Only]' : (e.isBoss ? ' [Boss]' : '')} — HP ${(e.stats?.maxHp || '?').toLocaleString()}</option>`).join('')}
               </select>
             </div>
-            ${est ? `<div class="muted" style="font-size:11px;margin-top:5px">HP ${est.maxHp.toLocaleString()} • DMG ${est.minDamage}–${est.maxDamage} (${est.isMagic ? 'Mag' : 'Phys'}) • PDef ${est.defense} / MDef ${est.magicDefense} • DEX ${est.dexterity}</div>` : ''}
+            ${est ? `<div class="muted" style="font-size:11px;margin-top:5px">HP ${est.maxHp.toLocaleString()} • ${est.healer ? `HEAL ${Math.round(est.minDamage * 0.5)}–${Math.round(est.maxDamage * 0.5)} (Basic)` : `DMG ${est.minDamage}–${est.maxDamage} (${est.isMagic ? 'Mag' : 'Phys'})`} • PDef ${est.defense} / MDef ${est.magicDefense} • DEX ${est.dexterity}</div>` : ''}
           </div>`;
         }).join('')}
         </div>
@@ -3822,6 +4059,7 @@ function pgBindEvents(heroSpecs, enemySpecs, partyPetSpec) {
       const sNum = Number(slotNumStr);
       if (!slot) return;
       const h = pgFindHero(slot.heroId);
+      if (!pgEffectiveAscended(h, slot)) return;
       const asc = (h?.statGrowth?.ascensions || [])[slot.ascRank - 1];
       const maxLv = Number(asc?.maxLevel || h?.baseStats?.maxLevel || 45);
       const maxSlots = pgHasSecondDoctrineSlot(maxLv) ? 2 : 1;
@@ -3868,6 +4106,7 @@ function pgBindEvents(heroSpecs, enemySpecs, partyPetSpec) {
       const slot = pgState.heroes[Number(btn.dataset.docMax)];
       if (!slot) return;
       const h = pgFindHero(slot.heroId);
+      if (!pgEffectiveAscended(h, slot)) return;
       const asc = (h?.statGrowth?.ascensions || [])[slot.ascRank - 1];
       const maxLv = Number(asc?.maxLevel || h?.baseStats?.maxLevel || 45);
       const maxSlots = pgHasSecondDoctrineSlot(maxLv) ? 2 : 1;

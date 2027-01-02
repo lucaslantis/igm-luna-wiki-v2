@@ -1,5 +1,14 @@
 # Changelog — Idle Guild Master LunaV2.1 Wiki
 
+## v1.12 — Playground Ascension, Potion Caps, Base Stats & Healer Enemy Fixes
+
+### Build & Combat Playground
+- **Ascended State vs. Promotion Rank (`Plus1`–`Plus5`):** Separated **Ascended** status from **Promotion Rank** (`Plus1`–`Plus5`). All **Tier 10** heroes (including Base `+0` at Lv. 50) are now properly **Ascended** at all times, and all **Tier 9** heroes (such as **Balrog**) and **Hidden Heroes** now have an interactive **Ascended** toggle so they receive the full `+50%` base HP/CON/DEX/INT multiplier, higher post-ascension potion caps, and Doctrine access (with Doctrines disabled when unascended).
+- **Exact In-Game Stat Rounding & Hidden Hero Rank Stats:** Matched in-game truncation rounding for trait-multiplied hero stats and weapon damage, and restored missing `+1` stat increases across 15 Hidden Hero rank upgrades (`+1` through `+5`).
+- **Stone Shaman & Healer Enemies:** Fixed **Stone Shaman** (and all other healer enemies, including **Troll Shaman**, **Bleak Deacon**, **Dryad**, **Insane Priest**, **Nexus Researcher**, **Priest of Dagon**, **Chief Scientist Ava**, **Elder Dryad**, and **Nexus Lead Researcher**) so they properly heal and cleanse their allies instead of dealing basic-attack damage, and fixed **Stone Shaman's** *Fire Dance* active skill to apply **Ablaze** to itself with zero damage to heroes.
+
+---
+
 ## v1.11 — Playground Multi-Hit & Lightning Speed Accuracy
 
 ### Build & Combat Playground

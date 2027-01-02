@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "gameVersion": "LunaV2.1",
-  "generatedAt": "2026-12-28T04:18:15+00:00",
+  "generatedAt": "2027-01-02T06:41:45+00:00",
   "heroes": [
     {
       "id": "Footman",
@@ -11712,6 +11712,7 @@
         "baseMaxLevel": 15,
         "maxRank": 5,
         "maxAscendedLevel": 65,
+        "ascendedStatMultiplier": 1.5,
         "attributesPerRank": 10,
         "potionDrinkerType": "THIEF",
         "ascensions": [
@@ -11723,6 +11724,7 @@
               "maxHp": 25,
               "constitution": 3,
               "dexterity": 6,
+              "intelligence": 1,
               "defense": 5,
               "magicDefense": 5
             },
@@ -11839,6 +11841,7 @@
         "baseMaxLevel": 15,
         "maxRank": 5,
         "maxAscendedLevel": 65,
+        "ascendedStatMultiplier": 1.5,
         "attributesPerRank": 10,
         "potionDrinkerType": "MAGE",
         "ascensions": [
@@ -11848,6 +11851,7 @@
             "maxLevel": 25,
             "statDeltas": {
               "maxHp": 25,
+              "constitution": 1,
               "dexterity": 2,
               "intelligence": 7,
               "defense": 5,
@@ -11966,6 +11970,7 @@
         "baseMaxLevel": 15,
         "maxRank": 5,
         "maxAscendedLevel": 65,
+        "ascendedStatMultiplier": 1.5,
         "attributesPerRank": 10,
         "potionDrinkerType": "MAGE",
         "ascensions": [
@@ -11975,6 +11980,7 @@
             "maxLevel": 25,
             "statDeltas": {
               "maxHp": 25,
+              "constitution": 1,
               "dexterity": 2,
               "intelligence": 7,
               "defense": 5,
@@ -12094,6 +12100,7 @@
         "baseMaxLevel": 15,
         "maxRank": 5,
         "maxAscendedLevel": 65,
+        "ascendedStatMultiplier": 1.5,
         "attributesPerRank": 10,
         "potionDrinkerType": "WARRIOR",
         "ascensions": [
@@ -12119,6 +12126,7 @@
             "statDeltas": {
               "maxHp": 50,
               "constitution": 11,
+              "dexterity": 1,
               "intelligence": 8,
               "defense": 10,
               "magicDefense": 10
@@ -12223,6 +12231,7 @@
         "baseMaxLevel": 15,
         "maxRank": 5,
         "maxAscendedLevel": 65,
+        "ascendedStatMultiplier": 1.5,
         "attributesPerRank": 10,
         "potionDrinkerType": "MAGE",
         "ascensions": [
@@ -12351,6 +12360,7 @@
         "baseMaxLevel": 15,
         "maxRank": 5,
         "maxAscendedLevel": 65,
+        "ascendedStatMultiplier": 1.5,
         "attributesPerRank": 10,
         "potionDrinkerType": "MAGE",
         "ascensions": [
@@ -12360,6 +12370,7 @@
             "maxLevel": 25,
             "statDeltas": {
               "maxHp": 25,
+              "constitution": 1,
               "dexterity": 3,
               "intelligence": 6,
               "defense": 5,
@@ -12478,6 +12489,7 @@
         "baseMaxLevel": 15,
         "maxRank": 5,
         "maxAscendedLevel": 65,
+        "ascendedStatMultiplier": 1.5,
         "attributesPerRank": 10,
         "potionDrinkerType": "ARCHER",
         "ascensions": [
@@ -12519,6 +12531,7 @@
               "maxHp": 75,
               "constitution": 6,
               "dexterity": 23,
+              "intelligence": 1,
               "defense": 15,
               "magicDefense": 15
             },
@@ -12533,6 +12546,7 @@
               "maxHp": 100,
               "constitution": 8,
               "dexterity": 31,
+              "intelligence": 1,
               "defense": 20,
               "magicDefense": 20
             },
@@ -12547,6 +12561,7 @@
               "maxHp": 125,
               "constitution": 8,
               "dexterity": 31,
+              "intelligence": 1,
               "defense": 25,
               "magicDefense": 25
             },
@@ -12604,6 +12619,7 @@
         "baseMaxLevel": 15,
         "maxRank": 5,
         "maxAscendedLevel": 65,
+        "ascendedStatMultiplier": 1.5,
         "attributesPerRank": 10,
         "potionDrinkerType": "WARRIOR",
         "ascensions": [
@@ -12645,6 +12661,7 @@
               "maxHp": 75,
               "constitution": 13,
               "dexterity": 16,
+              "intelligence": 1,
               "defense": 15,
               "magicDefense": 15
             },
@@ -12659,6 +12676,7 @@
               "maxHp": 100,
               "constitution": 17,
               "dexterity": 22,
+              "intelligence": 1,
               "defense": 20,
               "magicDefense": 20
             },
@@ -12673,6 +12691,7 @@
               "maxHp": 125,
               "constitution": 17,
               "dexterity": 22,
+              "intelligence": 1,
               "defense": 25,
               "magicDefense": 25
             },
@@ -12730,6 +12749,7 @@
         "baseMaxLevel": 15,
         "maxRank": 5,
         "maxAscendedLevel": 65,
+        "ascendedStatMultiplier": 1.5,
         "attributesPerRank": 10,
         "potionDrinkerType": "ARCHER",
         "ascensions": [
@@ -12741,6 +12761,7 @@
               "maxHp": 25,
               "constitution": 6,
               "dexterity": 3,
+              "intelligence": 1,
               "defense": 5,
               "magicDefense": 5
             },
@@ -12857,6 +12878,7 @@
         "baseMaxLevel": 15,
         "maxRank": 5,
         "maxAscendedLevel": 65,
+        "ascendedStatMultiplier": 1.5,
         "attributesPerRank": 10,
         "potionDrinkerType": "WARRIOR",
         "ascensions": [
@@ -12868,6 +12890,7 @@
               "maxHp": 25,
               "constitution": 7,
               "dexterity": 2,
+              "intelligence": 1,
               "defense": 5,
               "magicDefense": 5
             },
@@ -12984,6 +13007,7 @@
         "baseMaxLevel": 15,
         "maxRank": 5,
         "maxAscendedLevel": 65,
+        "ascendedStatMultiplier": 1.5,
         "attributesPerRank": 10,
         "potionDrinkerType": "WARRIOR",
         "ascensions": [
@@ -13112,6 +13136,7 @@
         "baseMaxLevel": 15,
         "maxRank": 5,
         "maxAscendedLevel": 65,
+        "ascendedStatMultiplier": 1.5,
         "attributesPerRank": 10,
         "potionDrinkerType": "WARRIOR",
         "ascensions": [
@@ -13122,6 +13147,8 @@
             "statDeltas": {
               "maxHp": 25,
               "constitution": 8,
+              "dexterity": 1,
+              "intelligence": 1,
               "defense": 5,
               "magicDefense": 5
             },
@@ -56855,7 +56882,8 @@
         "isRanged": false,
         "xp": 10000,
         "rarity": 1,
-        "immunityToStatus": 1.0
+        "immunityToStatus": 1.0,
+        "flatDodgeChance": 0.6
       },
       "activeSkill": null,
       "passiveSkills": [
@@ -56911,7 +56939,10 @@
         "isMagic": true,
         "isRanged": true,
         "xp": 360,
-        "rarity": 1
+        "rarity": 1,
+        "initiative": true,
+        "startMana": 100,
+        "darknessDamageAmplification": 0.01
       },
       "activeSkill": {
         "id": "ACTIVE_INSTILL_TERROR",
@@ -56972,7 +57003,10 @@
         "isRanged": false,
         "xp": 4000,
         "rarity": 1,
-        "immunityToStatus": 0.8
+        "immunityToStatus": 0.8,
+        "healer": true,
+        "cleanser": true,
+        "poisonBonus": 30
       },
       "activeSkill": {
         "id": "ACTIVE_LIVE_TEST",
@@ -57110,7 +57144,10 @@
         "isMagic": false,
         "isRanged": false,
         "xp": 60,
-        "rarity": 3
+        "rarity": 3,
+        "flatDodgeChance": 0.15,
+        "initiative": true,
+        "aimsAtLowestHp": true
       },
       "activeSkill": {
         "id": "ACTIVE_HIDDEN_TEARING_SUNDER_VI",
@@ -57153,7 +57190,9 @@
         "isMagic": true,
         "isRanged": true,
         "xp": 60,
-        "rarity": 3
+        "rarity": 3,
+        "healer": true,
+        "healingModifier": 1.2
       },
       "activeSkill": {
         "id": "ACTIVE_HIDDEN_DAZE_VI",
@@ -57299,7 +57338,9 @@
         "isMagic": true,
         "isRanged": true,
         "xp": 60,
-        "rarity": 3
+        "rarity": 3,
+        "initiative": true,
+        "darknessDamageAmplification": 0.02
       },
       "activeSkill": {
         "id": "ACTIVE_HIDDEN_INSTALL_TERROR_VI",
@@ -57404,7 +57445,13 @@
         "isMagic": false,
         "isRanged": false,
         "xp": 4000,
-        "rarity": 1
+        "rarity": 1,
+        "startMana": 80,
+        "onTargetHit": {
+          "id": "ABLAZE",
+          "turns": 3,
+          "chance": 1.0
+        }
       },
       "activeSkill": {
         "id": "ACTIVE_AT_THE_STAKE",
@@ -57512,7 +57559,12 @@
         "isMagic": true,
         "isRanged": false,
         "xp": 6000,
-        "rarity": 3
+        "rarity": 3,
+        "onTargetHit": {
+          "id": "STUN",
+          "turns": 7,
+          "chance": 1.0
+        }
       },
       "activeSkill": {
         "id": "ACTIVE_HIDDEN_SOUL_TEAR_VI",
@@ -57556,7 +57608,13 @@
         "isRanged": true,
         "xp": 9600,
         "rarity": 1,
-        "immunityToStatus": 0.5
+        "immunityToStatus": 0.5,
+        "alwaysHits": true,
+        "onTargetHit": {
+          "id": "PETRIFY",
+          "turns": 1,
+          "chance": 1.0
+        }
       },
       "activeSkill": {
         "id": "ACTIVE_SACRIFICE",
@@ -57609,7 +57667,13 @@
         "isRanged": true,
         "xp": 9600,
         "rarity": 1,
-        "immunityToStatus": 0.5
+        "immunityToStatus": 0.5,
+        "alwaysHits": true,
+        "onTargetHit": {
+          "id": "ABLAZE",
+          "turns": 1,
+          "chance": 1.0
+        }
       },
       "activeSkill": {
         "id": "ACTIVE_SACRIFICE",
@@ -57661,7 +57725,8 @@
         "isMagic": true,
         "isRanged": true,
         "xp": 360,
-        "rarity": 1
+        "rarity": 1,
+        "baseLifesteal": 25
       },
       "activeSkill": null,
       "passiveSkills": [
@@ -57725,7 +57790,12 @@
         "isMagic": false,
         "isRanged": false,
         "xp": 5500,
-        "rarity": 1
+        "rarity": 1,
+        "onTargetHit": {
+          "id": "STUN",
+          "turns": 4,
+          "chance": 1.0
+        }
       },
       "activeSkill": null,
       "passiveSkills": [
@@ -57856,7 +57926,13 @@
         "threat": 3,
         "criticalDamage": 2.0,
         "immunityToStatus": 0.8,
-        "regeneration": 75
+        "baseLifesteal": 20,
+        "regeneration": 75,
+        "flatDodgeChance": 0.2,
+        "alwaysHits": true,
+        "initiative": true,
+        "counterattack": 0.5,
+        "darknessDamageAmplification": 0.01
       },
       "activeSkill": null,
       "passiveSkills": [
@@ -57959,7 +58035,9 @@
         "rarity": 1,
         "threat": 1,
         "criticalDamage": 2.5,
-        "immunityToStatus": 0.3
+        "immunityToStatus": 0.3,
+        "initiative": true,
+        "startMana": 100
       },
       "activeSkill": {
         "id": "ACTIVE_CARCOSA_MAN_DEVOURER",
@@ -58067,7 +58145,9 @@
         "isMagic": true,
         "isRanged": true,
         "xp": 6000,
-        "rarity": 3
+        "rarity": 3,
+        "healer": true,
+        "healingModifier": 1.2
       },
       "activeSkill": {
         "id": "ACTIVE_HIDDEN_OVERDRIVE_VI",
@@ -58110,7 +58190,10 @@
         "isMagic": false,
         "isRanged": false,
         "xp": 60,
-        "rarity": 3
+        "rarity": 3,
+        "flatDodgeChance": 0.15,
+        "initiative": true,
+        "counterattack": 1.0
       },
       "activeSkill": {
         "id": "ACTIVE_HIDDEN_DUEL_FLINTLOCK_SHOTS_VI",
@@ -58202,7 +58285,14 @@
         "isRanged": false,
         "xp": 6000,
         "rarity": 3,
-        "threat": 2
+        "threat": 2,
+        "flatDodgeChance": 0.15,
+        "counterattack": 0.75,
+        "onTargetHit": {
+          "id": "TAUNT",
+          "turns": 6,
+          "chance": 1.0
+        }
       },
       "activeSkill": {
         "id": "ACTIVE_HIDDEN_ARCANE_ORDER_VI",
@@ -58292,7 +58382,12 @@
         "isMagic": false,
         "isRanged": true,
         "xp": 60,
-        "rarity": 3
+        "rarity": 3,
+        "onTargetHit": {
+          "id": "STUN",
+          "turns": 1,
+          "chance": 0.35
+        }
       },
       "activeSkill": {
         "id": "ACTIVE_HIDDEN_QUICKSAND_GRASP_VI",
@@ -58335,7 +58430,8 @@
         "isMagic": true,
         "isRanged": true,
         "xp": 9600,
-        "immunityToStatus": 1.0
+        "immunityToStatus": 1.0,
+        "alwaysHits": true
       },
       "activeSkill": {
         "id": "ACTIVE_DISEMBODY",
@@ -58492,7 +58588,8 @@
         "isRanged": false,
         "xp": 60,
         "rarity": 3,
-        "threat": 8
+        "threat": 8,
+        "flatDodgeChance": 0.15
       },
       "activeSkill": {
         "id": "ACTIVE_HIDDEN_NURTURING_FEAST_VI",
@@ -58606,7 +58703,8 @@
         "isMagic": true,
         "isRanged": true,
         "xp": 20000,
-        "rarity": 1
+        "rarity": 1,
+        "alwaysHits": true
       },
       "activeSkill": null,
       "passiveSkills": [
@@ -58835,7 +58933,12 @@
         "isMagic": false,
         "isRanged": false,
         "xp": 196,
-        "rarity": 1
+        "rarity": 1,
+        "onTargetHit": {
+          "id": "STUN",
+          "turns": 2,
+          "chance": 1.0
+        }
       },
       "activeSkill": null,
       "passiveSkills": [
@@ -59359,7 +59462,14 @@
         "isMagic": true,
         "isRanged": true,
         "xp": 1000,
-        "rarity": 1
+        "rarity": 1,
+        "healer": true,
+        "startMana": 100,
+        "onTargetHit": {
+          "id": "ANOINTED",
+          "turns": 5,
+          "chance": 1.0
+        }
       },
       "activeSkill": {
         "id": "ACTIVE_MASS_HEAL_I",
@@ -59564,7 +59674,9 @@
         "rarity": 0,
         "threat": 3,
         "criticalDamage": 2.5,
-        "immunityToStatus": 1.0
+        "immunityToStatus": 1.0,
+        "initiative": true,
+        "startMana": 100
       },
       "activeSkill": {
         "id": "ACTIVE_CARCOSA_BONE_PILE",
@@ -59610,7 +59722,8 @@
         "rarity": 0,
         "threat": 1,
         "criticalDamage": 2.5,
-        "immunityToStatus": 1.0
+        "immunityToStatus": 1.0,
+        "flatDodgeChance": 0.55
       },
       "activeSkill": {
         "id": "ACTIVE_CARCOSA_BONE_PTERODACTYL",
@@ -59702,7 +59815,8 @@
         "rarity": 0,
         "threat": 1,
         "criticalDamage": 3.0,
-        "immunityToStatus": 1.0
+        "immunityToStatus": 1.0,
+        "flatDodgeChance": 0.25
       },
       "activeSkill": {
         "id": "ACTIVE_CARCOSA_BONE_VELOCIRAPTOR",
@@ -59868,7 +59982,8 @@
         "isMagic": false,
         "isRanged": true,
         "xp": 24,
-        "rarity": 1
+        "rarity": 1,
+        "initiative": true
       },
       "activeSkill": null,
       "passiveSkills": [
@@ -59932,7 +60047,12 @@
         "isMagic": true,
         "isRanged": true,
         "xp": 860,
-        "rarity": 1
+        "rarity": 1,
+        "onTargetHit": {
+          "id": "PETRIFY",
+          "turns": 2,
+          "chance": 1.0
+        }
       },
       "activeSkill": null,
       "passiveSkills": [
@@ -60339,7 +60459,12 @@
         "isMagic": true,
         "isRanged": true,
         "xp": 540,
-        "rarity": 1
+        "rarity": 1,
+        "onTargetHit": {
+          "id": "STUN",
+          "turns": 3,
+          "chance": 1.0
+        }
       },
       "activeSkill": {
         "id": "ACTIVE_ARCANE_DIFFUSION",
@@ -60463,7 +60588,8 @@
         "isMagic": false,
         "isRanged": false,
         "xp": 36,
-        "rarity": 1
+        "rarity": 1,
+        "initiative": true
       },
       "activeSkill": null,
       "passiveSkills": [
@@ -60591,7 +60717,9 @@
         "isRanged": false,
         "xp": 200,
         "rarity": 1,
-        "criticalDamage": 2.0
+        "criticalDamage": 2.0,
+        "flatDodgeChance": 1.0,
+        "startMana": 100
       },
       "activeSkill": {
         "id": "ACTIVE_LUNA_DEEPCALLER",
@@ -60738,7 +60866,8 @@
         "xp": 875,
         "rarity": 1,
         "threat": 7,
-        "criticalDamage": 2.0
+        "criticalDamage": 2.0,
+        "counterattack": 1.0
       },
       "activeSkill": {
         "id": "ACTIVE_LUNA_DEEPPROTECTOR",
@@ -60874,7 +61003,8 @@
         "maxDamage": 33,
         "isMagic": false,
         "isRanged": false,
-        "xp": 142
+        "xp": 142,
+        "startMana": 100
       },
       "activeSkill": {
         "id": "ACTIVE_SANDSTORM",
@@ -61168,7 +61298,8 @@
         "isMagic": true,
         "isRanged": true,
         "xp": 200,
-        "rarity": 1
+        "rarity": 1,
+        "healer": true
       },
       "activeSkill": {
         "id": "ACTIVE_DAZE",
@@ -61260,7 +61391,8 @@
         "isMagic": false,
         "isRanged": false,
         "xp": 326,
-        "rarity": 1
+        "rarity": 1,
+        "darknessDamageAmplification": 0.01
       },
       "activeSkill": null,
       "passiveSkills": [
@@ -61315,7 +61447,12 @@
         "maxDamage": 35,
         "isMagic": true,
         "isRanged": false,
-        "xp": 30
+        "xp": 30,
+        "onTargetHit": {
+          "id": "STUN",
+          "turns": 2,
+          "chance": 1.0
+        }
       },
       "activeSkill": null,
       "passiveSkills": [
@@ -61396,7 +61533,9 @@
         "isRanged": false,
         "xp": 9600,
         "rarity": 1,
-        "immunityToStatus": 0.75
+        "immunityToStatus": 0.75,
+        "initiative": true,
+        "startMana": 100
       },
       "activeSkill": {
         "id": "ACTIVE_PANDEMONIUM",
@@ -61448,7 +61587,8 @@
         "isMagic": false,
         "isRanged": false,
         "xp": 575,
-        "rarity": 1
+        "rarity": 1,
+        "startMana": 80
       },
       "activeSkill": {
         "id": "ACTIVE_SMASH",
@@ -61501,7 +61641,12 @@
         "maxDamage": 35,
         "isMagic": true,
         "isRanged": false,
-        "xp": 30
+        "xp": 30,
+        "onTargetHit": {
+          "id": "ABLAZE",
+          "turns": 3,
+          "chance": 1.0
+        }
       },
       "activeSkill": null,
       "passiveSkills": [
@@ -61626,7 +61771,12 @@
         "maxDamage": 35,
         "isMagic": true,
         "isRanged": false,
-        "xp": 30
+        "xp": 30,
+        "onTargetHit": {
+          "id": "FROZEN",
+          "turns": 4,
+          "chance": 1.0
+        }
       },
       "activeSkill": null,
       "passiveSkills": [
@@ -61748,7 +61898,8 @@
         "isMagic": false,
         "isRanged": false,
         "xp": 70,
-        "rarity": 1
+        "rarity": 1,
+        "startMana": 100
       },
       "activeSkill": {
         "id": "ACTIVE_CHOKING_POWDER",
@@ -61808,7 +61959,12 @@
         "isMagic": false,
         "isRanged": false,
         "xp": 58,
-        "rarity": 1
+        "rarity": 1,
+        "onTargetHit": {
+          "id": "POISON",
+          "turns": 10,
+          "chance": 1.0
+        }
       },
       "activeSkill": null,
       "passiveSkills": [
@@ -62020,7 +62176,8 @@
         "isMagic": false,
         "isRanged": false,
         "xp": 120,
-        "rarity": 1
+        "rarity": 1,
+        "startMana": 100
       },
       "activeSkill": {
         "id": "ACTIVE_ESCAPE",
@@ -62158,7 +62315,8 @@
         "isMagic": false,
         "isRanged": true,
         "xp": 92,
-        "rarity": 1
+        "rarity": 1,
+        "initiative": true
       },
       "activeSkill": null,
       "passiveSkills": [
@@ -62326,7 +62484,13 @@
         "isRanged": true,
         "xp": 9600,
         "rarity": 1,
-        "immunityToStatus": 0.5
+        "immunityToStatus": 0.5,
+        "alwaysHits": true,
+        "onTargetHit": {
+          "id": "SILENCE",
+          "turns": 1,
+          "chance": 1.0
+        }
       },
       "activeSkill": {
         "id": "ACTIVE_SACRIFICE",
@@ -62379,7 +62543,14 @@
         "isRanged": true,
         "xp": 9600,
         "rarity": 1,
-        "immunityToStatus": 0.5
+        "immunityToStatus": 0.5,
+        "alwaysHits": true,
+        "startMana": 100,
+        "onTargetHit": {
+          "id": "BLEED",
+          "turns": 12,
+          "chance": 1.0
+        }
       },
       "activeSkill": {
         "id": "ACTIVE_SACRIFICE",
@@ -62432,7 +62603,14 @@
         "isRanged": true,
         "xp": 9600,
         "rarity": 1,
-        "immunityToStatus": 0.5
+        "immunityToStatus": 0.5,
+        "alwaysHits": true,
+        "startMana": 100,
+        "onTargetHit": {
+          "id": "ENTANGLE",
+          "turns": 2,
+          "chance": 1.0
+        }
       },
       "activeSkill": {
         "id": "ACTIVE_SACRIFICE",
@@ -62485,7 +62663,13 @@
         "isRanged": true,
         "xp": 9600,
         "rarity": 1,
-        "immunityToStatus": 0.5
+        "immunityToStatus": 0.5,
+        "alwaysHits": true,
+        "onTargetHit": {
+          "id": "STUN",
+          "turns": 1,
+          "chance": 1.0
+        }
       },
       "activeSkill": {
         "id": "ACTIVE_SACRIFICE",
@@ -62538,7 +62722,9 @@
         "isRanged": true,
         "xp": 9600,
         "rarity": 1,
-        "immunityToStatus": 0.5
+        "immunityToStatus": 0.5,
+        "alwaysHits": true,
+        "startMana": 100
       },
       "activeSkill": {
         "id": "ACTIVE_SACRIFICE",
@@ -62591,7 +62777,9 @@
         "isRanged": true,
         "xp": 9600,
         "rarity": 1,
-        "immunityToStatus": 0.5
+        "immunityToStatus": 0.5,
+        "alwaysHits": true,
+        "startMana": 100
       },
       "activeSkill": {
         "id": "ACTIVE_BOTCHED_SACRIFICE",
@@ -62644,7 +62832,8 @@
         "isRanged": true,
         "xp": 9600,
         "rarity": 1,
-        "immunityToStatus": 0.5
+        "immunityToStatus": 0.5,
+        "alwaysHits": true
       },
       "activeSkill": {
         "id": "ACTIVE_BOTCHED_SACRIFICE",
@@ -62697,7 +62886,9 @@
         "isRanged": true,
         "xp": 9600,
         "rarity": 1,
-        "immunityToStatus": 0.5
+        "immunityToStatus": 0.5,
+        "alwaysHits": true,
+        "startMana": 100
       },
       "activeSkill": {
         "id": "ACTIVE_BOTCHED_SACRIFICE",
@@ -62750,7 +62941,13 @@
         "isRanged": true,
         "xp": 9600,
         "rarity": 1,
-        "immunityToStatus": 0.5
+        "immunityToStatus": 0.5,
+        "alwaysHits": true,
+        "onTargetHit": {
+          "id": "POISON",
+          "turns": 1,
+          "chance": 1.0
+        }
       },
       "activeSkill": {
         "id": "ACTIVE_SACRIFICE",
@@ -62903,7 +63100,12 @@
         "isMagic": true,
         "isRanged": true,
         "xp": 280,
-        "rarity": 1
+        "rarity": 1,
+        "onTargetHit": {
+          "id": "FROZEN",
+          "turns": 4,
+          "chance": 1.0
+        }
       },
       "activeSkill": {
         "id": "ACTIVE_ICE_TOMB",
@@ -62979,7 +63181,12 @@
         "isMagic": true,
         "isRanged": true,
         "xp": 80,
-        "rarity": 1
+        "rarity": 1,
+        "onTargetHit": {
+          "id": "ABLAZE",
+          "turns": 3,
+          "chance": 1.0
+        }
       },
       "activeSkill": null,
       "passiveSkills": [
@@ -63147,7 +63354,8 @@
         "isMagic": false,
         "isRanged": false,
         "xp": 92,
-        "rarity": 1
+        "rarity": 1,
+        "startMana": 100
       },
       "activeSkill": {
         "id": "ACTIVE_PROTECT_THE_WEAK",
@@ -63455,7 +63663,8 @@
         "isMagic": true,
         "isRanged": true,
         "xp": 35,
-        "rarity": 1
+        "rarity": 1,
+        "healer": true
       },
       "activeSkill": null,
       "passiveSkills": [
@@ -63536,7 +63745,8 @@
         "isRanged": true,
         "xp": 5000,
         "rarity": 1,
-        "immunityToStatus": 0.5
+        "immunityToStatus": 0.5,
+        "alwaysHits": true
       },
       "activeSkill": null,
       "passiveSkills": [
@@ -63575,7 +63785,8 @@
         "isMagic": false,
         "isRanged": false,
         "xp": 5000,
-        "rarity": 1
+        "rarity": 1,
+        "baseLifesteal": 200
       },
       "activeSkill": null,
       "passiveSkills": [
@@ -63687,7 +63898,9 @@
         "isMagic": false,
         "isRanged": false,
         "xp": 300,
-        "rarity": 1
+        "rarity": 1,
+        "initiative": true,
+        "darknessDamageAmplification": 0.01
       },
       "activeSkill": null,
       "passiveSkills": [
@@ -63828,7 +64041,8 @@
         "rarity": 0,
         "threat": 10,
         "criticalDamage": 3.5,
-        "immunityToStatus": 2.0
+        "immunityToStatus": 2.0,
+        "alwaysHits": true
       },
       "activeSkill": {
         "id": "ACTIVE_CARCOSA_MAN_MADE_DRAGON",
@@ -63935,7 +64149,8 @@
         "isMagic": false,
         "isRanged": false,
         "xp": 132,
-        "rarity": 1
+        "rarity": 1,
+        "initiative": true
       },
       "activeSkill": null,
       "passiveSkills": [
@@ -64056,7 +64271,12 @@
         "isMagic": false,
         "isRanged": false,
         "xp": 480,
-        "rarity": 1
+        "rarity": 1,
+        "onTargetHit": {
+          "id": "BLEED",
+          "turns": 40,
+          "chance": 1.0
+        }
       },
       "activeSkill": null,
       "passiveSkills": [
@@ -64104,7 +64324,12 @@
         "isMagic": true,
         "isRanged": true,
         "xp": 140,
-        "rarity": 1
+        "rarity": 1,
+        "healer": true,
+        "increaseHealingAgainst": {
+          "targetClass": "MagicArmor",
+          "mult": 2.0
+        }
       },
       "activeSkill": {
         "id": "ACTIVE_OVERDRIVE",
@@ -64297,7 +64522,9 @@
         "isMagic": false,
         "isRanged": false,
         "xp": 2500,
-        "rarity": 1
+        "rarity": 1,
+        "initiative": true,
+        "darknessDamageAmplification": 0.01
       },
       "activeSkill": null,
       "passiveSkills": [
@@ -64345,7 +64572,9 @@
         "isMagic": false,
         "isRanged": false,
         "xp": 450,
-        "rarity": 1
+        "rarity": 1,
+        "flatDodgeChance": 0.5,
+        "startMana": 100
       },
       "activeSkill": {
         "id": "ACTIVE_LIGHTS_OUT",
@@ -64449,7 +64678,8 @@
         "isMagic": false,
         "isRanged": false,
         "xp": 30,
-        "rarity": 1
+        "rarity": 1,
+        "counterattack": 0.5
       },
       "activeSkill": {
         "id": "ACTIVE_FLINTLOCK_SHOT",
@@ -64517,7 +64747,9 @@
         "isMagic": false,
         "isRanged": false,
         "xp": 264,
-        "rarity": 1
+        "rarity": 1,
+        "counterattack": 0.5,
+        "startMana": 50
       },
       "activeSkill": {
         "id": "ACTIVE_FLINTLOCK_SHOT",
@@ -64601,7 +64833,8 @@
         "isMagic": false,
         "isRanged": false,
         "xp": 132,
-        "rarity": 1
+        "rarity": 1,
+        "counterattack": 0.5
       },
       "activeSkill": {
         "id": "ACTIVE_FLINTLOCK_SHOT",
@@ -64773,7 +65006,8 @@
         "isRanged": true,
         "xp": 500,
         "rarity": 1,
-        "criticalDamage": 2.0
+        "criticalDamage": 2.0,
+        "healer": true
       },
       "activeSkill": {
         "id": "ACTIVE_LUNA_PRIESTOFDAGON",
@@ -65493,7 +65727,12 @@
         "maxDamage": 13,
         "isMagic": false,
         "isRanged": true,
-        "xp": 30
+        "xp": 30,
+        "onTargetHit": {
+          "id": "STUN",
+          "turns": 1,
+          "chance": 0.1
+        }
       },
       "activeSkill": null,
       "passiveSkills": [
@@ -65561,7 +65800,8 @@
         "maxDamage": 9,
         "isMagic": true,
         "isRanged": true,
-        "xp": 30
+        "xp": 30,
+        "startMana": 100
       },
       "activeSkill": {
         "id": "ACTIVE_QUICKSAND_GRASP",
@@ -65696,7 +65936,8 @@
         "maxDamage": 104,
         "isMagic": false,
         "isRanged": false,
-        "xp": 600
+        "xp": 600,
+        "counterattack": 1.0
       },
       "activeSkill": {
         "id": "ACTIVE_DESERT_JUDGEMENT",
@@ -65805,7 +66046,8 @@
         "isMagic": false,
         "isRanged": false,
         "xp": 240,
-        "immunityToStatus": 0.5
+        "immunityToStatus": 0.5,
+        "alwaysHits": true
       },
       "activeSkill": null,
       "passiveSkills": [
@@ -66179,7 +66421,9 @@
         "isMagic": true,
         "isRanged": true,
         "xp": 270,
-        "rarity": 1
+        "rarity": 1,
+        "healer": true,
+        "cleanser": true
       },
       "activeSkill": {
         "id": "ACTIVE_FIRE_DANCE",
@@ -66231,7 +66475,8 @@
         "isMagic": false,
         "isRanged": false,
         "xp": 16000,
-        "rarity": 1
+        "rarity": 1,
+        "baseLifesteal": 100
       },
       "activeSkill": null,
       "passiveSkills": [
@@ -66368,7 +66613,9 @@
         "isMagic": true,
         "isRanged": true,
         "xp": 17500,
-        "rarity": 1
+        "rarity": 1,
+        "initiative": true,
+        "startMana": 100
       },
       "activeSkill": {
         "id": "ACTIVE_DEVOUR_SPIRIT",
@@ -66424,7 +66671,13 @@
         "threat": 5,
         "criticalDamage": 2.5,
         "immunityToStatus": 0.9,
-        "regeneration": 500
+        "baseLifesteal": 35,
+        "regeneration": 500,
+        "flatDodgeChance": 0.3,
+        "alwaysHits": true,
+        "initiative": true,
+        "counterattack": 0.8,
+        "darknessDamageAmplification": 0.02
       },
       "activeSkill": null,
       "passiveSkills": [
@@ -66688,7 +66941,9 @@
         "isRanged": true,
         "xp": 114,
         "rarity": 1,
-        "regeneration": 20
+        "regeneration": 20,
+        "healer": true,
+        "cleanser": true
       },
       "activeSkill": null,
       "passiveSkills": [
@@ -67180,7 +67435,8 @@
         "isMagic": false,
         "isRanged": false,
         "xp": 58,
-        "rarity": 1
+        "rarity": 1,
+        "baseLifesteal": 100
       },
       "activeSkill": null,
       "passiveSkills": [
@@ -67307,7 +67563,8 @@
         "isMagic": true,
         "isRanged": true,
         "xp": 850,
-        "rarity": 1
+        "rarity": 1,
+        "alwaysHits": true
       },
       "activeSkill": {
         "id": "ACTIVE_THE_TEN_HELLS",
@@ -67616,7 +67873,8 @@
         "maxDamage": 16,
         "isMagic": false,
         "isRanged": false,
-        "xp": 14
+        "xp": 14,
+        "baseLifesteal": 100
       },
       "activeSkill": null,
       "passiveSkills": [
